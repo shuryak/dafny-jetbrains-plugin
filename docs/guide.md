@@ -1,0 +1,68 @@
+# User guide
+
+This guide covers SDKs, run configurations, the editor and commands. For installation, start with the [README](../README.md#installation).
+
+## SDK management
+
+Open **Settings → Languages & Frameworks → Dafny** or **Tools → Dafny → Manage Dafny SDKs…**. The same SDK chooser is available in the new-project wizard.
+
+| Choice | Behavior |
+| --- | --- |
+| Detect | Find local installations and read package metadata without starting candidate executables. |
+| Add… | Register a local executable or SDK directory, or import the official platform ZIP for 4.11.0. |
+| Download… | Download the [official release](https://github.com/dafny-lang/dafny/releases/tag/v4.11.0), check its [published SHA-256 digest](https://github.com/dafny-lang/dafny/releases/expanded_assets/v4.11.0) and install the SDK with its solver under `~/.dafny/sdks/`. |
+| Automatic | Use the configured fallback executable or DLL, then `DAFNY_HOME`, PATH, managed installations and common local directories. For a DLL, set the path to `dotnet` if necessary. |
+
+Managed downloads and ZIP imports are pinned to **4.11.0** on macOS arm64/x64, Linux x64 and Windows x64. Use **Add…** with an unpacked SDK for other versions. The language server integration is tested with 4.11.0.
+
+**File → Project Structure → SDKs** manages the IDE's SDK list. Choose the project's version under **Project Structure → Project → SDK**. A selected Dafny SDK takes precedence over the fallback path. It is shared by the server, menu commands and run configurations. Changing it restarts active language services. Choosing a Dafny SDK replaces the project's SDK, so keep **Automatic** and set a fallback executable when another language needs the project SDK.
+
+## Run configurations and project files
+
+Choose **Run → Edit Configurations… → + → Dafny**. Select a source file or `dfyconfig.toml`, choose a main method or enter its qualified name, and configure the target, Dafny options, program arguments, working directory and environment. The editor suggests method names from a selected `.dfy` file. Dafny checks whether a signature is runnable. Leave the method blank to let Dafny choose. A gutter launch creates or reuses a temporary run configuration for that file and method.
+
+- Targets are C#, Go, JavaScript, Java, Python and experimental C++. **Project default** uses the configured CLI options and project file. The target selected in the wizard is saved in the project file.
+- Paths can be relative to the IDE project root. Run configuration arguments use quoting for spaces. The plugin inserts `--` before program arguments. The working directory defaults to the project root.
+- Build, Run, Test and Verify Dafny Project search upward from the selected file for the nearest `dfyconfig.toml` within the project. A nested configuration takes precedence. Build, Run and Test fall back to the source file. **Verify Dafny File** always passes the selected file directly.
+- Dafny handles [project includes, excludes and options](https://dafny.org/v4.11.0/DafnyRef/DafnyRef#sec-dafny-project-files). The generated project includes `**/*.dfy` and excludes the root-level `bin`, `build` and `out` directories. Review these globs before applying a configuration to an existing workspace.
+
+## Working in the editor
+
+- Open a local `.dfy` or `.dfyi` file. TextMate supplies highlighting and comment delimiters. The language server also receives open `dfyconfig.toml` files.
+- [Contracts.dfy](../examples/Contracts.dfy) demonstrates expression highlighting. Implications use the keyword color, numbers use Number and dotted members use Instance field from the editor scheme. Bare capitalized values after `==`, `!=` or `:=` use the constant style. This is a lexical convention and can also match capitalized variables.
+- Use **Quick Documentation** and **Go to Declaration** on a call. In [Accounts.dfy](../examples/Accounts.dfy), hold ⌘ on macOS or Ctrl on Windows/Linux and hover over `Active` in `assert Active(after)`. IDEA can underline the reference using the definition returned by Dafny. Click to navigate.
+- Cmd/Ctrl-click the declaration name to show usages. In [Usages.dfy](../examples/Usages.dfy), click `Increment` on line 2 to find the calls on lines 10 and 17. Clicking either call returns to the declaration. The example intentionally fails verification on line 18 and raises an unchecked-assumption warning on line 23.
+- Click the icon beside `CheckAccount` to open **Dafny → Verification Results**. The tree shows the current file's declarations and status. Select an item to inspect its source line, or double-click it or press Enter to jump to the declaration. Up to ten earlier snapshots are kept in project memory. Historical line numbers refer to the earlier file revision.
+- The left gutter stripe is green for verified lines, blue while checking, amber around a failed proof and red at the error. Hover over a segment to widen it. Click to go to its source line and inspect the declaration in Verification Results. An amber segment next to a failed assertion takes you to the assertion. If a syntax error prevents verification, surviving markers turn gray until Dafny can resolve the file again. Disable **Show a verification stripe in the gutter** to keep just the icons.
+- Click a declaration marker to request verification. Click a pending marker to cancel. With **Verify automatically → Never**, use this to check a single declaration. If multiple declarations share a line, one marker represents the highest-priority result.
+- Choose **Tools → Dafny → Show Counterexamples** to see the values that break a proof at the end of each line. In [Usages.dfy](../examples/Usages.dfy), line 17 shows `value == 3`. An edit removes the values, and they return when the changed file fails again. With **Verify automatically → Never**, showing or copying a counterexample verifies the whole file.
+- **Copy Counterexample as Assumptions** puts the values for the declaration at the caret on the clipboard as `assume` statements. If that declaration has none, it copies all of them from the file. The source stays unchanged.
+- **Reformat Code** fixes the indentation of the whole file. Dafny leaves spacing inside a line as it is.
+- Press ⌥Enter on macOS or Alt+Enter on Windows/Linux for quick fixes, such as inserting the assertion behind a failed bounds check. Dafny offers them only for some errors.
+- **Rename** changes a declaration and all its uses, including those in closed files. Dafny supports it only with a `dfyconfig.toml` in the file's directory or above it. Without one, the action is unavailable. When a rename touches several files, Dafny may recheck only one of them. Click a stale icon to verify a declaration in another.
+- Completion covers attributes after `@`. Dafny 4.11.0 returned no suggestions for members, variables or methods in our checks.
+- Ghost statements appear in italics. This and the declaration markers can be switched off per project.
+
+## Commands
+
+Use **Tools → Dafny** or the editor context menu. CLI commands save documents first and show output in the Run tool window.
+
+| Command | Behavior |
+| --- | --- |
+| Verify Dafny File | Run `dafny verify` separately from live server checks and show every proof in the test tree. |
+| Verify Dafny Project | Verify the nearest `dfyconfig.toml` and its included sources, with the same tree. |
+| Build Dafny | Run `dafny build`. The default output base is `bin/<file-stem>` or `bin/<project-directory-name>`. |
+| Build Dafny with Custom Arguments… | Replace the configured build arguments for one invocation. An explicit `-o` or `--output` wins over the output directory setting. |
+| Run Dafny Program | Run the entry point with `dafny run`. |
+| Run Dafny Tests | Execute methods marked `{:test}` with `dafny test`. |
+| Restart Dafny Language Server | Restart the project LSP client for supported open files. |
+
+Both Verify commands use the IDE's test tree. Each declaration is a test with its status and solver time. Double-click a failed one to go to the error, or a verified one to go to its declaration. A file that does not parse or resolve appears as one failed **Syntax and types** entry. The tree needs Dafny 4.10 or later. An older or unrecognized version keeps the plain console. File locations in the output of all commands are links.
+
+**Run and Test skip verification by default**, matching the VS Code extension. Run **Verify Dafny File** to check proofs. To enable verification during execution, add `--no-verify:false` to the build, run and test arguments.
+
+The plugin launches processes directly. In the project settings and one-off build dialog, enter one argument per line, without shell quoting. Paths with spaces stay in one argument. For a quick example, install Python 3, set the build, run and test arguments to `--target:py`, then run [Hello.dfy](../examples/Hello.dfy). Expect `Hello, Dafny!` from Run and `CheckAnswer: PASSED` from Test. The default C# backend requires its own .NET toolchain.
+
+On macOS, verification, build and language server processes use `LC_ALL=en_US.UTF-8` to avoid a Dafny 4.11 model parsing issue with decimal values. Run and Test inherit their usual environment.
+
+Plugin preferences are stored in the local IDE workspace. Server settings apply after an automatic server restart. Build-only changes leave the server running. See the [VS Code feature comparison](vscode-parity.md) for defaults and remaining work.

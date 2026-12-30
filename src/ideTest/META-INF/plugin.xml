@@ -1,0 +1,13 @@
+<idea-plugin>
+    <id>com.github.shuryak.dafny.tests</id>
+    <name>Dafny IDE Tests</name>
+    <vendor>shuryak</vendor>
+    <version>1</version>
+    <depends>com.github.shuryak.dafny</depends>
+    <depends>com.intellij.modules.lang</depends>
+    <depends>com.intellij.modules.lsp</depends>
+    <depends>org.jetbrains.plugins.textmate</depends>
+    <extensions defaultExtensionNs="com.intellij">
+        <postStartupActivity implementation="com.github.shuryak.dafny.ide.DafnyIdeSuite"/>
+    </extensions>
+</idea-plugin>

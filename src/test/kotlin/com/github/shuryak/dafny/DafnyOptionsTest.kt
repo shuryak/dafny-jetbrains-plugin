@@ -1,0 +1,70 @@
+package com.github.shuryak.dafny
+
+import org.junit.Assert.*
+import org.junit.Test
+
+class DafnyOptionsTest {
+    @Test fun fileSelection() {
+        listOf("a.dfy", "a.dfyi", "dfyconfig.toml").forEach { assertTrue(isDafnyFile(it)) }
+        listOf("a.dfy.bak", "mydfyconfig.toml", "build.toml").forEach { assertFalse(isDafnyFile(it)) }
+    }
+
+    @Test fun defaultsFollowVsCode() {
+        assertEquals(
+            listOf("dafny", "server", "--verify-on:Change", "--verification-time-limit:20",
+                "--cache-verification=0", "--cores:5", "--notify-ghostness:true",
+                "--notify-line-verification-status:true"),
+            DafnyOptions().serverCommand(8)
+        )
+        assertTrue("--cores:1" in DafnyOptions().serverCommand(1))
+    }
+
+    @Test fun dllAndServerArgumentsStaySeparate() {
+        val options = DafnyOptions(
+            cliPath = "/Dafny 4/Dafny.dll", dotnetExecutablePath = "/dot net/dotnet",
+            automaticVerification = VerifyOn.SAVE, verificationTimeLimit = 0, verificationVirtualCores = 2,
+            verificationCachingPolicy = Caching.ADVANCED, markGhostStatements = false,
+            displayVerificationStripe = false,
+            dafnyServerArguments = "--plugin:/path with spaces/a.dll\n\n--warn-shadowing",
+        )
+        assertEquals(
+            listOf("/dot net/dotnet", "/Dafny 4/Dafny.dll", "server", "--verify-on:Save",
+                "--verification-time-limit:0", "--cache-verification=3", "--cores:2",
+                "--notify-ghostness:false", "--notify-line-verification-status:false",
+                "--plugin:/path with spaces/a.dll", "--warn-shadowing"),
+            options.serverCommand()
+        )
+    }
+
+    @Test fun projectSettingsAreIndependentAndDoNotMutatePreviousSnapshots() {
+        val project = DafnySettings()
+        val other = DafnySettings()
+        val original = project.state
+        val configured = original.copy(
+            automaticVerification = VerifyOn.NEVER, verificationCachingPolicy = Caching.BASIC,
+            verificationTimeLimit = 0, displayGutterStatus = false, compilerOutputDir = "build here",
+            dafnyRunArguments = "--target:py", dafnyServerArguments = "--warn-shadowing"
+        )
+        project.replace(configured)
+        assertEquals(DafnyOptions(), original)
+        assertEquals(original, other.state)
+        val restored = DafnySettings().apply { loadState(project.state) }
+        project.replace(original)
+        assertEquals(configured, restored.state)
+        assertEquals(original, project.state)
+    }
+
+    @Test fun independentEditorAndBuildOptionsDoNotLeakIntoServerFlags() {
+        val defaults = DafnyOptions()
+        for (mode in VerifyOn.entries) for (cache in Caching.entries) {
+            val options = defaults.copy(automaticVerification = mode, verificationCachingPolicy = cache)
+            val command = options.serverCommand(4)
+            assertEquals("--verify-on:${mode.argument}", command.single { it.startsWith("--verify-on:") })
+            assertEquals("--cache-verification=${cache.level}",
+                command.single { it.startsWith("--cache-verification=") })
+            assertEquals(command, options.copy(displayGutterStatus = false, compilerOutputDir = "tmp",
+                dafnyRunArguments = "--target:py").serverCommand(4))
+            assertEquals(defaults.command(DafnyCommand.RUN, "Demo.dfy"), options.command(DafnyCommand.RUN, "Demo.dfy"))
+        }
+    }
+}

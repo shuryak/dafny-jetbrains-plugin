@@ -1,0 +1,71 @@
+<idea-plugin>
+    <id>com.github.shuryak.dafny</id>
+    <name>Dafny Language</name>
+    <vendor>shuryak</vendor>
+    <description><![CDATA[
+        Edit Dafny files with syntax highlighting, verification diagnostics, quick documentation
+        and Go to Declaration. Reformat code, apply quick fixes and rename declarations across a project.
+        Follow verification results in the gutter stripe.
+        Click a gutter icon to verify one declaration or cancel its check.
+        Create a Dafny project, choose a local or managed SDK and generate source files from templates.
+        Run a Main method from the gutter or save a run configuration with program arguments, environment
+        and a compilation target. Language services require the JetBrains LSP module.
+        This is an independent plugin. It is not affiliated with the Dafny project or JetBrains.
+    ]]></description>
+    <depends>com.intellij.modules.platform</depends>
+    <depends>com.intellij.modules.lang</depends>
+    <depends>org.jetbrains.plugins.textmate</depends>
+    <depends optional="true" config-file="dafny-lsp.xml">com.intellij.modules.lsp</depends>
+    <dependencies>
+        <module name="intellij.platform.smRunner"/>
+    </dependencies>
+
+    <extensions defaultExtensionNs="com.intellij">
+        <fileIconProvider implementation="com.github.shuryak.dafny.DafnyFileIconProvider"/>
+        <sdkType implementation="com.github.shuryak.dafny.sdk.DafnySdkType"/>
+        <newProjectWizard.languageGenerator implementation="com.github.shuryak.dafny.wizard.DafnyProjectWizard"/>
+        <internalFileTemplate name="Dafny File"/>
+        <internalFileTemplate name="Dafny Module"/>
+        <internalFileTemplate name="Dafny Class"/>
+        <internalFileTemplate name="Dafny Trait"/>
+        <internalFileTemplate name="Dafny Lemma"/>
+        <configurationType implementation="com.github.shuryak.dafny.execution.DafnyConfigurationType"/>
+        <runConfigurationProducer implementation="com.github.shuryak.dafny.execution.DafnyConfigurationProducer"/>
+        <editorFactoryListener implementation="com.github.shuryak.dafny.execution.DafnyMainMarkers"/>
+        <projectConfigurable parentId="language" id="com.github.shuryak.dafny.settings" displayName="Dafny"
+                             instance="com.github.shuryak.dafny.DafnyConfigurable"/>
+        <textmate.bundleProvider implementation="com.github.shuryak.dafny.DafnyBundleProvider"/>
+        <annotator language="textmate" implementationClass="com.github.shuryak.dafny.DafnyFieldAnnotator"/>
+    </extensions>
+
+    <projectListeners>
+        <listener topic="com.intellij.openapi.roots.ModuleRootListener"
+                  class="com.github.shuryak.dafny.sdk.DafnySdkListener"/>
+    </projectListeners>
+
+    <actions>
+        <action id="Dafny.NewFile" class="com.github.shuryak.dafny.wizard.NewDafnyFileAction"
+                text="Dafny File" description="Create a Dafny file, module, class, trait or lemma" icon="/icons/dafnyFile.svg">
+            <add-to-group group-id="NewGroup" anchor="last"/>
+        </action>
+        <group id="Dafny.Menu" text="Dafny" popup="true">
+            <add-to-group group-id="EditorPopupMenu" anchor="last"/>
+            <add-to-group group-id="ToolsMenu" anchor="last"/>
+            <action id="Dafny.Verify" class="com.github.shuryak.dafny.VerifyDafnyAction" text="Verify Dafny File"/>
+            <action id="Dafny.VerifyProject" class="com.github.shuryak.dafny.VerifyDafnyProjectAction"
+                    text="Verify Dafny Project" description="Verify the nearest dfyconfig.toml"/>
+            <action id="Dafny.Build" class="com.github.shuryak.dafny.BuildDafnyAction" text="Build Dafny"/>
+            <action id="Dafny.BuildCustom" class="com.github.shuryak.dafny.CustomBuildDafnyAction"
+                    text="Build Dafny with Custom Arguments…"/>
+            <action id="Dafny.Run" class="com.github.shuryak.dafny.RunDafnyAction"
+                    text="Run Dafny Program" description="Run the program without verification"/>
+            <action id="Dafny.Test" class="com.github.shuryak.dafny.TestDafnyAction"
+                    text="Run Dafny Tests" description="Execute test methods without verification"/>
+            <separator/>
+            <action id="Dafny.ProjectFile" class="com.github.shuryak.dafny.DafnyProjectFileAction"
+                    text="Open or Create dfyconfig.toml…"/>
+            <action id="Dafny.ManageSdk" class="com.github.shuryak.dafny.DafnyManageSdkAction"
+                    text="Manage Dafny SDKs…"/>
+        </group>
+    </actions>
+</idea-plugin>

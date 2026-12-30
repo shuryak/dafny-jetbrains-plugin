@@ -1,0 +1,86 @@
+package com.github.shuryak.dafny
+
+import com.intellij.execution.configurations.GeneralCommandLine
+import com.intellij.openapi.util.SystemInfoRt
+
+internal enum class VerifyOn(val argument: String, private val label: String) {
+    CHANGE("Change", "On change"), SAVE("Save", "On save"), NEVER("Never", "Never");
+
+    override fun toString() = label
+}
+
+internal enum class Caching(val level: Int, private val label: String) {
+    NONE(0, "No caching"), BASIC(1, "Basic caching"), ADVANCED(3, "Advanced caching");
+
+    override fun toString() = label
+}
+
+internal data class DafnyOptions(
+    val cliPath: String = "",
+    val dotnetExecutablePath: String = "",
+    val automaticVerification: VerifyOn = VerifyOn.CHANGE,
+    val verificationTimeLimit: Int = 20,
+    val verificationVirtualCores: Int = 0,
+    val verificationCachingPolicy: Caching = Caching.NONE,
+    val markGhostStatements: Boolean = true,
+    val displayGutterStatus: Boolean = true,
+    val displayVerificationStripe: Boolean = true,
+    val dafnyServerArguments: String = "",
+    val compilerOutputDir: String = "bin",
+    val dafnyRunArguments: String = "",
+) {
+    fun executable(): List<String> {
+        val cli = cliPath.trim().ifEmpty { "dafny" }
+        return if (cli.endsWith(".dll", ignoreCase = true)) {
+            listOf(dotnetExecutablePath.trim().ifEmpty { "dotnet" }, cli)
+        } else {
+            listOf(cli)
+        }
+    }
+
+    fun serverCommand(processors: Int = Runtime.getRuntime().availableProcessors()): List<String> {
+        val cores = if (verificationVirtualCores == 0) processors / 2 + 1 else verificationVirtualCores
+        return executable() + listOf(
+            "server",
+            "--verify-on:${automaticVerification.argument}",
+            "--verification-time-limit:$verificationTimeLimit",
+            "--cache-verification=${verificationCachingPolicy.level}",
+            "--cores:$cores",
+            "--notify-ghostness:$markGhostStatements",
+            "--notify-line-verification-status:$displayVerificationStripe",
+        ) + dafnyServerArguments.lines().filter(String::isNotBlank)
+    }
+}
+
+internal enum class DafnyCommand(val verb: String) {
+    VERIFY("verify"), BUILD("build"), RUN("run"), TEST("test")
+}
+
+internal fun DafnyOptions.command(command: DafnyCommand, file: String): List<String> {
+    val flags = if (command == DafnyCommand.VERIFY) emptyList()
+    else dafnyRunArguments.lines().filter(String::isNotBlank)
+    return buildList {
+        addAll(executable())
+        add(command.verb)
+        // Like ide-vscode, running the program or its tests doesn't wait for proof checking.
+        val keys = flags.map { it.substringBefore(':').substringBefore('=') }
+        if ((command == DafnyCommand.RUN || command == DafnyCommand.TEST) && "--no-verify" !in keys) {
+            add("--no-verify")
+        }
+        if (command == DafnyCommand.BUILD && "--output" !in keys && "-o" !in keys) {
+            val path = file.replace('\\', '/')
+            val name = if (path.endsWith("/$DAFNY_CONFIG")) {
+                path.substringBeforeLast('/').substringAfterLast('/').ifBlank { "dafny" }
+            } else path.substringAfterLast('/').substringBeforeLast('.')
+            val directory = compilerOutputDir.trim().ifEmpty { "bin" }.trimEnd('/', '\\')
+            add("--output:$directory/$name")
+        }
+        addAll(flags)
+        add(file)
+    }
+}
+
+// Dafny 4.11 can fail to parse Z3 decimal literals on macOS with a comma decimal
+// separator. Keep this workaround scoped to tooling, never the user's program.
+internal fun GeneralCommandLine.useVerifierLocale(): GeneralCommandLine =
+    if (SystemInfoRt.isMac) withEnvironment("LC_ALL", "en_US.UTF-8") else this

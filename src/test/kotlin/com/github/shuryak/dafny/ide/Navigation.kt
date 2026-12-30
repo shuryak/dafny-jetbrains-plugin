@@ -1,0 +1,122 @@
+package com.github.shuryak.dafny.ide
+
+import com.github.shuryak.dafny.Verification
+import com.intellij.openapi.actionSystem.AnAction
+import com.intellij.openapi.actionSystem.IdeActions
+import com.intellij.openapi.actionSystem.MouseShortcut
+import com.intellij.openapi.actionSystem.ex.ActionUtil
+import com.intellij.openapi.editor.Editor
+import com.intellij.openapi.editor.colors.EditorColors
+import com.intellij.openapi.keymap.KeymapManager
+import com.intellij.openapi.ui.popup.util.PopupUtil
+import java.awt.event.MouseEvent
+import javax.swing.JTable
+
+private fun Editor.move(offset: Int, modifiers: Int) {
+    val point = logicalPositionToXY(offsetToLogicalPosition(offset))
+    contentComponent.dispatchEvent(MouseEvent(contentComponent, MouseEvent.MOUSE_MOVED,
+        System.currentTimeMillis(), modifiers, point.x, point.y + lineHeight / 2, 0, false))
+}
+
+private fun Editor.links() = markupModel.allHighlighters.filter {
+    it.isValid && it.textAttributesKey == EditorColors.REFERENCE_HYPERLINK_COLOR
+}
+
+private fun Editor.bindings() = ActionUtil.getActions(contentComponent).toSet()
+
+private fun navigationShortcut() = KeymapManager.getInstance().activeKeymap
+    .getShortcuts(IdeActions.ACTION_GOTO_DECLARATION).filterIsInstance<MouseShortcut>()
+    .first { it.button == MouseEvent.BUTTON1 && it.clickCount == 1 }
+
+private suspend fun Editor.hover(name: String, offset: Int) {
+    check(offset >= 0 && document.text.startsWith(name, offset))
+    await("link on $name at $offset") {
+        // Scrolling or the real pointer can hide the link. A hand never holds the mouse still either.
+        move(offset + 1, navigationShortcut().modifiers)
+        links().singleOrNull()?.let { it.startOffset == offset && it.endOffset == offset + name.length } == true
+    }
+}
+
+internal suspend fun Scenario.checkNavigation() {
+    val editor = open("Absolute.dfy")
+    editor.awaitProof(6, Verification.VERIFIED)
+    val text = editor.document.text
+    val origin = text.indexOf("Absolute(-3)")
+    val baseline = editor.bindings()
+    editor.hover("Absolute", origin)
+    check(editor.bindings() == baseline) { "A reference intercepted Go to Declaration" }
+    editor.move(origin, 0)
+    await("release of navigation modifier") { editor.links().isEmpty() }
+    editor.hover("Absolute", text.indexOf("Absolute"))
+    check(editor.bindings().size == baseline.size + 1)
+    editor.move(origin, 0)
+    check(editor.bindings() == baseline) { "Stale Show Usages binding" }
+
+    // Move away before the asynchronous definition lookup can paint its answer.
+    editor.move(origin + 1, navigationShortcut().modifiers)
+    editor.move(origin + "Absolute".length, navigationShortcut().modifiers)
+    editor.hover("Check", text.indexOf("Check"))
+    editor.move(origin, 0)
+    check(editor.links().isEmpty() && editor.bindings() == baseline)
+
+    editor.caretModel.moveToOffset(origin + 2)
+    perform(IdeActions.ACTION_GOTO_DECLARATION, editor)
+    await("same-file definition") { editor.caretModel.offset == text.indexOf("Absolute") }
+    perform(IdeActions.ACTION_GOTO_BACK, editor)
+    await("same-file Back") { manager.selectedTextEditor === editor && editor.caretModel.offset == origin + 2 }
+
+    val caller = open("navigation/Caller.dfy")
+    caller.awaitProof(2, Verification.VERIFIED)
+    val call = caller.document.text.indexOf("Twice")
+    caller.hover("Twice", call)
+    caller.move(call, 0)
+    caller.caretModel.moveToOffset(call + 1)
+    perform(IdeActions.ACTION_GOTO_DECLARATION, caller)
+    val target = file("navigation/Definitions.dfy")
+    await("target in included file") {
+        manager.selectedEditor?.file == target && manager.selectedTextEditor?.let {
+            it.caretModel.offset == it.document.text.indexOf("Twice")
+        } == true
+    }
+    perform(IdeActions.ACTION_GOTO_BACK, checkNotNull(manager.selectedTextEditor))
+    await("Back to original file, editor and offset") {
+        manager.selectedTextEditor === caller && caller.caretModel.offset == call + 1
+    }
+}
+
+internal suspend fun Scenario.checkUsagePopup() {
+    val editor = open("Usages.dfy")
+    editor.awaitProof(1, Verification.VERIFIED)
+    val text = editor.document.text
+    val visited = mutableSetOf<Int>()
+    for (caller in 0..1) {
+        editor.contentComponent.requestFocusInWindow()
+        await("editor focus before Show Usages") { focus === editor.contentComponent }
+        val previous = editor.bindings()
+        editor.hover("Increment", text.indexOf("method Increment") + "method ".length)
+        // Invoke the action actually bound under Cmd/Ctrl, not ShowUsages directly.
+        val action: AnAction = (editor.bindings() - previous)
+            .single { navigationShortcut() in it.shortcutSet.shortcuts }
+        perform(action, editor)
+        await("usage popup with two callers") { (focus as? JTable)?.rowCount in 2..3 }
+        val table = focus as JTable
+        val popup = checkNotNull(PopupUtil.getPopupContainerFor(table))
+        try {
+            // Some platform builds include the declaration as the first usage.
+            val row = table.rowCount - 2 + caller
+            table.setRowSelectionInterval(row, row)
+            await("usage row $row selected") { table.selectedRow == row && focus === table }
+            check(popup.isVisible && manager.selectedTextEditor === editor)
+            if (caller == 0) table.enter() else table.doubleClick(table.getCellRect(row, 0, true))
+            await("usage destination after ${if (caller == 0) "Enter" else "double click"}") {
+                !popup.isVisible && manager.selectedTextEditor === editor &&
+                    editor.caretModel.logicalPosition.line in setOf(9, 16)
+            }
+            visited.add(editor.caretModel.logicalPosition.line)
+            check(editor.bindings() == previous)
+        } finally {
+            if (popup.isVisible) popup.cancel()
+        }
+    }
+    check(visited == setOf(9, 16)) { "Did not navigate to both calls: $visited" }
+}

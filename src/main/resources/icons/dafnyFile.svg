@@ -1,0 +1,8 @@
+<!-- Copyright 2000-2022 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license. -->
+<!-- Adapted from the TOML file icon for Dafny with a D and a verification mark. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" fill="none">
+  <rect x="2.5" y="2.5" width="11" height="11" rx="1.5" fill="#F5F8FE" stroke="#3574F0"/>
+  <path d="M5 4.5H7.3C9.65 4.5 11 5.83 11 8C11 10.17 9.65 11.5 7.3 11.5H5ZM6.23 5.645V10.355H7.3C8.89 10.355 9.75 9.51 9.75 8C9.75 6.49 8.89 5.645 7.3 5.645Z" fill="#3574F0" fill-rule="evenodd"/>
+  <path d="M8.25 10.32L9.6 11.67L11.85 8.95" stroke="#F5F8FE" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M8.25 10.32L9.6 11.67L11.85 8.95" stroke="#15855E" stroke-width="1.23" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

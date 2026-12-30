@@ -1,0 +1,134 @@
+package com.github.shuryak.dafny.execution
+
+import com.github.shuryak.dafny.DafnyOptions
+import com.intellij.execution.Executor
+import com.intellij.execution.Location
+import com.intellij.execution.PsiLocation
+import com.intellij.execution.configurations.GeneralCommandLine
+import com.intellij.execution.configurations.RunProfile
+import com.intellij.execution.process.ProcessOutputType
+import com.intellij.execution.runners.ExecutionEnvironment
+import com.intellij.execution.testframework.TestConsoleProperties
+import com.intellij.execution.testframework.sm.SMCustomMessagesParsing
+import com.intellij.execution.testframework.sm.SMTestRunnerConnectionUtil
+import com.intellij.execution.testframework.sm.ServiceMessageBuilder
+import com.intellij.execution.testframework.sm.runner.OutputToGeneralTestEventsConverter
+import com.intellij.execution.testframework.sm.runner.SMTRunnerConsoleProperties
+import com.intellij.execution.testframework.sm.runner.SMTestLocator
+import com.intellij.execution.ui.ConsoleView
+import com.intellij.openapi.fileEditor.OpenFileDescriptor
+import com.intellij.openapi.project.DumbService
+import com.intellij.openapi.project.Project
+import com.intellij.openapi.util.Key
+import com.intellij.openapi.vfs.VfsUtilCore
+import com.intellij.openapi.vfs.VirtualFile
+import com.intellij.psi.PsiFile
+import com.intellij.psi.PsiManager
+import com.intellij.psi.search.FilenameIndex
+import com.intellij.psi.search.GlobalSearchScope
+
+private const val FRAMEWORK = "Dafny"
+private const val PROTOCOL = "dafny"
+internal const val PROOF_PROGRESS = "--progress:Batch"
+
+// Shows every proof in the standard test tree. An older Dafny cannot report single proofs,
+// its command line has no progress option and it keeps the plain console.
+internal class ProofRunState(
+    environment: ExecutionEnvironment,
+    private val source: VirtualFile,
+    command: (DafnyOptions) -> GeneralCommandLine,
+) : DafnyCommandLineState(environment, command) {
+    override fun createConsole(executor: Executor): ConsoleView? {
+        val line = started?.takeIf { PROOF_PROGRESS in it.parametersList.list } ?: return super.createConsole(executor)
+        val project = environment.project
+        val links = DafnyLinkFilter(project, line.workingDirectory)
+        val properties = ProofConsoleProperties(project, environment.runProfile, executor, source)
+        properties.addStackTraceFilter(links)
+        return SMTestRunnerConnectionUtil.createConsole(properties).apply { addMessageFilter(links) }
+    }
+}
+
+internal class ProofConsoleProperties(
+    project: Project, profile: RunProfile, executor: Executor, source: VirtualFile,
+) : SMTRunnerConsoleProperties(project, profile, FRAMEWORK, executor), SMCustomMessagesParsing {
+    private val locator = ProofLocator(source)
+
+    override fun getTestLocator(): SMTestLocator = locator
+    override fun createTestEventsConverter(
+        name: String,
+        properties: TestConsoleProperties,
+    ): OutputToGeneralTestEventsConverter = ProofEventsConverter(name, properties)
+}
+
+private class ProofEventsConverter(name: String, properties: TestConsoleProperties) :
+    OutputToGeneralTestEventsConverter(name, properties) {
+    private val proofs = ProofOutput()
+    private val pending = StringBuilder()
+
+    override fun process(text: String, outputType: Key<*>) {
+        if (!ProcessOutputType.isStdout(outputType)) return super.process(text, outputType)
+        // The process handler splits its output anywhere.
+        pending.append(text)
+        while (true) {
+            val end = pending.indexOf("\n") + 1
+            if (end == 0) return
+            val line = pending.substring(0, end)
+            pending.delete(0, end)
+            proofs.accept(line).forEach(::report)
+        }
+    }
+
+    override fun flushBufferOnProcessTermination(exitCode: Int) {
+        if (pending.isNotEmpty()) proofs.accept(pending.toString()).forEach(::report)
+        pending.clear()
+        proofs.end().forEach(::report)
+        super.flushBufferOnProcessTermination(exitCode)
+    }
+
+    private fun report(event: ProofEvent): Unit = when (event) {
+        is ProofEvent.Text -> super.process(event.text, ProcessOutputType.STDOUT)
+        is ProofEvent.Total -> send(ServiceMessageBuilder("testCount").addAttribute("count", event.count.toString()))
+        is ProofEvent.Started -> send(ServiceMessageBuilder.testStarted(event.name).apply {
+            if (event.name != SOURCE_CHECK) addAttribute("locationHint", "$PROTOCOL://${event.name}")
+        })
+        is ProofEvent.Finished -> {
+            if (event.log.isNotEmpty()) {
+                send(ServiceMessageBuilder.testStdOut(event.name).addAttribute("out", event.log))
+            }
+            event.failure?.let {
+                send(ServiceMessageBuilder.testFailed(event.name)
+                    .addAttribute("message", failureSummary(it)).addAttribute("details", it))
+            }
+            send(ServiceMessageBuilder.testFinished(event.name).addAttribute("duration", event.millis.toString()))
+        }
+    }
+
+    private fun send(message: ServiceMessageBuilder) = super.process("$message\n", ProcessOutputType.STDOUT)
+}
+
+// The verified file comes first: the same declaration can exist in several unrelated programs.
+private class ProofLocator(private val source: VirtualFile) : SMTestLocator {
+    override fun getLocation(
+        protocol: String, path: String, project: Project, scope: GlobalSearchScope,
+    ): List<Location<*>> {
+        if (protocol != PROTOCOL || !source.isValid) return emptyList()
+        val directory = source.parent
+        val others = if (DumbService.isDumb(project)) emptyList() else FilenameIndex.getAllFilesByExt(project, "dfy")
+            .filter { it != source && VfsUtilCore.isAncestor(directory, it, true) }
+        return (sequenceOf(source) + others).filter { it.extension == "dfy" }
+            .mapNotNull { locate(project, it, path) }.take(1).toList()
+    }
+
+    private fun locate(project: Project, file: VirtualFile, name: String): Location<*>? {
+        val psi = PsiManager.getInstance(project).findFile(file) ?: return null
+        val declaration = declarations(psi.viewProvider.contents).firstOrNull { it.name == name } ?: return null
+        return DeclarationLocation(psi, OpenFileDescriptor(project, file, declaration.offset))
+    }
+}
+
+// TextMate files have no declaration elements to point at.
+private class DeclarationLocation(file: PsiFile, private val target: OpenFileDescriptor) :
+    PsiLocation<PsiFile>(file.project, file) {
+    override fun getOpenFileDescriptor() = target
+    override fun getNavigatable() = target
+}

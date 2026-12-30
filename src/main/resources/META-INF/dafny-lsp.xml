@@ -1,0 +1,26 @@
+<idea-plugin>
+    <extensions defaultExtensionNs="com.intellij">
+        <platform.lsp.integrationProvider implementation="com.github.shuryak.dafny.DafnyLspProvider"/>
+        <toolWindow id="Dafny" anchor="bottom" icon="AllIcons.Toolwindows.ToolWindowRun"
+                    factoryClass="com.github.shuryak.dafny.DafnyResultsFactory"/>
+    </extensions>
+    <projectListeners>
+        <listener topic="com.github.shuryak.dafny.DafnyServerControl"
+                  class="com.github.shuryak.dafny.DafnyServerController"/>
+    </projectListeners>
+    <actions>
+        <action id="Dafny.Counterexample" class="com.github.shuryak.dafny.ShowCounterexampleAction"
+                text="Show Counterexamples" description="Show the values that make a proof fail next to the code">
+            <add-to-group group-id="Dafny.Menu" anchor="before" relative-to-action="Dafny.ProjectFile"/>
+        </action>
+        <action id="Dafny.CopyCounterexample" class="com.github.shuryak.dafny.CopyCounterexampleAction"
+                text="Copy Counterexample as Assumptions"
+                description="Copy the failing values around the caret as assume statements">
+            <add-to-group group-id="Dafny.Menu" anchor="before" relative-to-action="Dafny.ProjectFile"/>
+        </action>
+        <action id="Dafny.RestartServer" class="com.github.shuryak.dafny.RestartDafnyServerAction"
+                text="Restart Dafny Language Server">
+            <add-to-group group-id="Dafny.Menu" anchor="last"/>
+        </action>
+    </actions>
+</idea-plugin>

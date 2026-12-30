@@ -1,0 +1,17 @@
+#!/bin/bash
+# Stands in for the GitHub CLI in local runs. Nothing here talks to GitHub.
+set -euo pipefail
+case "$1 $2" in
+  'auth setup-git') ;;
+  'release create')
+    printf '%s\n' "$@" > /ci/release/arguments.txt
+    while (($#)); do
+      case "$1" in
+        *.zip) cp "$1" /ci/release/ ;;
+        --notes-file) cp "$2" /ci/release/notes.md ;;
+      esac
+      shift
+    done
+    ;;
+  *) echo "Unexpected gh $*" >&2; exit 1 ;;
+esac

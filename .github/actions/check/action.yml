@@ -1,0 +1,34 @@
+name: Check plugin
+description: Run unit tests, plugin verification and the IDE regression suite
+runs:
+  using: composite
+  steps:
+    - name: Test the workflow scripts
+      shell: bash
+      run: python3 -B -m unittest discover -s .github/tests -v
+    - name: Install Dafny and its bundled solver
+      shell: bash
+      working-directory: ${{ runner.temp }}
+      run: |
+        curl --fail --location --retry 3 --silent --show-error -o dafny.zip \
+          https://github.com/dafny-lang/dafny/releases/download/v4.11.0/dafny-4.11.0-x64-ubuntu-22.04.zip
+        echo "a46a9ff7cdd720f7955854c78e95df13f4cfe6b80691b05f8654fe19e8267179  dafny.zip" | sha256sum --check
+        unzip -q dafny.zip
+        ./dafny/dafny --version
+        echo "$RUNNER_TEMP/dafny" >> "$GITHUB_PATH"
+        echo "DAFNY_TEST_CLI=$RUNNER_TEMP/dafny/dafny" >> "$GITHUB_ENV"
+        echo "DAFNY_TEST_ARCHIVE=$RUNNER_TEMP/dafny.zip" >> "$GITHUB_ENV"
+    - name: Test and verify the plugin archive
+      shell: bash
+      run: |
+        ./gradlew --no-daemon test buildPlugin verifyPluginStructure verifyPlugin
+        python3 .github/scripts/check_distribution.py
+    - name: Run UI tests in an isolated desktop
+      shell: bash
+      run: |
+        sudo apt-get update -qq
+        sudo apt-get install -y --no-install-recommends openbox xvfb xauth
+        xvfb-run -a -s "-screen 0 1920x1080x24" bash -ec '
+          openbox &
+          ./gradlew --no-daemon ideTest
+        '

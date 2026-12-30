@@ -1,0 +1,97 @@
+package com.github.shuryak.dafny.ide
+
+import com.github.shuryak.dafny.execution.DafnyToolProfile
+import com.intellij.execution.ExecutionListener
+import com.intellij.execution.ExecutionManager
+import com.intellij.execution.configurations.RunProfile
+import com.intellij.execution.process.ProcessHandler
+import com.intellij.execution.runners.ExecutionEnvironment
+import com.intellij.execution.testframework.TestsUIUtil
+import com.intellij.execution.testframework.sm.runner.SMTestProxy
+import com.intellij.execution.testframework.sm.runner.ui.SMTRunnerConsoleView
+import com.intellij.execution.ui.RunContentManager
+import com.intellij.openapi.fileEditor.FileDocumentManager
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import java.nio.file.Path
+import kotlin.io.path.isRegularFile
+import kotlin.io.path.readText
+
+internal suspend fun Scenario.execute(
+    description: String,
+    matches: (RunProfile) -> Boolean,
+    launch: suspend () -> Unit,
+): Int = withTimeoutOrNull(90_000) {
+    val finished = CompletableDeferred<Int>()
+    project.messageBus.connect(this).subscribe(ExecutionManager.EXECUTION_TOPIC, object : ExecutionListener {
+        override fun processTerminated(
+            executorId: String, env: ExecutionEnvironment, handler: ProcessHandler, exitCode: Int,
+        ) {
+            if (matches(env.runProfile)) finished.complete(exitCode)
+        }
+    })
+    launch()
+    finished.await()
+} ?: error("Timed out waiting for process termination of $description")
+
+private fun Scenario.proofConsole() = checkNotNull(
+    RunContentManager.getInstance(project).selectedContent?.executionConsole as? SMTRunnerConsoleView
+) { "Verification did not open a test tree" }
+
+private suspend fun Scenario.proofTree(): SMTestProxy {
+    val root = proofConsole().resultsViewer.testsRootNode as SMTestProxy
+    await("finished proof tree") { root.isFinal && root.allTests.any { it.isLeaf && it !== root } }
+    return root
+}
+
+internal suspend fun Scenario.checkToolCommands() {
+    val editor = open("run/Hello.dfy")
+    val source = file("run/Hello.dfy")
+    val config = file("run/dfyconfig.toml")
+    val before = withContext(Dispatchers.IO) { config.toNioPath().readText() }
+    suspend fun command(action: String, verb: String, expected: Int = 0) {
+        val code = execute(action, { it is DafnyToolProfile && it.name == "Dafny $verb — Hello.dfy" }) {
+            perform("Dafny.$action", editor)
+        }
+        check(code == expected) { "Dafny.$action exited with $code, expected $expected" }
+        check(!FileDocumentManager.getInstance().isFileModified(source))
+        val text = editor.document.text
+        check(withContext(Dispatchers.IO) { source.toNioPath().readText() } == text)
+    }
+    val original = editor.document.text
+    try {
+        edit { editor.document.insertString(original.indexOf("print"), "assert false; ") }
+        check(FileDocumentManager.getInstance().isFileModified(source))
+        command("VerifyProject", "verify", expected = 4)
+        val failed = proofTree().allTests.single { it.isLeaf && it.isDefect }
+        check(failed.name == "Main" && failed.errorMessage.orEmpty().contains("assertion might not hold")) {
+            "Unexpected failure ${failed.name}: ${failed.errorMessage}"
+        }
+        // F4 on a failure opens the assertion rather than the declaration.
+        val assertion = editor.document.text.indexOf("assert false")
+        editor.caretModel.moveToOffset(0)
+        checkNotNull(TestsUIUtil.getOpenFileDescriptor(failed, proofConsole().properties)).navigate(true)
+        await("failing assertion") { editor.caretModel.offset == assertion }
+        snapshot("proof-failed")
+    } finally {
+        edit { editor.document.setText(original) }
+    }
+    command("Verify", "verify")
+    val proofs = proofTree().allTests.filter { it.isLeaf }
+    check(proofs.map { it.name }.toSet() == setOf("Main", "CheckAnswer")) { "Proofs: ${proofs.map { it.name }}" }
+    check(proofs.all { it.isPassed && it.duration != null })
+    val proof = proofs.single { it.name == "CheckAnswer" }
+    checkNotNull(TestsUIUtil.getOpenFileDescriptor(proof, proofConsole().properties)).navigate(true)
+    await("declaration of CheckAnswer") { editor.caretModel.offset == original.indexOf("CheckAnswer") }
+    snapshot("proof-verified")
+    command("VerifyProject", "verify")
+    command("Build", "build")
+    check(withContext(Dispatchers.IO) { Path.of(root, "bin/run-py/__main__.py").isRegularFile() })
+    command("Run", "run")
+    command("Test", "test")
+    perform("Dafny.ProjectFile", editor)
+    await("nearest dfyconfig.toml") { manager.selectedEditor?.file == config }
+    check(withContext(Dispatchers.IO) { config.toNioPath().readText() } == before)
+}

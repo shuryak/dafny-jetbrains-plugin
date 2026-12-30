@@ -1,0 +1,29 @@
+# Implementation notes
+
+The plugin uses public JetBrains APIs and leaves standard behavior to the IDE where it can. This page records the choices behind that and the checks that protect them.
+
+## How it works
+
+| Area | Approach |
+| --- | --- |
+| Language features | The LSP descriptor uses the [public integration API](https://plugins.jetbrains.com/docs/intellij/language-server-protocol.html#basic-implementation) and adds Dafny's own requests and notifications. The LSP module is optional, so SDKs, the project wizard, templates and run configurations are registered without it. |
+| Navigation | Go to Declaration and Show Usages come from the platform's LSP client. Cmd/Ctrl-hover uses the active keymap, the editor's hyperlink colors and a cancellable definition request. Only resolved declarations receive a temporary mouse binding in that editor. |
+| Editor markers | A project service tracks open editors, and each editor view owns its markers and navigation. An edit or a closed editor clears the highlight, cursor, mouse binding and pending request. |
+| Processes | Menu commands and saved configurations share one command-line state and the [standard Run workflow](https://plugins.jetbrains.com/docs/intellij/execution.html). The IDE handles saving, output, stopping and rerunning. Commands are prepared off the UI thread. |
+| Project setup | The [New Project Wizard API](https://plugins.jetbrains.com/docs/intellij/new-project-wizard.html), a project SDK and [file templates](https://plugins.jetbrains.com/docs/intellij/using-file-templates.html). A new `dfyconfig.toml` never replaces a file created by another process. |
+| Run icon | The gutter finds `Main` declarations lexically, so the icon works without a language server. |
+| SDK import | A downloaded or selected archive is always checked against its SHA-256 digest, even if that version is already installed. |
+
+## API policy
+
+`verifyPlugin` runs in every build. It fails on compatibility problems, missing dependencies, internal or experimental API and violations of extend-only or override-only rules.
+
+An API scheduled for removal also fails the build, with one exception. `SdkType.suggestHomePath()` is abstract in 2026.2, so the plugin has to override it, while 2026.3 schedules it for removal. The override returns `null` and SDK detection uses `suggestHomePaths(project)`.
+
+IDEs 2026.3 also deprecate the `FileEditorManager.openFile` and `openTextEditor` overloads that the plugin calls. They still work and are reported without failing the build.
+
+This policy covers JetBrains APIs. Options that Dafny itself marks as experimental remain available.
+
+## What the checks do not cover
+
+Plugin Verifier checks binary compatibility, not behavior. The [IDE scenarios](testing.md) cover behavior in IntelliJ IDEA 2026.2.3. Unloading the plugin without restarting the IDE has no automated test.

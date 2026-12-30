@@ -1,0 +1,4 @@
+includes = ["Hello.dfy"]
+
+[options]
+target = "py"

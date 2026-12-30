@@ -1,0 +1,82 @@
+package com.github.shuryak.dafny.execution
+
+internal sealed interface ProofEvent {
+    data class Total(val count: Int) : ProofEvent
+    data class Started(val name: String) : ProofEvent
+    data class Finished(val name: String, val log: String, val failure: String?, val millis: Long) : ProofEvent
+    data class Text(val text: String) : ProofEvent
+}
+
+internal const val SOURCE_CHECK = "Syntax and types"
+private const val ERROR = ": Error: "
+
+// Reads the output of `dafny verify --progress:Batch`. Batches finish in any order, but Dafny awaits
+// declarations one by one, so diagnostics always follow the line that names their declaration.
+internal class ProofOutput {
+    private class Batches(val log: StringBuilder = StringBuilder(), var failed: Boolean = false, var millis: Long = 0)
+
+    private val batches = mutableMapOf<String, Batches>()
+    private val diagnostics = StringBuilder()
+    private var current: String? = null
+    private var announced = false
+
+    fun accept(line: String): List<ProofEvent> {
+        val text = line.trimEnd('\r', '\n')
+        SYMBOL.matchEntire(text)?.let { match ->
+            val (total, name) = match.destructured
+            return buildList {
+                addAll(finish())
+                if (!announced) add(ProofEvent.Total(total.toInt()))
+                announced = true
+                add(start(name))
+            }
+        }
+        BATCH.matchEntire(text)?.let { match ->
+            val (name, outcome, hours, minutes, seconds, fraction) = match.destructured
+            batches.getOrPut(name, ::Batches).apply {
+                log.append(text).append('\n')
+                if (outcome != "verified successfully") failed = true
+                millis += ((hours.toLong() * 60 + minutes.toLong()) * 60 + seconds.toLong()) * 1000 +
+                    fraction.padEnd(3, '0').take(3).toLong()
+            }
+            return emptyList()
+        }
+        if (text.startsWith(SUMMARY)) return finish() + ProofEvent.Text(line)
+        // A file that does not parse or resolve has no proofs. Report it like a failed one.
+        val opened = if (current == null && !announced && ERROR in text) listOf(start(SOURCE_CHECK)) else emptyList()
+        if (current == null) return listOf(ProofEvent.Text(line))
+        diagnostics.append(text).append('\n')
+        return opened
+    }
+
+    // The process ended. A proof without a verdict was stopped, unless the sources were rejected.
+    fun end(): List<ProofEvent> = if (current == SOURCE_CHECK) finish() else emptyList()
+
+    private fun start(name: String): ProofEvent {
+        current = name
+        return ProofEvent.Started(name)
+    }
+
+    private fun finish(): List<ProofEvent> {
+        val name = current ?: return emptyList()
+        val result = batches.remove(name) ?: Batches()
+        val text = diagnostics.toString().trim('\n')
+        val failed = result.failed || ERROR in text
+        // Warnings do not fail a proof, but they belong next to it.
+        val log = if (failed || text.isEmpty()) result.log.toString() else "${result.log}$text\n"
+        current = null
+        diagnostics.clear()
+        return listOf(ProofEvent.Finished(name, log, text.takeIf { failed }, result.millis))
+    }
+
+    private companion object {
+        const val SUMMARY = "Dafny program verifier finished"
+        val SYMBOL = Regex("""Verified \d+/(\d+) symbols\. Waiting for (.+) to verify\.""")
+        val BATCH = Regex(
+            """Verified \d+/\d+ of (\S+): .+ - (.+) \(time: (\d+):(\d+):(\d+)(?:\.(\d+))?, resource count: \d+\)"""
+        )
+    }
+}
+
+internal fun failureSummary(diagnostics: String): String =
+    diagnostics.lineSequence().firstOrNull { ERROR in it }?.substringAfter(ERROR) ?: "Could not be verified"

@@ -1,0 +1,16 @@
+{
+  "name": "dafny",
+  "contributes": {
+    "languages": [{
+      "id": "dafny",
+      "aliases": ["Dafny"],
+      "extensions": [".dfy", ".dfyi"],
+      "configuration": "./dafny-language-configuration.json"
+    }],
+    "grammars": [{
+      "language": "dafny",
+      "scopeName": "text.dfy.dafny",
+      "path": "./syntaxes/Dafny.tmLanguage"
+    }]
+  }
+}

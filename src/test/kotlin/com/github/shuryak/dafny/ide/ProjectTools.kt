@@ -1,0 +1,82 @@
+package com.github.shuryak.dafny.ide
+
+import com.github.shuryak.dafny.execution.DafnyConfigurationType
+import com.github.shuryak.dafny.execution.DafnyRunConfiguration
+import com.github.shuryak.dafny.execution.RunIcon
+import com.github.shuryak.dafny.sdk.DafnyInstallation
+import com.github.shuryak.dafny.sdk.DafnySdkType
+import com.github.shuryak.dafny.sdk.DafnySdks
+import com.github.shuryak.dafny.wizard.DafnyProjectWizard
+import com.intellij.execution.RunManager
+import com.intellij.execution.configurations.ConfigurationTypeUtil
+import com.intellij.execution.executors.DefaultRunExecutor
+import com.intellij.execution.runners.ProgramRunner
+import com.intellij.ide.fileTemplates.FileTemplateManager
+import com.intellij.ide.wizard.language.LanguageGeneratorNewProjectWizard
+import com.intellij.openapi.projectRoots.SdkType
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.jdom.Element
+import java.nio.file.Path
+
+// The test project contains one independently runnable subproject with a Python target.
+internal suspend fun Scenario.checkProjectTools() {
+    check(LanguageGeneratorNewProjectWizard.EP_NAME.extensionList.any { it is DafnyProjectWizard })
+    check(SdkType.findInstance(DafnySdkType::class.java).presentableName == "Dafny SDK")
+    val installation = withContext(Dispatchers.IO) {
+        val cli = System.getenv("DAFNY_TEST_CLI")?.let(Path::of)?.takeIf(Path::isAbsolute)
+        val home = cli?.parent ?: DafnyInstallation.automaticHome()
+        checkNotNull(home?.let(DafnyInstallation::inspect)) { "A local Dafny installation is required for ideTest" }
+    }
+    val registered = DafnySdks.register(installation)
+    check(DafnySdks.register(installation) == registered) { "Duplicate SDK registration" }
+    DafnySdks.select(project, registered)
+    check(DafnySdks.current(project) == registered)
+    val templates = FileTemplateManager.getInstance(project)
+    for (kind in listOf("File", "Module", "Class", "Trait", "Lemma")) {
+        check(templates.findInternalTemplate("Dafny $kind")?.extension == "dfy") { "Missing template for $kind" }
+    }
+    val type = ConfigurationTypeUtil.findConfigurationType(DafnyConfigurationType::class.java)
+    val runs = RunManager.getInstance(project)
+    val settings = runs.createConfiguration("Example", type.configurationFactories.single())
+    val run = settings.configuration as DafnyRunConfiguration
+    val file = file("run/Hello.dfy")
+    run.options.filePath = file.path
+    run.options.mainMethod = "Main"
+    run.options.programArguments = "one two"
+    run.options.environment = mutableMapOf("DAFNY_DEMO" to "yes")
+    run.checkConfiguration()
+    val xml = Element("configuration")
+    run.writeExternal(xml)
+    val restored = runs.createConfiguration("Restored", type.configurationFactories.single())
+        .configuration as DafnyRunConfiguration
+    restored.readExternal(xml)
+    check(restored.options.mainMethod == "Main" && restored.options.filePath == file.path)
+    check(restored.options.programArguments == "one two" && restored.options.environment["DAFNY_DEMO"] == "yes")
+    checkNotNull(ProgramRunner.getRunner(DefaultRunExecutor.EXECUTOR_ID, run))
+
+    val editor = open("run/Hello.dfy")
+    fun mainIcons() = editor.markupModel.allHighlighters.filter { it.isValid }
+        .mapNotNull { it.gutterIconRenderer as? RunIcon }
+    await("Run Dafny gutter action") { mainIcons().singleOrNull()?.method == "Main" }
+    val offset = editor.document.text.indexOf("Main()")
+    edit { editor.document.insertString(offset, "Not") }
+    await("remove obsolete Main action") { mainIcons().isEmpty() }
+    edit { editor.document.deleteString(offset, offset + 3) }
+    await("restore a single Main action") { mainIcons().singleOrNull()?.method == "Main" }
+    repeat(2) { attempt ->
+        val code = execute("Main attempt ${attempt + 1}", {
+            it is DafnyRunConfiguration && it.options.filePath == file.path && it.options.mainMethod == "Main"
+        }) {
+            val icon = mainIcons().single()
+            check(icon.isNavigateAction && icon.tooltipText == "Run Dafny 'Main'")
+            perform(checkNotNull(icon.clickAction), editor)
+        }
+        check(code == 0) { "Dafny Main exited with $code" }
+        val matching = runs.getConfigurationSettingsList(type).filter {
+            val options = (it.configuration as DafnyRunConfiguration).options
+            options.filePath == file.path && options.mainMethod == "Main"
+        }
+        check(matching.single() == runs.selectedConfiguration) { "Run must reuse the selected Main configuration" }
+    }
+}
