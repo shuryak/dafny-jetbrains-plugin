@@ -26,4 +26,4 @@ This policy covers JetBrains APIs. Options that Dafny itself marks as experiment
 
 ## What the checks do not cover
 
-Plugin Verifier checks binary compatibility, not behavior. The [IDE scenarios](testing.md) cover behavior in IntelliJ IDEA 2026.2.3. Unloading the plugin without restarting the IDE has no automated test.
+Plugin Verifier checks binary compatibility, not behavior. The [IDE scenarios](testing.md) cover behavior in IntelliJ IDEA 2026.2.3. The plugin requires an IDE restart after installation or an update, because TextMate reads bundles only at startup.

@@ -39,6 +39,11 @@ class PluginRegistrationTest {
         assertFalse(range.hasAttribute("until-build"))
     }
 
+    // TextMate reads bundles only at startup. Installed on the fly, the plugin works without highlighting.
+    @Test fun installationRequiresRestart() {
+        assertEquals("true", plugin.getAttribute("require-restart"))
+    }
+
     @Test fun languageServicesAreOptionalAndTextMateIsRequired() {
         val dependencies = plugin.nodes("depends")
         assertEquals(setOf("com.intellij.modules.platform", "com.intellij.modules.lang",

@@ -1,4 +1,5 @@
-<idea-plugin>
+<!-- TextMate reads bundles only at startup, so highlighting is missing until the IDE restarts. -->
+<idea-plugin require-restart="true">
     <id>com.github.shuryak.dafny</id>
     <name>Dafny Language</name>
     <vendor>shuryak</vendor>
