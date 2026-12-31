@@ -40,6 +40,7 @@ For an installed SDK on macOS, append `-PplatformLocalPath="/Applications/Intell
 | Verification at the caret | The previous declaration checked instead of the next one, other declarations checked in manual mode | EnclosingTest, Settings.kt |
 | Counterexamples | Missing failing branch, internal loop variables in the text, stale values after an edit, missing values in a split editor, verification started in manual mode | CounterexampleTest, DafnyServerTest, Counterexamples.kt |
 | Proof analysis | Dafny crashing on a lemma without a body, findings that fail a verified program or get lost in its output, an unknown Dafny receiving flags it rejects, a quick fix that damages a contract | ProofAnalysisTest, ProofOutputTest, DafnyOptionsTest, ProofAnalysis.kt |
+| Stalled proofs | Proofs pending forever after several files verify at once, a slow proof restarted again and again, document versions out of step with the server | StalledProofsTest, DafnyServerTest, ProofAnalysis.kt |
 | Assumption audit | Usual warnings listed as assumptions, unsaved edits ignored, wrong source location, an empty list shown for sources with errors | AuditTest, Audit.kt |
 | Proof stability | An unstable proof shown as verified, runs mixed up, a file measured without its project, a similar file name measured too | StabilityOutputTest, ToolCommands.kt |
 | Results | Clicking amber context misses the red assertion, wrong tree selection or source location, loss of failed snapshots after repair | DafnyVerificationTest, Results.kt |

@@ -14,6 +14,12 @@ private fun Scenario.warnings(editor: Editor) = DocumentMarkupModel.forDocument(
     .allHighlighters.mapNotNull { HighlightInfo.fromRangeHighlighter(it)?.description }
 
 internal suspend fun Scenario.checkProofAnalysis() {
+    // Dafny 4.11 often loses the proofs of one file when several verify at once with the analysis on.
+    // A short time limit makes the plugin notice it sooner.
+    val settings = project.service<DafnySettings>()
+    val options = settings.state
+    settings.replace(options.copy(verificationTimeLimit = 5))
+    val neighbour = open("Usages.dfy")
     val editor = open("analysis/Review.dfy")
     val document = editor.document
     val original = document.text
@@ -28,6 +34,7 @@ internal suspend fun Scenario.checkProofAnalysis() {
         perform("Dafny.AnalyzeProofs", editor)
         await("server after switching the analysis", 60) { client?.let { it !== before } == true }
         editor.awaitProof(5, Verification.VERIFIED)
+        neighbour.awaitProof(8, Verification.VERIFIED)
     }
     editor.awaitProof(5, Verification.VERIFIED)
     check(warnings(editor).none { "unnecessary" in it || "contradictory" in it }) { "Analysis is on by default" }
@@ -46,7 +53,8 @@ internal suspend fun Scenario.checkProofAnalysis() {
         await("no findings") { warnings(editor).none { "contradictory" in it } }
     } finally {
         edit { document.setText(original) }
+        settings.replace(settings.state.copy(verificationTimeLimit = options.verificationTimeLimit))
         toggle()
     }
-    check(!project.service<DafnySettings>().state.analyzeProofs)
+    check(settings.state == options)
 }

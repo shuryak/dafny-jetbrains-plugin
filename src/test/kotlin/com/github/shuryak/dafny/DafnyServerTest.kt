@@ -186,6 +186,27 @@ class DafnyServerTest {
         }
     }
 
+    @Test fun stalledFileVerifiesAgainUnderTheSameVersion() {
+        val file = fixture(passing)
+        // An open neighbour keeps the project alive, so opening the file alone would start nothing.
+        file.resolveSibling(DAFNY_CONFIG).writeText("includes = [\"*.dfy\"]\n")
+        val neighbour = file.resolveSibling("Other.dfy").also { it.writeText("method Other() {}\n") }
+        for (mode in listOf(VerifyOn.CHANGE, VerifyOn.NEVER)) {
+            val requested = if (mode == VerifyOn.NEVER) listOf(Position(0, 7)) else emptyList()
+            withServer(file, DafnyOptions(automaticVerification = mode)) { _, server, probe ->
+                val service = server.textDocumentService
+                probe.await<CompilationStatus>(service.open(neighbour, 1), 1) { it.resolved }
+                val id = service.open(file, 5)
+                // Another text shows which answers belong to the new compilation.
+                server.reopen(id, 5, failing, requested)
+                probe.awaitSymbol(id, 5, 0, Verification.FAILED)
+                val fix = TextDocumentContentChangeEvent(Range(Position(1, 9), Position(1, 14)), "true")
+                service.didChange(DidChangeTextDocumentParams(VersionedTextDocumentIdentifier(id.uri, 6), listOf(fix)))
+                probe.await<CompilationStatus>(id, 6) { it.resolved }
+            }
+        }
+    }
+
     @Test fun reopenSameUriCanRestartVersionNumbersAndDiscardUnsavedErrors() {
         withServer(fixture(passing), DafnyOptions()) { file, server, probe ->
             val service = server.textDocumentService
