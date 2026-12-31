@@ -98,11 +98,10 @@ internal class DafnyNavigation(
         resetLink()
         val project = editor.project ?: return
         val file = FileDocumentManager.getInstance().getFile(document) ?: return
-        val line = document.getLineNumber(offset)
-        val start = Position(line, range.startOffset - document.getLineStartOffset(line))
+        val start = document.position(range.startOffset)
         token = range
         // Avoid a race with a quick click on a declaration already confirmed by Dafny.
-        if (declarations[line]?.column == start.character) {
+        if (declarations[start.line]?.column == start.character) {
             highlight(range, DefinitionKind.DECLARATION)
             return
         }

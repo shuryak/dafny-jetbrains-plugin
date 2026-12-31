@@ -116,13 +116,11 @@ internal class DafnyEditorView(
                 marker.dispose()
                 continue
             }
-            val line = document.getLineNumber(marker.startOffset)
+            val start = document.position(marker.startOffset)
             val icon = marker.gutterIconRenderer as StatusIcon
-            val column = marker.startOffset - document.getLineStartOffset(line)
-            if (!icon.outdated || line != icon.line || column != icon.column) {
-                marker.gutterIconRenderer = icon.copy(line = line, column = column, outdated = true)
-            }
-            icons.put(line, item)?.marker?.dispose()
+            val moved = icon.copy(line = start.line, column = start.character, outdated = true)
+            if (moved != icon) marker.gutterIconRenderer = moved
+            icons.put(start.line, item)?.marker?.dispose()
         }
         declarationLines = icons.keys.sorted()
         paintStripes()
