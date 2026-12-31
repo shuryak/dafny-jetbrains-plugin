@@ -84,12 +84,19 @@ internal class Scenario(val project: Project, val root: String) {
     }
 
     // Set -PideShots to a directory to look at the states that a scenario passes through too fast.
-    suspend fun snapshot(name: String) {
+    suspend fun snapshot(name: String, popup: Component? = null) {
         val directory = System.getProperty("dafny.test.shots") ?: return
         delay(700)
         val frame = checkNotNull(WindowManager.getInstance().getFrame(project))
         val image = BufferedImage(frame.width * 2, frame.height * 2, BufferedImage.TYPE_INT_RGB)
-        image.createGraphics().apply { scale(2.0, 2.0) }.also(frame::paint).dispose()
+        image.createGraphics().apply { scale(2.0, 2.0) }.also { graphics ->
+            frame.paint(graphics)
+            // A popup lives in its own window.
+            popup?.takeIf { it.isShowing }?.let {
+                graphics.translate(it.locationOnScreen.x - frame.x, it.locationOnScreen.y - frame.y)
+                it.paint(graphics)
+            }
+        }.dispose()
         ImageIO.write(image, "png", Files.createDirectories(Path.of(directory)).resolve("$name.png").toFile())
     }
 
@@ -132,6 +139,7 @@ internal class Scenario(val project: Project, val root: String) {
         scenario("menu, file types and highlighting") { checkMenusAndGrammar() }
         scenario("Go to Declaration, Back and modifier release") { checkNavigation() }
         scenario("names without a project file") { checkNames() }
+        scenario("completion of names and members") { checkCompletion() }
         scenario("Show Usages, Enter and double click") { checkUsagePopup() }
         scenario("proof markers, parse errors, editor splits and recovery") { checkEditing() }
         scenario("stripe click, result selection, history and source navigation") { checkResults() }

@@ -5,6 +5,8 @@ import com.github.shuryak.dafny.DafnyBackend
 import com.github.shuryak.dafny.DafnyServerControl
 import com.github.shuryak.dafny.Verification
 import com.github.shuryak.dafny.createDafnyConfig
+import com.intellij.codeInsight.lookup.LookupManager
+import com.intellij.codeInsight.lookup.impl.LookupImpl
 import com.intellij.openapi.actionSystem.IdeActions
 import com.intellij.openapi.editor.Editor
 import com.intellij.openapi.vfs.LocalFileSystem
@@ -68,4 +70,45 @@ internal suspend fun Scenario.checkNames() {
     // Dafny may recheck only one of the open files, but it reports declarations in all of them.
     await("declarations from the restarted server") { rules.proof(3)?.outdated == false }
     follow("Weight", text.indexOf("Weight"), "Facts.dfy", facts.indexOf("Weight"))
+}
+
+/** Dafny offers nothing for datatypes, modules and plain names, so these come from the plugin. */
+internal suspend fun Scenario.checkCompletion() {
+    val editor = open("names/Rules.dfy")
+    val document = editor.document
+    val original = document.text
+    fun lookup() = LookupManager.getActiveLookup(editor) as? LookupImpl
+    fun offered() = lookup()?.items.orEmpty().map { it.lookupString }
+
+    /** Types [text] at the start of the body of `Heavy` like a user would. */
+    suspend fun type(text: String) {
+        LookupManager.hideActiveLookup(project)
+        edit { document.setText(original) }
+        editor.caretModel.moveToOffset(original.indexOf("Weight(fact) >"))
+        editor.type(text)
+    }
+    try {
+        type("fact.")
+        await("members of a datatype after a dot") { offered().toSet() == setOf("Known?", "Lost?", "id", "age") }
+        snapshot("completion-members", lookup()?.component)
+
+        type("Wei")
+        await("function from an imported module") { offered().contains("Weight") }
+        check(offered().count { it == "Weight" } == 1) { "Duplicate suggestions: ${offered()}" }
+        snapshot("completion-names", lookup()?.component)
+        checkNotNull(lookup()).currentItem = checkNotNull(lookup()).items.first { it.lookupString == "Weight" }
+        perform(IdeActions.ACTION_CHOOSE_LOOKUP_ITEM, editor)
+        await("call with the caret between brackets") {
+            document.text.contains("{ Weight()Weight(fact)") &&
+                editor.caretModel.offset == document.text.indexOf("Weight()Weight") + "Weight(".length
+        }
+
+        type("fa")
+        await("declarations before keywords") { offered() == listOf("fact", "false") }
+    } catch (failure: IllegalStateException) {
+        throw IllegalStateException("Suggested ${offered()} in:\n${document.text}", failure)
+    } finally {
+        LookupManager.hideActiveLookup(project)
+        edit { document.setText(original) }
+    }
 }

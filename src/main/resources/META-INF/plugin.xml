@@ -36,6 +36,7 @@
         <projectConfigurable parentId="language" id="com.github.shuryak.dafny.settings" displayName="Dafny"
                              instance="com.github.shuryak.dafny.DafnyConfigurable"/>
         <textmate.bundleProvider implementation="com.github.shuryak.dafny.DafnyBundleProvider"/>
+        <completion.contributor language="textmate" implementationClass="com.github.shuryak.dafny.DafnyCompletion"/>
         <annotator language="textmate" implementationClass="com.github.shuryak.dafny.DafnyFieldAnnotator"/>
     </extensions>
 

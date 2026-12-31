@@ -42,7 +42,7 @@ Choose **Run → Edit Configurations… → + → Dafny**. Select a source file 
 - **Reformat Code** fixes the indentation of the whole file. Dafny leaves spacing inside a line as it is.
 - Press ⌥Enter on macOS or Alt+Enter on Windows/Linux for quick fixes, such as inserting the assertion behind a failed bounds check. Dafny offers them only for some errors.
 - **Rename** changes a declaration and all its uses, including those in closed files. Dafny supports it only with a `dfyconfig.toml` in the file's directory or above it. Without one, the action is unavailable. When a rename touches several files, Dafny may recheck only one of them. Click a stale icon to verify a declaration in another.
-- Completion covers attributes after `@`. Dafny 4.11.0 returned no suggestions for members, variables or methods in our checks.
+- Completion offers names in scope, imported declarations, members after a dot, parameter names and keywords. In a pattern, constructors come first. A call gets its brackets, with the caret inside if there are parameters. After a dot, the plugin works out simple types itself. When it can't, it leaves the answer to Dafny, which also completes attributes after `@`.
 - Ghost statements appear in italics. This and the declaration markers can be switched off per project.
 
 ## Commands

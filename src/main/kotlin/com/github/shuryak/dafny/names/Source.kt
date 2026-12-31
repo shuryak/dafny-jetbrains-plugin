@@ -18,6 +18,10 @@ internal class Symbol(
     val start get() = if (at < 0) 0 else source.tokens[at].start
     val end get() = if (at < 0) 0 else source.tokens[at].end
     val children = mutableListOf<Symbol>()
+    /** The word that starts a declaration, such as `lemma`. Only for declarations with their own extent. */
+    val keyword get() = source.text(extent.first)
+    val isStatic get() = generateSequence(extent.first - 1) { it - 1 }.map(source::text)
+        .takeWhile { it in MODIFIERS }.any { it == "static" }
     val isTypeParameter get() = kind == SymbolKind.TYPE && parent?.kind != SymbolKind.MODULE
 
     /** First token of the declared type, the result type or the right side of a type synonym. */
@@ -33,8 +37,9 @@ internal class Symbol(
 }
 
 /** Declarations and scopes of one file. Never fails: unknown syntax is skipped. */
-internal class Source(val id: String, text: CharSequence) {
-    val tokens = tokenize(text)
+internal class Source(val id: String, private val content: CharSequence) {
+    private val comments = mutableListOf<IntRange>()
+    val tokens = tokenize(content, comments)
     val pair = IntArray(tokens.size) { -1 }
     /** Index of the bracket around each token, or -1. */
     val outer = IntArray(tokens.size) { -1 }
@@ -65,6 +70,26 @@ internal class Source(val id: String, text: CharSequence) {
 
     fun text(index: Int) = tokens.getOrNull(index)?.text.orEmpty()
     fun isName(index: Int) = tokens.getOrNull(index)?.isName == true
+
+    /** Source text of the tokens on one line, without comments. */
+    fun text(range: IntRange): String {
+        val line = StringBuilder()
+        for (index in range) {
+            val token = tokens.getOrNull(index) ?: break
+            if (index > range.first && tokens[index - 1].end < token.start) line.append(' ')
+            line.append(token.text)
+        }
+        return line.toString()
+    }
+
+    /** Whether typing at [offset] continues a comment. */
+    fun inComment(offset: Int) = comments.any {
+        offset > it.first && (offset <= it.last || offset == it.last + 1 && !closed(it))
+    }
+
+    private fun closed(comment: IntRange) = content.startsWith("/*", comment.first) &&
+        comment.last - comment.first >= 3 && content.startsWith("*/", comment.last - 1)
+
     fun indexAt(offset: Int): Int = tokens.binarySearch { if (it.end <= offset) -1 else if (it.start > offset) 1 else 0 }
 
     /** Index after a balanced group or a single token. */

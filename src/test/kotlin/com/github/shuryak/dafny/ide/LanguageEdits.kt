@@ -18,7 +18,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
-private fun Editor.type(text: String) {
+internal fun Editor.type(text: String) {
     val context = DataManager.getInstance().getDataContext(contentComponent)
     for (letter in text) {
         CommandProcessor.getInstance().executeCommand(project, {

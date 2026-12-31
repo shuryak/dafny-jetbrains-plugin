@@ -1,6 +1,6 @@
 package com.github.shuryak.dafny.names
 
-private val MODIFIERS = setOf("abstract", "ghost", "static", "opaque", "twostate", "least", "greatest", "replaceable")
+internal val MODIFIERS = setOf("abstract", "ghost", "static", "opaque", "twostate", "least", "greatest", "replaceable")
 private val TYPES = setOf("datatype", "codatatype", "type", "newtype", "class", "trait")
 private val CALLABLES = setOf("function", "predicate", "method", "lemma", "constructor", "iterator")
 private val STARTS = MODIFIERS + TYPES + CALLABLES + setOf("module", "import", "export", "include", "const")
@@ -20,7 +20,7 @@ internal class Declarations(private val source: Source) {
     private fun isStart(index: Int, inType: Boolean): Boolean {
         val word = text(index)
         if (word == "var") return inType
-        if (word !in STARTS || text(index - 1) in setOf("by", ".")) return false
+        if (word !in STARTS || text(index - 1) == "by") return false
         return source.tokens[index].kind == TokenKind.WORD && text(index + 1) !in setOf(":", ":=", ".", ",", ")")
     }
 

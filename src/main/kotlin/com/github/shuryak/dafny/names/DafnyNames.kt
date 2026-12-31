@@ -1,5 +1,6 @@
 package com.github.shuryak.dafny.names
 
+import com.github.shuryak.dafny.DAFNY_CONFIG
 import com.github.shuryak.dafny.isDafnySource
 import com.intellij.openapi.fileEditor.FileDocumentManager
 import com.intellij.openapi.fileEditor.impl.LoadTextUtil
@@ -8,6 +9,7 @@ import com.intellij.openapi.project.DumbService
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.util.Key
 import com.intellij.openapi.util.TextRange
+import com.intellij.openapi.vfs.VfsUtilCore
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.psi.search.FilenameIndex
 import com.intellij.psi.search.GlobalSearchScope
@@ -58,9 +60,20 @@ internal fun findPlaces(project: Project, file: VirtualFile, offset: Int): List<
     return symbols.map { Place(files.getValue(it.source.id), TextRange(it.start, it.end), it.name) }
 }
 
-/** Modules that [file] uses and Dafny doesn't see, because neither an `include` nor a project lists them. */
-internal fun missingModules(project: Project, file: VirtualFile): List<String> {
+/** Names that fit at [offset]. Call it in a read action. */
+internal fun suggest(project: Project, file: VirtualFile, offset: Int): List<Suggestion> {
     val files = sources(project, file)
+    val included by lazy { included(file) }
+    val directory by lazy {
+        generateSequence(file.parent) { it.parent }.firstOrNull { it.findChild(DAFNY_CONFIG) != null }
+    }
+    return Suggestions(names(files)) { other ->
+        other.id in included || directory?.let { VfsUtilCore.isAncestor(it, files.getValue(other.id), true) } == true
+    }.at(source(file), offset)
+}
+
+/** URLs of [file] and everything it includes. */
+private fun included(file: VirtualFile): Set<String> {
     val visible = linkedSetOf(file.url)
     val queue = ArrayDeque(listOf(file))
     while (queue.isNotEmpty()) {
@@ -70,5 +83,9 @@ internal fun missingModules(project: Project, file: VirtualFile): List<String> {
             if (included.isDafnySource && visible.add(included.url)) queue += included
         }
     }
-    return names(files).missingModules(source(file), visible)
+    return visible
 }
+
+/** Modules that [file] uses and Dafny doesn't see, because neither an `include` nor a project lists them. */
+internal fun missingModules(project: Project, file: VirtualFile): List<String> =
+    names(sources(project, file)).missingModules(source(file), included(file))

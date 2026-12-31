@@ -5,18 +5,18 @@ package com.github.shuryak.dafny.names
  * another file is not part of the project, or the server does not track the name.
  */
 internal class Names(
-    private val sources: List<Source>,
+    val sources: List<Source>,
     /** Throws when the IDE needs the read lock back, for example because the user types. */
     private val checkCanceled: () -> Unit = {},
 ) {
-    private val modules by lazy {
+    val modules by lazy {
         sources.flatMap { it.root.children }.filter { it.kind == SymbolKind.MODULE }.groupBy { it.name }
     }
     private val types by lazy { sources.flatMap { everyType(it.root) } }
     private val anyMember = HashMap<String, List<Symbol>>()
 
     /** Where a type is written. Its names are resolved at that place. */
-    private class Type(val source: Source, val at: Int, val element: Type? = null)
+    class Type(val source: Source, val at: Int, val element: Type? = null)
 
     /** The declaration at [offset] or the ones that the name refers to. */
     fun find(source: Source, offset: Int): List<Symbol> {
@@ -55,7 +55,7 @@ internal class Names(
         return result.toList()
     }
 
-    private fun resolve(source: Source, index: Int, depth: Int): List<Symbol> {
+    fun resolve(source: Source, index: Int, depth: Int): List<Symbol> {
         checkCanceled()
         if (depth > LIMIT || !source.isName(index)) return emptyList()
         source.declared[index]?.let { declaration ->
@@ -85,7 +85,7 @@ internal class Names(
     }
 
     /** Declarations around [index], innermost first. */
-    private fun owners(source: Source, index: Int): List<Symbol> {
+    fun owners(source: Source, index: Int): List<Symbol> {
         val chain = mutableListOf(source.root)
         while (true) {
             val inner = chain.last().children.firstOrNull {
@@ -133,7 +133,7 @@ internal class Names(
         return symbols.filter { distance(it) == best }
     }
 
-    private fun isConstructor(symbol: Symbol, depth: Int) =
+    fun isConstructor(symbol: Symbol, depth: Int) =
         symbol.origin == Origin.PATTERN && resolve(symbol.source, symbol.at, depth + 1).any { it.kind == SymbolKind.CONSTRUCTOR }
 
     private fun members(type: Symbol, name: String, depth: Int, seen: MutableSet<Symbol>): List<Symbol> {
@@ -171,7 +171,7 @@ internal class Names(
             .flatMap { inModule(it, name, depth + 1, seen, inherited = false) }
     }
 
-    private fun isModulePath(source: Source, index: Int): Boolean {
+    fun isModulePath(source: Source, index: Int): Boolean {
         val before = source.text(index - 1)
         if (before in setOf("refines", "import", "opened")) return true
         return before == "=" && (source.text(index - 3) == "import" || source.text(index - 3) == "opened")
@@ -188,12 +188,12 @@ internal class Names(
     }
 
     /** Module at the end of an import or `refines` path. */
-    private fun target(symbol: Symbol, depth: Int): List<Symbol> = last(symbol.source, symbol.path, depth)
+    fun target(symbol: Symbol, depth: Int): List<Symbol> = last(symbol.source, symbol.path, depth)
         .flatMap { if (it.kind == SymbolKind.IMPORT) target(it, depth + 1) else listOf(it) }
         .filter { it.kind == SymbolKind.MODULE }
 
     /** Declaration of the last name in a qualified path. */
-    private fun last(source: Source, from: Int, depth: Int): List<Symbol> {
+    fun last(source: Source, from: Int, depth: Int): List<Symbol> {
         if (depth > LIMIT) return emptyList()
         var at = from
         while (true) {
@@ -221,13 +221,13 @@ internal class Names(
         return callee(source, open, depth + 1).flatMap { it.children }.filter { it.name == name }.take(1)
     }
 
-    private fun callee(source: Source, open: Int, depth: Int): List<Symbol> {
+    fun callee(source: Source, open: Int, depth: Int): List<Symbol> {
         var at = open - 1
         if (source.text(at) == ">") at = argumentsStart(source, at) - 1
         return resolve(source, at, depth)
     }
 
-    private fun argumentsStart(source: Source, close: Int): Int {
+    fun argumentsStart(source: Source, close: Int): Int {
         var level = 0
         var at = close
         while (at > 0) {
@@ -280,11 +280,11 @@ internal class Names(
     private fun members(type: Type, name: String, depth: Int) = declarations(type, depth)
         .filter { it.kind == SymbolKind.TYPE }.flatMap { members(it, name, depth, mutableSetOf()) }
 
-    private fun declarations(type: Type, depth: Int) =
+    fun declarations(type: Type, depth: Int) =
         if (type.element != null) emptyList() else last(type.source, type.at, depth)
 
     /** Type of the expression that ends before [dot], or null if it needs real type inference. */
-    private fun typeBefore(source: Source, dot: Int, depth: Int): Type? {
+    fun typeBefore(source: Source, dot: Int, depth: Int): Type? {
         if (depth > LIMIT) return null
         val at = dot - 1
         return when (source.text(at)) {
@@ -310,7 +310,7 @@ internal class Names(
         }
     }
 
-    private fun typeOf(symbol: Symbol, depth: Int): Type? {
+    fun typeOf(symbol: Symbol, depth: Int): Type? {
         if (depth > LIMIT) return null
         val source = symbol.source
         return when {

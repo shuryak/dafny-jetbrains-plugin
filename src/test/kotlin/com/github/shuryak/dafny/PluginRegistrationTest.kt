@@ -93,6 +93,9 @@ class PluginRegistrationTest {
         val annotator = extensions.nodes("annotator").single()
         assertEquals("textmate", annotator.getAttribute("language"))
         assertEquals(DafnyFieldAnnotator::class.java.name, annotator.getAttribute("implementationClass"))
+        val completion = extensions.nodes("completion.contributor").single()
+        assertEquals("textmate", completion.getAttribute("language"))
+        assertEquals(DafnyCompletion::class.java.name, completion.getAttribute("implementationClass"))
         assertEquals(DafnyConfigurable::class.java.name,
             extensions.nodes("projectConfigurable").single().getAttribute("instance"))
         assertTrue(extensions.nodes("programRunner").isEmpty())

@@ -8,7 +8,7 @@ internal class Token(val kind: TokenKind, val text: String, val start: Int) {
     override fun toString() = text
 }
 
-private val KEYWORDS = """
+internal val KEYWORDS = """
     abstract allocated as assert assume bool break by calc case char class codatatype const constructor continue
     datatype decreases else ensures exists expect export extends false for forall fp32 fp64 fresh function ghost
     greatest if imap import in include int invariant is iset iterator label least lemma map match method modifies
@@ -22,8 +22,8 @@ private val SYMBOLS = listOf("<==>", "==>", "<==", ":=", ":|", ":-", "::", "=>",
 
 private fun Char.isWord() = isLetterOrDigit() || this == '_' || this == '\'' || this == '?'
 
-/** Splits a source into tokens without comments. Broken code still produces tokens. */
-internal fun tokenize(text: CharSequence): List<Token> {
+/** Splits a source into tokens and [comments]. Broken code still produces tokens. */
+internal fun tokenize(text: CharSequence, comments: MutableList<IntRange> = mutableListOf()): List<Token> {
     val tokens = mutableListOf<Token>()
     var at = 0
     fun add(kind: TokenKind, end: Int) {
@@ -34,8 +34,12 @@ internal fun tokenize(text: CharSequence): List<Token> {
         val char = text[at]
         when {
             char.isWhitespace() -> at++
-            text.startsWith("//", at) -> at = text.indexOf('\n', at).let { if (it < 0) text.length else it }
-            text.startsWith("/*", at) -> at = commentEnd(text, at)
+            text.startsWith("//", at) || text.startsWith("/*", at) -> {
+                val end = if (text[at + 1] == '*') commentEnd(text, at)
+                    else text.indexOf('\n', at).let { if (it < 0) text.length else it }
+                comments += at until end
+                at = end
+            }
             char == '"' || text.startsWith("@\"", at) -> add(TokenKind.LITERAL, stringEnd(text, at))
             char == '\'' -> add(TokenKind.LITERAL, characterEnd(text, at))
             char.isDigit() -> {
