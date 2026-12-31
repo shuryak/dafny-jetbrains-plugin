@@ -55,96 +55,93 @@
 			</array>
 		</dict>
 		<dict>
-			<key>begin</key>
-			<string>(class\b)\s*([\w'?]+\b(?!&lt;))?\s*</string>
-			<key>beginCaptures</key>
-			<dict>
-				<key>1</key>
-				<dict>
-					<key>name</key>
-					<string>keyword.control.dafny</string>
-				</dict>
-				<key>2</key>
-				<dict>
-					<key>name</key>
-					<string>storage.type.dafny</string>
-				</dict>
-			</dict>
-			<key>end</key>
-			<string>([\w'?]+)?\s*\{(?!:)</string>
-			<key>endCaptures</key>
-			<dict>
-				<key>1</key>
-				<dict>
-					<key>name</key>
-					<string>storage.type.dafny</string>
-				</dict>
-			</dict>
-			<key>name</key>
-			<string>meta.class.identifier.dafny</string>
-			<key>patterns</key>
-			<array>
-				<dict>
-					<key>include</key>
-					<string>#attributes</string>
-				</dict>
-				<dict>
-					<key>include</key>
-					<string>#comments</string>
-				</dict>
-				<dict>
-					<key>include</key>
-					<string>#comments-inline</string>
-				</dict>
-				<dict>
-					<key>include</key>
-					<string>#generics</string>
-				</dict>
-				<dict>
-					<key>match</key>
-					<string>(extends)\s+([\w'?]+)</string>
-					<key>captures</key>
-					<dict>
-						<key>1</key>
-						<dict>
-							<key>name</key>
-							<string>keyword.control.dafny</string>
-						</dict>
-						<key>2</key>
-						<dict>
-							<key>name</key>
-							<string>storage.type.dafny</string>
-						</dict>
-					</dict>
-					<key>name</key>
-					<string>meta.class.extends.identifier</string>
-				</dict>
-			</array>
-		</dict>
-		<dict>
 			<key>include</key>
 			<string>#code</string>
 		</dict>
 	</array>
 	<key>repository</key>
 	<dict>
-	  <key>formalTypeDeclaration</key>
+		<key>types</key>
+		<dict>
+			<key>patterns</key>
+			<array>
+				<dict>
+					<key>include</key>
+					<string>#comments-inline</string>
+				</dict>
+				<dict>
+					<key>name</key>
+					<string>keyword.type.dafny</string>
+					<key>match</key>
+					<string>\b(?:bool|char|real|multiset|map|imap|nat|int|ORDINAL|object|string|set|iset|seq|array[1-9]?\d*|bv\d+)\b\??</string>
+				</dict>
+				<dict>
+					<key>name</key>
+					<string>keyword.control.dafny</string>
+					<key>match</key>
+					<string>\bghost\b</string>
+				</dict>
+				<dict>
+					<key>name</key>
+					<string>storage.type.dafny</string>
+					<key>match</key>
+					<string>[\w'?]+</string>
+				</dict>
+				<dict>
+					<key>include</key>
+					<string>#typearguments</string>
+				</dict>
+				<dict>
+					<key>begin</key>
+					<string>\(</string>
+					<key>end</key>
+					<string>\)</string>
+					<key>patterns</key>
+					<array>
+						<dict>
+							<key>include</key>
+							<string>#types</string>
+						</dict>
+					</array>
+				</dict>
+			</array>
+		</dict>
+		<key>typearguments</key>
+		<dict>
+			<key>patterns</key>
+			<array>
+				<dict>
+					<key>name</key>
+					<string>meta.type.generic.dafny</string>
+					<key>begin</key>
+					<string>(?&lt;!-)&lt;(?![-=])</string>
+					<key>end</key>
+					<string>&gt;</string>
+					<key>patterns</key>
+					<array>
+						<dict>
+							<key>include</key>
+							<string>#types</string>
+						</dict>
+					</array>
+				</dict>
+			</array>
+		</dict>
+		<key>formalTypeDeclaration</key>
 		<dict>
 			<key>name</key>
 			<string>meta.type.formaldeclaration</string>
 			<key>begin</key>
-			<string>(?&lt;![{:]):\s*(?:[\w'?]+\.)*([\w'?]+\b(?!&lt;))</string>
-			<key>beginCaptures</key>
-			<dict>
-				<key>1</key>
-				<dict>
-					<key>name</key>
-					<string>storage.type.dafny</string>
-				</dict>
-			</dict>
+			<string>(?&lt;![{:]):(?![:=|\-])\s*(?=[\w(])</string>
 			<key>end</key>
-			<!-- Keywords that for sure end a formal type declaration -->
-			<string>(?=&lt;|\s|,|\)|\}|(?:class|codatatype|const|constructor|datatype|ensures|function|greatest|iterator|least|lemma|method|modifies|module|newtype|opaque|predicate|reads|requires|trait|type|var)\b|$)</string>
+			<string>(?&lt;=[\w'?&gt;)])(?&lt;![-~]&gt;)(?!\s*(?:--&gt;|-&gt;|~&gt;))(?=[^\w'?.&lt;&gt;]|$)</string>
+			<key>patterns</key>
+			<array>
+				<dict>
+					<key>include</key>
+					<string>#types</string>
+				</dict>
+			</array>
 		</dict>
 		<key>genericfunctioncalls</key>
 		<dict>
@@ -230,7 +227,7 @@
 				</dict>
 				<dict>
 					<key>include</key>
-					<string>#keywords</string>
+					<string>#declarations</string>
 				</dict>
 				<dict>
 					<key>include</key>
@@ -242,15 +239,15 @@
 				</dict>
 				<dict>
 					<key>include</key>
+					<string>#keywords</string>
+				</dict>
+				<dict>
+					<key>include</key>
 					<string>#parameters</string>
 				</dict>
 				<dict>
 					<key>include</key>
 					<string>#functioncalls</string>
-				</dict>
-				<dict>
-					<key>include</key>
-					<string>#typedeclaration</string>
 				</dict>
 				<dict>
 					<key>include</key>
@@ -446,13 +443,15 @@
 				</dict>
 			</array>
 		</dict>
-		<key>typedeclaration</key>
+		<key>declarations</key>
 		<dict>
 			<key>patterns</key>
 			<array>
 				<dict>
+					<key>name</key>
+					<string>meta.class.identifier.dafny</string>
 					<key>begin</key>
-					<string>\b(datatype|codatatype|type|newtype)(?=.*=)\b</string>
+					<string>\b(class|trait)\b(?!\s*:)</string>
 					<key>beginCaptures</key>
 					<dict>
 						<key>1</key>
@@ -462,22 +461,269 @@
 						</dict>
 					</dict>
 					<key>end</key>
-					<string>=</string>
+					<string>\{(?!:)|\.\.\.|(?=\})</string>
 					<key>patterns</key>
 					<array>
 						<dict>
 							<key>include</key>
-							<string>#generics</string>
+							<string>#attributes</string>
+						</dict>
+						<dict>
+							<key>include</key>
+							<string>#comments</string>
+						</dict>
+						<dict>
+							<key>name</key>
+							<string>keyword.control.dafny</string>
+							<key>match</key>
+							<string>\bextends\b</string>
+						</dict>
+						<dict>
+							<key>include</key>
+							<string>#types</string>
+						</dict>
+					</array>
+				</dict>
+				<dict>
+					<key>name</key>
+					<string>meta.module.dafny</string>
+					<key>begin</key>
+					<string>\b(module)\b</string>
+					<key>beginCaptures</key>
+					<dict>
+						<key>1</key>
+						<dict>
+							<key>name</key>
+							<string>keyword.control.dafny</string>
+						</dict>
+					</dict>
+					<key>end</key>
+					<string>\{(?!:)|(?=\})</string>
+					<key>patterns</key>
+					<array>
+						<dict>
+							<key>include</key>
+							<string>#attributes</string>
+						</dict>
+						<dict>
+							<key>include</key>
+							<string>#comments</string>
+						</dict>
+						<dict>
+							<key>name</key>
+							<string>keyword.control.dafny</string>
+							<key>match</key>
+							<string>\brefines\b</string>
+						</dict>
+						<dict>
+							<key>name</key>
+							<string>storage.type.dafny</string>
+							<key>match</key>
+							<string>[\w'?]+</string>
+						</dict>
+					</array>
+				</dict>
+				<dict>
+					<key>name</key>
+					<string>meta.import.dafny</string>
+					<key>begin</key>
+					<string>\b(import)\b</string>
+					<key>beginCaptures</key>
+					<dict>
+						<key>1</key>
+						<dict>
+							<key>name</key>
+							<string>keyword.control.dafny</string>
+						</dict>
+					</dict>
+					<key>end</key>
+					<string>$|;|(?=\})</string>
+					<key>patterns</key>
+					<array>
+						<dict>
+							<key>name</key>
+							<string>comment.line.double-slash.dafny</string>
+							<key>match</key>
+							<string>//.*$</string>
+						</dict>
+						<dict>
+							<key>name</key>
+							<string>keyword.control.dafny</string>
+							<key>match</key>
+							<string>\bopened\b</string>
+						</dict>
+						<dict>
+							<key>name</key>
+							<string>storage.type.dafny</string>
+							<key>match</key>
+							<string>[\w'?]+</string>
+						</dict>
+					</array>
+				</dict>
+				<dict>
+					<key>name</key>
+					<string>meta.export.dafny</string>
+					<key>begin</key>
+					<string>\b(export)\b</string>
+					<key>beginCaptures</key>
+					<dict>
+						<key>1</key>
+						<dict>
+							<key>name</key>
+							<string>keyword.control.dafny</string>
+						</dict>
+					</dict>
+					<key>end</key>
+					<string>(?=\b(?:abstract|class|codatatype|const|constructor|datatype|export|function|ghost|greatest|import|include|iterator|least|lemma|method|module|newtype|opaque|predicate|static|trait|twostate|type)\b)|(?=[{}])</string>
+					<key>patterns</key>
+					<array>
+						<dict>
+							<key>include</key>
+							<string>#comments</string>
+						</dict>
+						<dict>
+							<key>name</key>
+							<string>keyword.control.verify.dafny</string>
+							<key>match</key>
+							<string>\b(?:provides|reveals)\b</string>
+						</dict>
+						<dict>
+							<key>name</key>
+							<string>keyword.control.dafny</string>
+							<key>match</key>
+							<string>\bextends\b</string>
 						</dict>
 						<dict>
 							<key>match</key>
 							<string>[\w'?]+</string>
+						</dict>
+					</array>
+				</dict>
+				<dict>
+					<key>name</key>
+					<string>datatype.declaration</string>
+					<key>begin</key>
+					<string>\b(datatype|codatatype)\s+([\w'?]+)</string>
+					<key>beginCaptures</key>
+					<dict>
+						<key>1</key>
+						<dict>
+							<key>name</key>
+							<string>keyword.control.dafny</string>
+						</dict>
+						<key>2</key>
+						<dict>
 							<key>name</key>
 							<string>storage.type.dafny</string>
 						</dict>
+					</dict>
+					<key>end</key>
+					<string>(?=\b(?:abstract|class|codatatype|const|constructor|datatype|export|function|greatest|import|include|iterator|least|lemma|method|module|newtype|opaque|predicate|static|trait|twostate|type)\b)|(?=\{(?!:))|(?=\})|;</string>
+					<key>patterns</key>
+					<array>
+						<dict>
+							<key>include</key>
+							<string>#attributes</string>
+						</dict>
+						<dict>
+							<key>include</key>
+							<string>#comments</string>
+						</dict>
+						<dict>
+							<key>name</key>
+							<string>keyword.control.dafny</string>
+							<key>match</key>
+							<string>\bghost\b</string>
+						</dict>
+						<dict>
+							<key>include</key>
+							<string>#typearguments</string>
+						</dict>
+						<dict>
+							<key>begin</key>
+							<string>(?&lt;![\w'?])([A-Za-z_][\w'?]*)\s*\(</string>
+							<key>beginCaptures</key>
+							<dict>
+								<key>1</key>
+								<dict>
+									<key>name</key>
+									<string>constant.other.constructor.dafny</string>
+								</dict>
+							</dict>
+							<key>end</key>
+							<string>\)</string>
+							<key>patterns</key>
+							<array>
+								<dict>
+									<key>include</key>
+									<string>#parameters</string>
+								</dict>
+								<dict>
+									<key>include</key>
+									<string>#keywords</string>
+								</dict>
+							</array>
+						</dict>
+						<dict>
+							<key>match</key>
+							<string>\((?:==|0|00|!new|[,\s])*\)</string>
+						</dict>
+						<dict>
+							<key>name</key>
+							<string>constant.other.constructor.dafny</string>
+							<key>match</key>
+							<string>[\w'?]+</string>
+						</dict>
 					</array>
+				</dict>
+				<dict>
 					<key>name</key>
-					<string>datatype.declaration</string>
+					<string>meta.type.declaration.dafny</string>
+					<key>begin</key>
+					<string>\b(type|newtype)\s+([\w'?]+)</string>
+					<key>beginCaptures</key>
+					<dict>
+						<key>1</key>
+						<dict>
+							<key>name</key>
+							<string>keyword.control.dafny</string>
+						</dict>
+						<key>2</key>
+						<dict>
+							<key>name</key>
+							<string>storage.type.dafny</string>
+						</dict>
+					</dict>
+					<key>end</key>
+					<string>(?=\b(?:abstract|class|codatatype|const|constructor|datatype|export|function|ghost|greatest|import|include|iterator|least|lemma|method|module|newtype|opaque|predicate|static|trait|twostate|type)\b)|(?=[|:{};@])</string>
+					<key>patterns</key>
+					<array>
+						<dict>
+							<key>include</key>
+							<string>#comments</string>
+						</dict>
+						<dict>
+							<key>include</key>
+							<string>#typearguments</string>
+						</dict>
+						<dict>
+							<key>match</key>
+							<string>\((?:==|0|00|!new|[,\s])*\)</string>
+						</dict>
+						<dict>
+							<key>begin</key>
+							<string>=(?!=)\s*(?![\w'?]+\s*[:|])(?=[\w(])</string>
+							<key>end</key>
+							<string>(?&lt;=[\w'?&gt;)])(?&lt;![-~]&gt;)(?!\s*(?:--&gt;|-&gt;|~&gt;))(?=[^\w'?.&lt;&gt;]|$)</string>
+							<key>patterns</key>
+							<array>
+								<dict>
+									<key>include</key>
+									<string>#types</string>
+								</dict>
+							</array>
+						</dict>
+					</array>
 				</dict>
 			</array>
 		</dict>
@@ -497,6 +743,52 @@
 		<dict>
 			<key>patterns</key>
 			<array>
+				<!-- A label before a condition looks like a type annotation. -->
+				<dict>
+					<key>match</key>
+					<string>\b(requires|ensures|invariant)\s+[\w'?]+\s*:(?![:=|\-])</string>
+					<key>captures</key>
+					<dict>
+						<key>1</key>
+						<dict>
+							<key>name</key>
+							<string>keyword.control.verify.dafny</string>
+						</dict>
+					</dict>
+				</dict>
+				<dict>
+					<key>match</key>
+					<string>\b(assert|assume|expect|label)\s+[\w'?]+\s*:(?![:=|\-])</string>
+					<key>captures</key>
+					<dict>
+						<key>1</key>
+						<dict>
+							<key>name</key>
+							<string>keyword.control.dafny</string>
+						</dict>
+					</dict>
+				</dict>
+				<dict>
+					<key>begin</key>
+					<string>\b(is|as)\s+(?=[\w(])</string>
+					<key>beginCaptures</key>
+					<dict>
+						<key>1</key>
+						<dict>
+							<key>name</key>
+							<string>keyword.control.dafny</string>
+						</dict>
+					</dict>
+					<key>end</key>
+					<string>(?&lt;=[\w'?&gt;)])(?&lt;![-~]&gt;)(?!\s*(?:--&gt;|-&gt;|~&gt;))(?=[^\w'?.&lt;&gt;]|$)</string>
+					<key>patterns</key>
+					<array>
+						<dict>
+							<key>include</key>
+							<string>#types</string>
+						</dict>
+					</array>
+				</dict>
 				<!-- These expression rules also apply inside nested calls and parentheses. -->
 				<dict>
 					<key>match</key>
@@ -506,7 +798,7 @@
 				</dict>
 				<dict>
 					<key>match</key>
-					<string>(?&lt;!\.)\.[ \t]*([A-Za-z_][\w'?]*)(?![\w'?]|[ \t]*\(|&lt;[\w'?,. \t&lt;&gt;]+&gt;[ \t]*\()</string>
+					<string>(?&lt;!\.)\.[ \t]*([a-z_][\w'?]*)(?![\w'?]|[ \t]*\(|&lt;[\w'?,. \t&lt;&gt;]+&gt;[ \t]*\()</string>
 					<key>captures</key>
 					<dict>
 						<key>1</key>
@@ -516,18 +808,19 @@
 						</dict>
 					</dict>
 				</dict>
-				<!-- A bare PascalCase value in a comparison or assignment, never a call or qualifier. -->
+				<!-- A module or a type before a dot. -->
 				<dict>
+					<key>name</key>
+					<string>storage.type.dafny</string>
 					<key>match</key>
-					<string>(?&lt;===|!=|:=)[ \t]*([A-Z][\w'?]*)(?![\w'?]|[ \t]*[.(]|&lt;[\w'?,. \t&lt;&gt;]+&gt;[ \t]*\()</string>
-					<key>captures</key>
-					<dict>
-						<key>1</key>
-						<dict>
-							<key>name</key>
-							<string>constant.other.constructor.dafny</string>
-						</dict>
-					</dict>
+					<string>(?&lt;![\w'?.])[A-Z][\w'?]*(?=[ \t]*\.[ \t]*[A-Za-z_])</string>
+				</dict>
+				<!-- A bare PascalCase value, never a call or a generic type. -->
+				<dict>
+					<key>name</key>
+					<string>constant.other.constructor.dafny</string>
+					<key>match</key>
+					<string>(?&lt;![\w'?])(?!ORDINAL\b)[A-Z][\w'?]*(?![\w'?]|[ \t]*\(|&lt;[\w'?,. \t&lt;&gt;]+&gt;)</string>
 				</dict>
 				<dict>
 					<key>match</key>
@@ -665,6 +958,29 @@
 			<key>patterns</key>
 			<array>
 				<dict>
+					<key>name</key>
+					<string>meta.type.generic.dafny</string>
+					<key>begin</key>
+					<string>\b(set|iset|seq|multiset|map|imap|array[1-9]?\d*\??)&lt;(?=[a-zA-Z_(][\w'?,. \t&lt;&gt;()\-~]*&gt;)</string>
+					<key>beginCaptures</key>
+					<dict>
+						<key>1</key>
+						<dict>
+							<key>name</key>
+							<string>keyword.type.dafny</string>
+						</dict>
+					</dict>
+					<key>end</key>
+					<string>&gt;</string>
+					<key>patterns</key>
+					<array>
+						<dict>
+							<key>include</key>
+							<string>#types</string>
+						</dict>
+					</array>
+				</dict>
+				<dict>
 					<key>begin</key>
 					<string>([a-zA-Z][\w'?]*)&lt;(?=[a-zA-Z_][\w'?,. \t&lt;&gt;]*&gt;)</string>
 					<key>beginCaptures</key>
@@ -683,13 +999,7 @@
 					<array>
 						<dict>
 							<key>include</key>
-							<string>#generics</string>
-						</dict>
-						<dict>
-							<key>match</key>
-							<string>[\w'?]+</string>
-							<key>name</key>
-							<string>storage.type.dafny</string>
+							<string>#types</string>
 						</dict>
 					</array>
 				</dict>

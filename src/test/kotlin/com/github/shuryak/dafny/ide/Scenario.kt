@@ -131,6 +131,7 @@ internal class Scenario(val project: Project, val root: String) {
         LocalFileSystem.getInstance().refreshNioFiles(sources, false, false, null)
         scenario("menu, file types and highlighting") { checkMenusAndGrammar() }
         scenario("Go to Declaration, Back and modifier release") { checkNavigation() }
+        scenario("names without a project file") { checkNames() }
         scenario("Show Usages, Enter and double click") { checkUsagePopup() }
         scenario("proof markers, parse errors, editor splits and recovery") { checkEditing() }
         scenario("stripe click, result selection, history and source navigation") { checkResults() }

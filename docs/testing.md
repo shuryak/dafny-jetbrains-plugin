@@ -30,8 +30,9 @@ For an installed SDK on macOS, append `-PplatformLocalPath="/Applications/Intell
 | Area | What a regression looks like | Tests |
 | --- | --- | --- |
 | Distribution and registrations | Wrong IDE range, mandatory LSP, wrong project listener, missing action, icon, template, license or class, stale grammar, test code in a release | PluginRegistrationTest, test_distribution.py |
-| Highlighting | Comparisons parsed as types, member chains losing the field color, calls and constructors confused, strings or comments treated as code | DafnyGrammarTest, MenusAndGrammar.kt |
+| Highlighting | Comparisons parsed as types, member chains losing the field color, calls and constructors confused, strings or comments treated as code, a type colored differently in a result, field or parameter | DafnyGrammarTest, MenusAndGrammar.kt |
 | Navigation | Broken hover ranges, lingering declaration shortcuts, wrong file or caret after Back, Show Usages failing on Increment | DafnyNavigationTest, DafnyServerTest, Navigation.kt |
+| Names without Dafny | A name that leads elsewhere than Dafny's own answer, no link in a project without dfyconfig.toml or right after a word, a missing or stale banner, broken code or cyclic imports stopping the search, a long search that ignores cancellation | DafnyNamesTest, DafnyServerTest, Names.kt |
 | Proof status | Incorrect symbol priority or stripe colors, stale clicks, unstable gutter width, invalidating both editors after a syntax error, late notifications erasing new proofs, stripe lost after reopening an unchanged file, ghost ranges dropped because of the server's own numbering | DafnyGutterTest, DafnyVerificationTest, DafnyServerTest, Editing.kt, Settings.kt |
 | Counterexamples | Missing failing branch, internal loop variables in the text, stale values after an edit, missing values in a split editor, verification started in manual mode | CounterexampleTest, DafnyServerTest, Counterexamples.kt |
 | Results | Clicking amber context misses the red assertion, wrong tree selection or source location, loss of failed snapshots after repair | DafnyVerificationTest, Results.kt |
@@ -43,6 +44,8 @@ For an installed SDK on macOS, append `-PplatformLocalPath="/Applications/Intell
 | Run and project setup | False Main markers in ghost code, wrong argument boundaries, stale run settings, failed template expansion, wrong project root, old disk contents used after an edit | EntryPointRegressionTest, RunPlanRegressionTest, DafnyExecutionTest, DafnyCliTest, DafnyProjectTest, DafnyWizardTest, ProjectTools.kt, ToolCommands.kt |
 
 The [IDE scenarios](../src/test/kotlin/com/github/shuryak/dafny/ide/Scenario.kt) use IntelliJ actions, Swing events, real editors and a second editor over the same document. The suite checks the action bound to the current keymap and invokes the stripe renderer at a painted coordinate. OS-level pointer appearance, perceived flicker, native file dialogs, downloading an SDK over the network and the interactive New Project wizard still need a desktop check. The short cancellation test checks acknowledgement and successful verification of the next version. A proof can finish before cancellation reaches the solver.
+
+`ownNameSearchAgreesWithDafnyOnEveryIdentifier` asks both Dafny and the plugin about every name in [these sources](../src/test/resources/names). Add new syntax there. To compare on your own project, set `NAMES_CORPUS` to a directory that resolves with every `.dfy` file included.
 
 ## Diagnosing failures
 

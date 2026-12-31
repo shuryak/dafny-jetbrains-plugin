@@ -2,7 +2,10 @@ package com.github.shuryak.dafny
 
 import com.intellij.openapi.util.TextRange
 
-internal fun identifierAt(text: CharSequence, offset: Int): TextRange? {
+/** The name at [offset], or the one that ends there: the IDE reports this offset for the right half of the last letter. */
+internal fun identifierAt(text: CharSequence, offset: Int): TextRange? = wordAt(text, offset) ?: wordAt(text, offset - 1)
+
+private fun wordAt(text: CharSequence, offset: Int): TextRange? {
     fun part(c: Char) = c.isLetterOrDigit() || c == '_' || c == '\'' || c == '?'
     if (offset !in text.indices || !part(text[offset])) return null
     var start = offset

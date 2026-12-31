@@ -1,6 +1,8 @@
 <idea-plugin>
     <extensions defaultExtensionNs="com.intellij">
         <platform.lsp.integrationProvider implementation="com.github.shuryak.dafny.DafnyLspProvider"/>
+        <gotoDeclarationHandler implementation="com.github.shuryak.dafny.DafnyDeclarationHandler"/>
+        <editorNotificationProvider implementation="com.github.shuryak.dafny.DafnyProjectBanner"/>
         <toolWindow id="Dafny" anchor="bottom" icon="AllIcons.Toolwindows.ToolWindowRun"
                     factoryClass="com.github.shuryak.dafny.DafnyResultsFactory"/>
     </extensions>

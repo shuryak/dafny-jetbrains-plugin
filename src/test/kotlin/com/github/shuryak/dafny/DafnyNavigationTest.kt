@@ -10,14 +10,16 @@ import org.junit.Test
 
 class DafnyNavigationTest {
     @Test fun hoverSelectsOnlyTheIdentifierUnderTheMouse() {
-        val text = "assert obj.Valid_name2?'(n) && 12 > 0"
+        val text = "assert obj.Valid_name2?'(n ) && 12 > 0"
         val word = "Valid_name2?'"
         val start = text.indexOf(word)
         for (index in word.indices) {
             assertEquals(word, identifierAt(text, start + index)?.substring(text))
         }
-        for (offset in listOf(-1, text.indexOf('.'), text.indexOf('('), text.indexOf(' '),
-                text.indexOf("12"), text.length)) {
+        // The IDE reports the offset after the word for the right half of its last letter.
+        assertEquals(word, identifierAt(text, start + word.length)?.substring(text))
+        assertEquals("obj", identifierAt(text, text.indexOf('.'))?.substring(text))
+        for (offset in listOf(-1, text.indexOf(')'), text.indexOf("&&"), text.indexOf("12"), text.length)) {
             assertNull(identifierAt(text, offset))
         }
     }

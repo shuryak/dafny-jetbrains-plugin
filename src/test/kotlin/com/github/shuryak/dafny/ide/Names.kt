@@ -1,0 +1,71 @@
+package com.github.shuryak.dafny.ide
+
+import com.github.shuryak.dafny.DAFNY_CONFIG
+import com.github.shuryak.dafny.DafnyBackend
+import com.github.shuryak.dafny.DafnyServerControl
+import com.github.shuryak.dafny.Verification
+import com.github.shuryak.dafny.createDafnyConfig
+import com.intellij.openapi.actionSystem.IdeActions
+import com.intellij.openapi.editor.Editor
+import com.intellij.openapi.vfs.LocalFileSystem
+import com.intellij.ui.EditorNotificationPanel
+import java.nio.file.Path
+import javax.swing.SwingUtilities
+
+private fun Editor.banner() = SwingUtilities.getWindowAncestor(contentComponent).descendants()
+    .filterIsInstance<EditorNotificationPanel>().filter { it.isShowing }.map { it.text }.firstOrNull { "Dafny" in it }
+
+/** Dafny checks a lone file without its neighbors and knows none of its names. */
+internal suspend fun Scenario.checkNames() {
+    val editor = open("names/Rules.dfy")
+    val text = editor.document.text
+    await("banner about the missing project file") {
+        editor.banner() == "Dafny can't see Facts in other files without a $DAFNY_CONFIG"
+    }
+    snapshot("names-banner")
+
+    suspend fun follow(name: String, from: Int, file: String, target: Int, at: Int = from + 1) {
+        val source = open("names/Rules.dfy")
+        source.hover(name, from, at)
+        source.move(0, 0)
+        source.caretModel.moveToOffset(at)
+        perform(IdeActions.ACTION_GOTO_DECLARATION, source)
+        await("$name in $file at $target") {
+            manager.selectedEditor?.file == file("names/$file") && manager.selectedTextEditor?.caretModel?.offset == target
+        }
+    }
+    val facts = String(file("names/Facts.dfy").contentsToByteArray())
+    val steps = text.indexOf("|steps|") + 1
+    follow("steps", steps, "Rules.dfy", text.indexOf("steps"))
+    follow("steps", steps, "Rules.dfy", text.indexOf("steps"), at = steps + "steps".length)
+    follow("Facts", text.indexOf("Facts"), "Facts.dfy", facts.indexOf("Facts"))
+    follow("Fact", text.indexOf("Fact>"), "Facts.dfy", facts.indexOf("Fact ="))
+    follow("Weight", text.indexOf("Weight"), "Facts.dfy", facts.indexOf("Weight"))
+    follow("Known?", text.indexOf("Known?"), "Facts.dfy", facts.indexOf("Known"))
+
+    // Dafny knows the uses of a pattern variable but not its declaration.
+    val library = open("names/Facts.dfy")
+    library.awaitProof(3, Verification.VERIFIED)
+    check(library.banner() == null) { "Unexpected banner in a file without imports" }
+    val years = facts.indexOf("years")
+    library.hover("years", years)
+    library.move(0, 0)
+    library.caretModel.moveToOffset(years + 1)
+    perform(IdeActions.ACTION_GOTO_DECLARATION, library)
+    await("the only use of a pattern variable") { library.caretModel.offset == facts.lastIndexOf("years") }
+    // The server answers for `Known`, but not when the caret is right after the word.
+    val pattern = facts.lastIndexOf("Known")
+    library.caretModel.moveToOffset(pattern + "Known".length)
+    perform(IdeActions.ACTION_GOTO_DECLARATION, library)
+    await("definition from the end of a word") { library.caretModel.offset == facts.indexOf("Known") }
+
+    val rules = open("names/Rules.dfy")
+    val config = Path.of(root, "names", DAFNY_CONFIG)
+    createDafnyConfig(config, DafnyBackend.PYTHON)
+    LocalFileSystem.getInstance().refreshAndFindFileByNioFile(config)
+    project.messageBus.syncPublisher(DafnyServerControl.TOPIC).restart()
+    await("no banner with a project file") { rules.banner() == null }
+    // Dafny may recheck only one of the open files, but it reports declarations in all of them.
+    await("declarations from the restarted server") { rules.proof(3)?.outdated == false }
+    follow("Weight", text.indexOf("Weight"), "Facts.dfy", facts.indexOf("Weight"))
+}

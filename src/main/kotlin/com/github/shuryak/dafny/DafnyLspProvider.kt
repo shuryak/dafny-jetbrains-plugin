@@ -7,11 +7,14 @@ import com.intellij.openapi.components.service
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.platform.lsp.api.*
+import com.intellij.ui.EditorNotifications
 import java.nio.file.Path
 
 internal class DafnyServerController(private val project: Project) : DafnyServerControl {
     override fun restart() {
         LspClientManager.getInstance(project).stopAndRestartClientsIfNeeded(DafnyLspProvider::class.java)
+        // The project file may have appeared or disappeared.
+        EditorNotifications.getInstance(project).updateAllNotifications()
     }
 }
 

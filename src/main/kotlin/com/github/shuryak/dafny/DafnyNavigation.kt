@@ -1,8 +1,10 @@
 package com.github.shuryak.dafny
 
+import com.github.shuryak.dafny.names.findPlaces
 import com.intellij.openapi.Disposable
 import com.intellij.openapi.actionSystem.*
 import com.intellij.openapi.application.EDT
+import com.intellij.openapi.application.readAction
 import com.intellij.openapi.editor.Editor
 import com.intellij.openapi.editor.colors.EditorColors
 import com.intellij.openapi.editor.event.EditorMouseEvent
@@ -18,6 +20,7 @@ import com.intellij.openapi.keymap.KeymapManager
 import com.intellij.openapi.keymap.KeymapUtil
 import com.intellij.openapi.project.DumbAwareAction
 import com.intellij.openapi.util.TextRange
+import com.intellij.openapi.vfs.VirtualFile
 import kotlinx.coroutines.*
 import org.eclipse.lsp4j.DefinitionParams
 import org.eclipse.lsp4j.Location
@@ -91,7 +94,7 @@ internal class DafnyNavigation(
         val range = identifierAt(document.charsSequence, offset) ?: return resetLink()
         if (range == token) return
         resetLink()
-        val client = source.runningClient() ?: return
+        val project = editor.project ?: return
         val file = FileDocumentManager.getInstance().getFile(document) ?: return
         val line = document.getLineNumber(offset)
         val start = Position(line, range.startOffset - document.getLineStartOffset(line))
@@ -101,17 +104,27 @@ internal class DafnyNavigation(
             highlight(range, DefinitionKind.DECLARATION)
             return
         }
-        val params = DefinitionParams(client.getDocumentIdentifier(file), start)
         val stamp = document.modificationStamp
         request = scope.launch {
             delay(50)
-            val response = client.sendRequest { it.textDocumentService.definition(params) } ?: return@launch
-            val kind = definitionKind(response, params.textDocument.uri, start) ?: return@launch
+            val kind = definition(file, start) ?: readAction {
+                val known = file.isValid && stamp == document.modificationStamp && file.isDafnySource &&
+                    findPlaces(project, file, range.startOffset).isNotEmpty()
+                // Go to Declaration opens these places itself, also from a declaration to its uses.
+                DefinitionKind.REFERENCE.takeIf { known }
+            } ?: return@launch
             withContext(Dispatchers.EDT) {
                 if (editor.isDisposed || stamp != document.modificationStamp || token != range) return@withContext
                 highlight(range, kind)
             }
         }
+    }
+
+    private suspend fun definition(file: VirtualFile, start: Position): DefinitionKind? {
+        val client = source.runningClient() ?: return null
+        val params = DefinitionParams(client.getDocumentIdentifier(file), start)
+        val response = client.sendRequest { it.textDocumentService.definition(params) } ?: return null
+        return definitionKind(response, params.textDocument.uri, start)
     }
 
     private fun highlight(range: TextRange, kind: DefinitionKind) {

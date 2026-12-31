@@ -12,13 +12,13 @@ import com.intellij.openapi.ui.popup.util.PopupUtil
 import java.awt.event.MouseEvent
 import javax.swing.JTable
 
-private fun Editor.move(offset: Int, modifiers: Int) {
+internal fun Editor.move(offset: Int, modifiers: Int) {
     val point = logicalPositionToXY(offsetToLogicalPosition(offset))
     contentComponent.dispatchEvent(MouseEvent(contentComponent, MouseEvent.MOUSE_MOVED,
         System.currentTimeMillis(), modifiers, point.x, point.y + lineHeight / 2, 0, false))
 }
 
-private fun Editor.links() = markupModel.allHighlighters.filter {
+internal fun Editor.links() = markupModel.allHighlighters.filter {
     it.isValid && it.textAttributesKey == EditorColors.REFERENCE_HYPERLINK_COLOR
 }
 
@@ -28,11 +28,11 @@ private fun navigationShortcut() = KeymapManager.getInstance().activeKeymap
     .getShortcuts(IdeActions.ACTION_GOTO_DECLARATION).filterIsInstance<MouseShortcut>()
     .first { it.button == MouseEvent.BUTTON1 && it.clickCount == 1 }
 
-private suspend fun Editor.hover(name: String, offset: Int) {
+internal suspend fun Editor.hover(name: String, offset: Int, at: Int = offset + 1) {
     check(offset >= 0 && document.text.startsWith(name, offset))
     await("link on $name at $offset") {
         // Scrolling or the real pointer can hide the link. A hand never holds the mouse still either.
-        move(offset + 1, navigationShortcut().modifiers)
+        move(at, navigationShortcut().modifiers)
         links().singleOrNull()?.let { it.startOffset == offset && it.endOffset == offset + name.length } == true
     }
 }

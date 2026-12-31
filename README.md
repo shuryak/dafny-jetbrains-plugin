@@ -55,7 +55,7 @@ To see a failing proof, open [Usages.dfy](examples/Usages.dfy) and turn on **Too
 | --- | --- |
 | **Live verification** | Icons and a colored gutter stripe show what is proved, what is being checked and which line fails. Click an icon to verify a single declaration. |
 | **Counterexamples** | See the values that break a proof beside the code, or copy them as `assume` statements. |
-| **Navigation** | Go to Declaration, Show Usages and Quick Documentation, powered by the Dafny language server. |
+| **Navigation** | Go to Declaration, Show Usages and Quick Documentation, powered by the Dafny language server. When Dafny can't resolve a file, the plugin finds declarations itself. |
 | **Editing** | Reformat Code fixes indentation, quick fixes insert missing assertions, and Rename updates every file of a project with `dfyconfig.toml`. |
 | **Projects and SDKs** | Create projects and files from templates. Choose a Dafny version for each project. |
 | **Build, run and test** | Start a program from the gutter or save a run configuration with a target, arguments and environment. |
@@ -120,6 +120,6 @@ Copyright © 2026 shuryak. This project is distributed under the [MIT license](L
 
 It includes third-party work under its own terms:
 
-- The grammar and language configuration come from [dafny-lang/ide-vscode](https://github.com/dafny-lang/ide-vscode) 3.5.4 under the [MIT license](src/main/textmate/LICENSE.txt). The grammar has XML escaping and regex changes for the IDE's regex engine.
+- The grammar and language configuration come from [dafny-lang/ide-vscode](https://github.com/dafny-lang/ide-vscode) 3.5.4 under the [MIT license](src/main/textmate/LICENSE.txt). The grammar has XML escaping and regex changes for the IDE's regex engine, and colors types, modules and constructors more consistently.
 - The plugin logo is original artwork. Its colors and seaside motif refer to the [Dafny logo](https://github.com/dafny-lang/dafny/blob/master/docs/images/dafny-logo.jpg). [generate.py](docs/logo/generate.py) draws the logo and the plugin icons.
 - The Dafny file icon adapts the frame and palette of the IntelliJ IDEA TOML icons. Copyright 2000–2022 JetBrains s.r.o. and contributors, [Apache License 2.0](src/main/resources/META-INF/licenses/jetbrains-toml-icon.txt).

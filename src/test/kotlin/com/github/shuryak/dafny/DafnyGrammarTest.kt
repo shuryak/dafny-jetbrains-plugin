@@ -71,6 +71,55 @@ class DafnyGrammarTest {
         assertEquals(listOf("42"), tokens.filter { it.second == "constant.numeric.dafny" }.map { it.first })
     }
 
+    @Test fun typesHaveOneColorWhereverTheyAreWritten() {
+        val sources = listOf(
+            "function After(facts: set<Fact>, step: Step): set<Fact> {", "function Go(x: int): (r: map<Fact, seq<Step>>)",
+            "method Go(x: Fact) returns (y: Step, z: array<Fact>)", "const start: Fact := Known", "var last: Step;",
+            "forall fact: Fact, step: Step :: true", "type Facts = set<Fact>", "type Only = Fact", "assert x is Fact;",
+            "predicate Ok(f: Fact -> set<Step>)", "function Pick(): (Fact, Step) {", "newtype Small = n: Fact | n > 0",
+            "datatype Both = Both(fact: Fact, steps: seq<Step>)", "class Node<Fact> extends Step {",
+            "var node := new Node<Fact>(1);",
+        )
+        for (source in sources) {
+            val tokens = tokenize(source)
+            val expected = Regex("\\b(Fact|Step)\\b").findAll(source).map { it.value }.toList()
+            assertEquals(source, expected, tokens.filter { it.first == "Fact" || it.first == "Step" }
+                .filter { it.second == "storage.type.dafny" }.map { it.first })
+            assertTrue(source, tokens.none { "comparison" in it.second && it.first in setOf("<", ">") && "n >" !in source })
+            for (name in listOf("set", "seq", "map", "array", "int")) {
+                assertTrue("$name in $source", tokens.filter { it.first == name }.all { it.second == "keyword.type.dafny" })
+            }
+        }
+    }
+
+    @Test fun modulesConstructorsAndLabelsAreNotPlainText() {
+        fun colored(source: String, scope: String) =
+            tokenize(source).filter { it.second == "$scope.dafny" }.map { it.first }
+        assertEquals(listOf("Guarantees", "Plan"), colored("module Guarantees refines Plan {", "storage.type"))
+        assertEquals(listOf("Facts"), colored("import opened Facts // Rules\n", "storage.type"))
+        assertEquals(listOf("R", "Rules", "Deep"), colored("import R = Rules.Deep", "storage.type"))
+        assertEquals(listOf("Late", "Lost", "Never"),
+            colored("datatype Reason = Late | Lost(why: string) | Never\n", "constant.other.constructor"))
+        assertEquals(listOf("Dot"), colored("case Dot => 0", "constant.other.constructor"))
+        assertEquals(listOf("Rules"), colored("if ok then Rules.Late else x", "storage.type"))
+        assertEquals(listOf("Late"), colored("if ok then Rules.Late else x", "constant.other.constructor"))
+        assertTrue(tokenize("ensures small: x > 0").none { it.second == "storage.type.dafny" })
+        assertEquals(listOf(">"), colored("assert big: x > Limit;", "keyword.operator.comparison"))
+    }
+
+    @Test fun declarationsKeepTheirColorsInARealFile() {
+        for (file in listOf("Shapes", "Use")) {
+            val source = Path.of("src/test/resources/names/$file.dfy").readText()
+            val tokens = tokenize(source)
+            assertEquals(source, tokens.joinToString("") { it.first })
+            // One unclosed rule would swallow every declaration after it.
+            val keywords = Regex("\\b(function|method|lemma|class|trait|module|datatype|type|import)\\b")
+            assertEquals(keywords.findAll(source).count(), tokens.count {
+                keywords.matches(it.first) && it.second == "keyword.control.dafny"
+            })
+        }
+    }
+
     @Test fun officialGrammarLoadsInTextMate() {
         val bundle = requireNotNull(
             readVSCBundle(XmlPlistReader(), TextMateNioResourceReader(Path.of("src/main/textmate")))

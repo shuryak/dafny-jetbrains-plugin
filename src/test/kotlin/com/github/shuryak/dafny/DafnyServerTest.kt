@@ -1,5 +1,8 @@
 package com.github.shuryak.dafny
 
+import com.github.shuryak.dafny.names.Names
+import com.github.shuryak.dafny.names.Source
+import com.github.shuryak.dafny.names.SymbolKind
 import com.intellij.execution.configurations.GeneralCommandLine
 import org.eclipse.lsp4j.*
 import org.eclipse.lsp4j.jsonrpc.Launcher
@@ -18,6 +21,7 @@ import java.util.concurrent.Executors
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeUnit.SECONDS
+import kotlin.io.path.extension
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
 
@@ -326,6 +330,69 @@ class DafnyServerTest {
         probe.await<CompilationStatus>(id, 3) { it.status == "ResolutionSucceeded" }
         assertEquals(4, probe.awaitSymbol(id, 3, 14, Verification.VERIFIED).namedVerifiables.size)
         service.didClose(DidCloseTextDocumentParams(id))
+    }
+
+    // Dafny is the reference for our own search, which answers when Dafny cannot.
+    @Test fun ownNameSearchAgreesWithDafnyOnEveryIdentifier() = compareNames(Path.of(System.getenv("NAMES_CORPUS") ?: "src/test/resources/names"))
+
+    private fun compareNames(directory: Path) {
+        val root = temporary.newFolder("names").toPath().toRealPath()
+        val files = Files.walk(directory).use { paths -> paths.filter { it.extension == "dfy" }.toList() }.map {
+            val copy = root.resolve(directory.relativize(it).toString())
+            Files.createDirectories(copy.parent)
+            Files.copy(it, copy)
+        }
+        root.resolve(DAFNY_CONFIG).writeText("includes = [\"**/*.dfy\"]\n")
+        val sources = files.associateWith { Source(it.toUri().toString(), it.readText()) }
+        val names = Names(sources.values.toList())
+        val problems = mutableListOf<String>()
+        var agreed = 0
+        var added = 0
+        var refined = 0
+        val unknown = mutableListOf<String>()
+        withServer(files.first(), DafnyOptions(automaticVerification = VerifyOn.NEVER)) { _, server, probe ->
+            // Dafny resolves the project once and doesn't repeat the status for files opened later.
+            val opened = files.associateWith { server.textDocumentService.open(it, 1) }
+            probe.await<CompilationStatus>(opened.getValue(files.first()), 1) { it.status == "ResolutionSucceeded" }
+            for ((file, source) in sources) {
+                val text = file.readText()
+                val id = opened.getValue(file)
+                for ((index, token) in source.tokens.withIndex()) {
+                    if (!token.isName || source.text(index - 1) == "{:") continue
+                    val line = text.substring(0, token.start).count { it == '\n' }
+                    val position = Position(line, token.start - text.lastIndexOf('\n', token.start - 1) - 1)
+                    val expected = server.textDocumentService.definition(DefinitionParams(id, position)).get(10, SECONDS)
+                        .left.orEmpty().map { it.uri to it.range.start }.toSet()
+                    val symbols = names.find(source, token.start)
+                    // In a refining module Dafny jumps to the same parameter of the refined declaration.
+                    val nearer = symbols.singleOrNull()?.kind == SymbolKind.LOCAL && expected.singleOrNull()?.let { (uri, start) ->
+                        val target = sources.values.first { it.id == uri }
+                        val content = files.first { it.toUri().toString() == uri }.readText().lines()
+                        content[start.line].startsWith(token.text, start.character) &&
+                            (target !== source || start.line < symbols.single().let { s -> text.substring(0, s.start).count { it == '\n' } })
+                    } == true
+                    val found = symbols.map {
+                        val target = checkNotNull(sources.values.firstOrNull { s -> s === it.source })
+                        val content = files.first { f -> f.toUri().toString() == target.id }.readText()
+                        target.id to Position(content.substring(0, it.start).count { c -> c == '\n' },
+                            it.start - content.lastIndexOf('\n', it.start - 1) - 1)
+                    }.toSet()
+                    val place = "${file.fileName}:${line + 1}:${position.character + 1} $token"
+                    when {
+                        found.isEmpty() && expected.isEmpty() -> unknown += "$token"
+                        found.isEmpty() -> problems += "$place not found, Dafny: ${expected.map { it.second.line + 1 to it.second.character + 1 }}"
+                        expected.isEmpty() -> added++
+                        found == expected -> agreed++
+                        // Dafny opens the constructor from any part of `new Type.Constructor()`.
+                        source.text(index - 1) == "new" -> agreed++
+                        nearer -> refined++
+                        else -> problems += "$place is ${found.map { it.first.substringAfterLast('/') to it.second.line + 1 }}, Dafny: ${expected.map { it.first.substringAfterLast('/') to it.second.line + 1 }}"
+                    }
+                }
+            }
+        }
+        println("NAMES agreed=$agreed added=$added refined=$refined problems=${problems.size} unknown=$unknown")
+        assertTrue(problems.joinToString("\n"), problems.isEmpty())
     }
 
     private fun roundTrip(mode: VerifyOn) = withServer("Absolute.dfy", mode) { file, server, client ->
