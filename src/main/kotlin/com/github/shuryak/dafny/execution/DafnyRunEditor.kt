@@ -3,10 +3,8 @@ package com.github.shuryak.dafny.execution
 import com.github.shuryak.dafny.DafnyBackend
 import com.github.shuryak.dafny.names.parse
 import com.intellij.execution.configuration.EnvironmentVariablesTextFieldWithBrowseButton
-import com.intellij.openapi.application.EDT
-import com.intellij.openapi.application.readAction
-import com.intellij.openapi.components.Service
-import com.intellij.openapi.components.service
+import com.intellij.openapi.application.ModalityState
+import com.intellij.openapi.application.ReadAction
 import com.intellij.openapi.fileChooser.FileChooserDescriptorFactory
 import com.intellij.openapi.options.SettingsEditor
 import com.intellij.openapi.project.Project
@@ -18,7 +16,7 @@ import com.intellij.ui.DocumentAdapter
 import com.intellij.ui.components.JBTextField
 import com.intellij.ui.dsl.builder.AlignX
 import com.intellij.ui.dsl.builder.panel
-import kotlinx.coroutines.*
+import com.intellij.util.concurrency.AppExecutorUtil
 import java.nio.file.InvalidPathException
 import java.nio.file.Path
 import javax.swing.DefaultComboBoxModel
@@ -36,7 +34,6 @@ internal class DafnyRunEditor(private val project: Project) : SettingsEditor<Daf
     private val command = ComboBox(arrayOf("Run program", "Run tests"))
     private val testing get() = command.selectedIndex == 1
     private val entry = ComboBox<String>().apply { isEditable = true }
-    private var lookup: Job? = null
     private val backend = ComboBox(arrayOf("Project default") + DafnyBackend.entries.map { it.toString() })
     private val dafnyArgs = JBTextField()
     private val args = JBTextField()
@@ -45,26 +42,25 @@ internal class DafnyRunEditor(private val project: Project) : SettingsEditor<Daf
     init {
         command.addActionListener {
             args.isEnabled = !testing
-            suggestEntries(source.text.trim())
+            suggestEntries()
         }
         source.addDocumentListener(object : DocumentAdapter() {
-            override fun textChanged(e: DocumentEvent) = suggestEntries(source.text.trim())
+            override fun textChanged(e: DocumentEvent) = suggestEntries()
         })
     }
 
-    private fun suggestEntries(input: String) {
-        lookup?.cancel()
+    /** Lists the methods of the file, also while a modal dialog shows this form. */
+    private fun suggestEntries() {
+        val input = source.text.trim()
         val tests = testing
-        lookup = project.service<DafnyExecution>().scope.launch {
-            delay(150)
-            val methods = readAction { file(input)?.let { parse(it).entryMethods } }.orEmpty()
-            val names = methods.filter { it.test || !tests }.map { it.name }.distinct()
-            withContext(Dispatchers.EDT) {
-                val typed = entry.editor.item
-                entry.model = DefaultComboBoxModel((listOf("") + names).toTypedArray())
-                entry.selectedItem = typed
-            }
-        }
+        ReadAction.nonBlocking<List<String>> {
+            val methods = file(input)?.let { parse(it).entryMethods }.orEmpty()
+            methods.filter { it.test || !tests }.map { it.name }.distinct()
+        }.expireWith(this).coalesceBy(this).finishOnUiThread(ModalityState.any()) { names ->
+            val typed = entry.editor.item
+            entry.model = DefaultComboBoxModel((listOf("") + names).toTypedArray())
+            entry.selectedItem = typed
+        }.submit(AppExecutorUtil.getAppExecutorService())
     }
 
     private fun file(input: String): VirtualFile? {
@@ -76,10 +72,6 @@ internal class DafnyRunEditor(private val project: Project) : SettingsEditor<Daf
         }
         val path = if (selected.isAbsolute) selected else Path.of(project.basePath ?: return null).resolve(selected)
         return LocalFileSystem.getInstance().findFileByNioFile(path.normalize())?.takeUnless { it.isDirectory }
-    }
-
-    override fun disposeEditor() {
-        lookup?.cancel()
     }
 
     override fun createEditor() = panel {
@@ -128,6 +120,3 @@ internal class DafnyRunEditor(private val project: Project) : SettingsEditor<Daf
         options.inheritEnvironment = environment.isPassParentEnvs
     }
 }
-
-@Service(Service.Level.PROJECT)
-internal class DafnyExecution(val scope: CoroutineScope)

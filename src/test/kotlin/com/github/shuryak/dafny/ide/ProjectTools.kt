@@ -16,12 +16,36 @@ import com.intellij.execution.executors.DefaultRunExecutor
 import com.intellij.execution.runners.ProgramRunner
 import com.intellij.ide.fileTemplates.FileTemplateManager
 import com.intellij.ide.wizard.language.LanguageGeneratorNewProjectWizard
+import com.intellij.openapi.application.ModalityState
+import com.intellij.openapi.application.asContextElement
 import com.intellij.openapi.projectRoots.SdkType
+import com.intellij.openapi.ui.DialogWrapper
 import com.intellij.openapi.util.Disposer
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.jdom.Element
 import java.nio.file.Path
+import javax.swing.JComboBox
+import javax.swing.JComponent
+
+/** Runs [check] while a modal dialog shows [content]. */
+private suspend fun Scenario.inDialog(content: JComponent, check: suspend () -> Unit) = coroutineScope {
+    val dialog = object : DialogWrapper(project) {
+        init { init() }
+        override fun createCenterPanel() = content
+    }
+    // The dialog keeps this coroutine busy until it closes.
+    launch(ModalityState.any().asContextElement()) {
+        try {
+            check()
+        } finally {
+            dialog.close(DialogWrapper.OK_EXIT_CODE)
+        }
+    }
+    dialog.show()
+}
 
 // The test project contains one independently runnable subproject with a Python target.
 internal suspend fun Scenario.checkProjectTools() {
@@ -69,6 +93,10 @@ internal suspend fun Scenario.checkProjectTools() {
         form.resetFrom(run)
         form.applyTo(restored)
         check(!restored.options.testing && restored.options.mainMethod == "Main" && restored.options.testMethod == null)
+        inDialog(form.component) {
+            val methods = form.component.descendants().filterIsInstance<JComboBox<*>>().single { it.isEditable }
+            await("methods to choose from") { List(methods.itemCount, methods::getItemAt) == listOf("", "CheckAnswer", "Main") }
+        }
         run.options.start(file.path, "CheckAnswer", true)
         form.resetFrom(run)
         form.applyTo(restored)
