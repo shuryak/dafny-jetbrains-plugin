@@ -2,7 +2,7 @@ package com.github.shuryak.dafny
 
 import com.intellij.openapi.actionSystem.AnActionEvent
 import com.intellij.openapi.application.EDT
-import com.intellij.openapi.fileEditor.FileEditorManager
+import com.intellij.openapi.fileEditor.OpenFileDescriptor
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.ui.ComboBox
 import com.intellij.openapi.ui.DialogWrapper
@@ -39,7 +39,7 @@ internal class DafnyProjectFileAction : DafnyAction() {
                     ?: throw IOException("Cannot open $path")
                 withContext(Dispatchers.EDT) {
                     if (project.isDisposed || !config.isValid) return@withContext
-                    FileEditorManager.getInstance(project).openFile(config, true)
+                    OpenFileDescriptor(project, config).navigate(true)
                     if (existing == null) project.messageBus.syncPublisher(DafnyServerControl.TOPIC).restart()
                 }
             } catch (error: IOException) {

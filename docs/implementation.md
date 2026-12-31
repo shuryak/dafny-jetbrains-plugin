@@ -31,7 +31,7 @@ The plugin uses public JetBrains APIs and leaves standard behavior to the IDE wh
 
 An API scheduled for removal also fails the build, with one exception. `SdkType.suggestHomePath()` is abstract in 2026.2, so the plugin has to override it, while 2026.3 schedules it for removal. The override returns `null` and SDK detection uses `suggestHomePaths(project)`.
 
-IDEs 2026.3 also deprecate the `FileEditorManager.openFile` and `openTextEditor` overloads that the plugin calls. They still work and are reported without failing the build.
+IDEs 2026.3 also deprecate the blocking `FileEditorManager.openFile` and `openTextEditor`, and their replacements are missing or experimental in 2026.2. The plugin opens files with `OpenFileDescriptor.navigate`, which is supported in both.
 
 This policy covers JetBrains APIs. Options that Dafny itself marks as experimental remain available.
 

@@ -71,7 +71,7 @@ internal suspend fun Scenario.checkResults() {
         await("result tree focus") { focus === tree }
         if (index == 1) tree.enter() else tree.doubleClick(checkNotNull(tree.getPathBounds(path)))
         await("navigate to ${proof.name}") {
-            manager.selectedTextEditor === editor &&
+            manager.selectedTextEditor === editor && focus === editor.contentComponent &&
                 editor.caretModel.logicalPosition == LogicalPosition(proof.line, proof.column)
         }
     }

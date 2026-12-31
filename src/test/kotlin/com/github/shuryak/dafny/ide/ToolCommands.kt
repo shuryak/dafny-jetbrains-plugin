@@ -99,6 +99,8 @@ internal suspend fun Scenario.checkToolCommands() {
     command("Test", "test")
     check(proofTree().allTests.single { it.isLeaf }.let { it.name == "CheckAnswer" && it.isPassed })
     perform("Dafny.ProjectFile", editor)
-    await("nearest dfyconfig.toml") { manager.selectedEditor?.file == config }
+    await("nearest dfyconfig.toml") {
+        manager.selectedEditor?.file == config && focus === manager.selectedTextEditor?.contentComponent
+    }
     check(withContext(Dispatchers.IO) { config.toNioPath().readText() } == before)
 }

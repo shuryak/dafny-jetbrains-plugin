@@ -1,7 +1,6 @@
 package com.github.shuryak.dafny
 
 import com.intellij.openapi.components.service
-import com.intellij.openapi.fileEditor.FileEditorManager
 import com.intellij.openapi.fileEditor.OpenFileDescriptor
 import com.intellij.openapi.project.DumbAware
 import com.intellij.openapi.project.Project
@@ -117,9 +116,7 @@ internal class ResultsPanel(private val project: Project) {
         val proof = node.userObject as? ProofResult ?: return
         val report = (node.parent as DefaultMutableTreeNode).userObject as ProofReport
         val file = LocalFileSystem.getInstance().findFileByPath(report.path) ?: return
-        FileEditorManager.getInstance(project).openTextEditor(
-            OpenFileDescriptor(project, file, proof.line, proof.column), true
-        )
+        OpenFileDescriptor(project, file, proof.line, proof.column).navigate(true)
     }
 }
 

@@ -11,7 +11,7 @@ import com.intellij.ide.wizard.NewProjectWizardBaseData.Companion.baseData
 import com.intellij.ide.wizard.NewProjectWizardStep
 import com.intellij.ide.wizard.language.LanguageGeneratorNewProjectWizard
 import com.intellij.openapi.command.WriteCommandAction
-import com.intellij.openapi.fileEditor.FileEditorManager
+import com.intellij.openapi.fileEditor.OpenFileDescriptor
 import com.intellij.openapi.module.GeneralModuleType
 import com.intellij.openapi.module.ModuleManager
 import com.intellij.openapi.project.DumbService
@@ -65,13 +65,7 @@ private class DafnyProjectStep(parent: NewProjectWizardStep) : AbstractNewProjec
                 }
                 root.findChild(if (addSample) "Main.dfy" else DAFNY_CONFIG)
             }
-        if (initialFile != null) {
-            DumbService.getInstance(project).smartInvokeLater {
-                if (!project.isDisposed && initialFile.isValid && !initialFile.isDirectory) {
-                    FileEditorManager.getInstance(project).openFile(initialFile, true)
-                }
-            }
-        }
+        if (initialFile != null) openWhenReady(project, initialFile)
     }
 
     private fun configureModule(project: Project, root: VirtualFile) {
@@ -85,6 +79,12 @@ private class DafnyProjectStep(parent: NewProjectWizardStep) : AbstractNewProjec
             it.inheritSdk()
             true
         }
+    }
+}
+
+internal fun openWhenReady(project: Project, file: VirtualFile) {
+    DumbService.getInstance(project).smartInvokeLater {
+        if (!project.isDisposed && file.isValid && !file.isDirectory) OpenFileDescriptor(project, file).navigate(true)
     }
 }
 

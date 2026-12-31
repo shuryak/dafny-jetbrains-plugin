@@ -10,6 +10,7 @@ import com.github.shuryak.dafny.sdk.DafnyInstallation
 import com.github.shuryak.dafny.sdk.DafnySdkType
 import com.github.shuryak.dafny.sdk.DafnySdks
 import com.github.shuryak.dafny.wizard.DafnyProjectWizard
+import com.github.shuryak.dafny.wizard.openWhenReady
 import com.intellij.execution.RunManager
 import com.intellij.execution.configurations.ConfigurationTypeUtil
 import com.intellij.execution.executors.DefaultRunExecutor
@@ -25,6 +26,11 @@ import java.nio.file.Path
 
 // The test project contains one independently runnable subproject with a Python target.
 internal suspend fun Scenario.checkProjectTools() {
+    // The project wizard shows the first file this way.
+    openWhenReady(project, file("Usages.dfy"))
+    await("first file of a new project") {
+        manager.selectedEditor?.file == file("Usages.dfy") && focus === manager.selectedTextEditor?.contentComponent
+    }
     check(LanguageGeneratorNewProjectWizard.EP_NAME.extensionList.any { it is DafnyProjectWizard })
     check(SdkType.findInstance(DafnySdkType::class.java).presentableName == "Dafny SDK")
     val installation = withContext(Dispatchers.IO) {
