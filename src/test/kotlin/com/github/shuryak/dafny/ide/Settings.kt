@@ -60,6 +60,10 @@ internal suspend fun Scenario.checkSettings() {
         editor.awaitProof(6, Verification.VERIFIED)
         check(editor.proof(0)?.state == Verification.STALE)
         check(editor.stripe(8) == null)
+        // The caret in the body is enough, and the other declaration was left alone until now.
+        editor.caretModel.moveToOffset(editor.document.text.indexOf('{') + 1)
+        perform("Dafny.VerifyDeclaration", editor)
+        editor.awaitProof(0, Verification.VERIFIED)
         stripes.doClick(0)
         ghost.doClick(0)
         mode.selectedItem = VerifyOn.CHANGE

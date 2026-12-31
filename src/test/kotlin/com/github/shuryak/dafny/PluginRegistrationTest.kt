@@ -121,6 +121,7 @@ class PluginRegistrationTest {
         actions.zip(expected.values).forEach { (node, type) -> assertEquals(type.name, node.getAttribute("class")) }
         // These commands need a running language server.
         val live = mapOf(
+            "VerifyDeclaration" to VerifyDeclarationAction::class.java,
             "Counterexample" to ShowCounterexampleAction::class.java,
             "CopyCounterexample" to CopyCounterexampleAction::class.java,
             "AnalyzeProofs" to AnalyzeProofsAction::class.java,

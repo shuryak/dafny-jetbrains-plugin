@@ -53,7 +53,7 @@ To see a failing proof, open [Usages.dfy](examples/Usages.dfy) and turn on **Too
 
 | | |
 | --- | --- |
-| **Live verification** | Icons and a colored gutter stripe show what is proved, what is being checked and which line fails. Click an icon to verify a single declaration. |
+| **Live verification** | Icons and a colored gutter stripe show what is proved, what is being checked and which line fails. Click an icon, or use **Verify Declaration at Caret**, to verify a single declaration. |
 | **Counterexamples** | See the values that break a proof beside the code, or copy them as `assume` statements. |
 | **Proof analysis** | Find `requires` clauses and assertions that a proof doesn't need, and proofs that pass only because their assumptions contradict each other. |
 | **Proof stability** | Repeat proofs with different random seeds to find the unstable and the most expensive ones. |

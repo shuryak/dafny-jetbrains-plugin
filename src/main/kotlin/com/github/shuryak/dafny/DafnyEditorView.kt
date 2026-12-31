@@ -1,5 +1,8 @@
 package com.github.shuryak.dafny
 
+import com.github.shuryak.dafny.names.Source
+import com.github.shuryak.dafny.names.SymbolKind
+import com.github.shuryak.dafny.names.enclosing
 import com.intellij.openapi.components.service
 import com.intellij.openapi.editor.Document
 import com.intellij.openapi.editor.Editor
@@ -162,6 +165,21 @@ internal class DafnyEditorView(
             Phase.EDITING -> if (receivedLines) ranges else outdatedRanges(document.lineCount, emptySet())
         }
         gutter.update(splitStripes(visible, declarationLines))
+    }
+
+    /** The proof of the innermost declaration around [offset] that has one. */
+    fun proofAt(offset: Int): Verifiable? {
+        val proofs = lastSymbols?.namedVerifiables.orEmpty()
+            .mapNotNull { proof -> document.offset(proof.nameRange.start)?.let { it to proof } }
+        val source = Source("", document.immutableCharSequence)
+        for (owner in source.enclosing(offset)) {
+            proofs.firstOrNull { it.first == owner.start }?.let { return it.second }
+            if (owner.kind != SymbolKind.CALLABLE) continue
+            // A constructor may have no name of its own.
+            val range = source.tokens[owner.extent.first].start until source.tokens[owner.extent.last].end
+            proofs.firstOrNull { it.first in range }?.let { return it.second }
+        }
+        return null
     }
 
     private fun inspect(line: Int) {

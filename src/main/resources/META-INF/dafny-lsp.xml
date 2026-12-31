@@ -11,6 +11,10 @@
                   class="com.github.shuryak.dafny.DafnyServerController"/>
     </projectListeners>
     <actions>
+        <action id="Dafny.VerifyDeclaration" class="com.github.shuryak.dafny.VerifyDeclarationAction"
+                text="Verify Declaration at Caret" description="Check only the declaration around the caret">
+            <add-to-group group-id="Dafny.Menu" anchor="first"/>
+        </action>
         <action id="Dafny.Counterexample" class="com.github.shuryak.dafny.ShowCounterexampleAction"
                 text="Show Counterexamples" description="Show the values that make a proof fail next to the code">
             <add-to-group group-id="Dafny.Menu" anchor="before" relative-to-action="Dafny.ProjectFile"/>
