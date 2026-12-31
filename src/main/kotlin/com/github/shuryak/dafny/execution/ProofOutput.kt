@@ -3,7 +3,10 @@ package com.github.shuryak.dafny.execution
 internal sealed interface ProofEvent {
     data class Total(val count: Int) : ProofEvent
     data class Started(val name: String) : ProofEvent
-    data class Finished(val name: String, val log: String, val failure: String?, val millis: Long?) : ProofEvent
+    data class Finished(
+        val name: String, val log: String, val failure: String?, val millis: Long?,
+        val resources: Long = 0, val message: String? = failure?.let(::failureSummary),
+    ) : ProofEvent
     data class Text(val text: String) : ProofEvent
 }
 
@@ -13,7 +16,8 @@ internal const val ERROR = ": Error: "
 // Reads the output of `dafny verify --progress:Batch`. Batches finish in any order, but Dafny awaits
 // declarations one by one, so diagnostics always follow the line that names their declaration.
 internal class ProofOutput : ResultReader {
-    private class Batches(val log: StringBuilder = StringBuilder(), var failed: Boolean = false, var millis: Long = 0)
+    private class Batches(val log: StringBuilder = StringBuilder(), var failed: Boolean = false, var millis: Long = 0,
+        var resources: Long = 0)
 
     private val batches = mutableMapOf<String, Batches>()
     private val diagnostics = StringBuilder()
@@ -33,8 +37,9 @@ internal class ProofOutput : ResultReader {
             }
         }
         BATCH.matchEntire(text)?.let { match ->
-            val (name, outcome, hours, minutes, seconds, fraction) = match.destructured
+            val (name, outcome, hours, minutes, seconds, fraction, resources) = match.destructured
             batches.getOrPut(name, ::Batches).apply {
+                this.resources += resources.toLong()
                 log.append(text).append('\n')
                 if (outcome != "verified successfully") failed = true
                 millis += ((hours.toLong() * 60 + minutes.toLong()) * 60 + seconds.toLong()) * 1000 +
@@ -63,7 +68,8 @@ internal class ProofOutput : ResultReader {
         return ProofEvent.Started(name)
     }
 
-    private fun finish(): List<ProofEvent> {
+    /** Ends the last proof when no summary follows it. */
+    fun finish(): List<ProofEvent> {
         val name = current ?: return emptyList()
         val result = batches.remove(name) ?: Batches()
         val text = diagnostics.toString().trim('\n')
@@ -72,7 +78,7 @@ internal class ProofOutput : ResultReader {
         val log = if (failed || text.isEmpty()) result.log.toString() else "${result.log}$text\n"
         current = null
         diagnostics.clear()
-        return listOf(ProofEvent.Finished(name, log, text.takeIf { failed }, result.millis))
+        return listOf(ProofEvent.Finished(name, log, text.takeIf { failed }, result.millis, result.resources))
     }
 
     private companion object {
@@ -80,7 +86,7 @@ internal class ProofOutput : ResultReader {
         val FINDING = Regex("""\): Warning: (unnecessary |(ensures clause )?proved using contradictory assumptions)""")
         val SYMBOL = Regex("""Verified \d+/(\d+) symbols\. Waiting for (.+) to verify\.""")
         val BATCH = Regex(
-            """Verified \d+/\d+ of (\S+): .+ - (.+) \(time: (\d+):(\d+):(\d+)(?:\.(\d+))?, resource count: \d+\)"""
+            """Verified \d+/\d+ of (\S+): .+ - (.+) \(time: (\d+):(\d+):(\d+)(?:\.(\d+))?, resource count: (\d+)\)"""
         )
     }
 }

@@ -62,7 +62,11 @@ internal class ProofConsoleProperties(
         name: String,
         properties: TestConsoleProperties,
     ): OutputToGeneralTestEventsConverter =
-        ResultsConverter(name, properties, if (verb == DafnyCommand.TEST) TestOutput() else ProofOutput())
+        ResultsConverter(name, properties, when (verb) {
+            DafnyCommand.TEST -> TestOutput()
+            DafnyCommand.MEASURE -> StabilityOutput()
+            else -> ProofOutput()
+        })
 }
 
 private class ResultsConverter(name: String, properties: TestConsoleProperties, private val results: ResultReader) :
@@ -101,7 +105,7 @@ private class ResultsConverter(name: String, properties: TestConsoleProperties, 
             }
             event.failure?.let {
                 send(ServiceMessageBuilder.testFailed(event.name)
-                    .addAttribute("message", failureSummary(it)).addAttribute("details", it))
+                    .addAttribute("message", event.message ?: failureSummary(it)).addAttribute("details", it))
             }
             send(ServiceMessageBuilder.testFinished(event.name).apply {
                 event.millis?.let { addAttribute("duration", it.toString()) }

@@ -45,6 +45,7 @@ class DafnyCliTest {
         val options = DafnyOptions(dafnyRunArguments = "--target:py", dafnyServerArguments = "--warn-shadowing")
         assertEquals(listOf("dafny", "verify", "a.dfy"), options.command(DafnyCommand.VERIFY, "a.dfy"))
         assertEquals(listOf("dafny", "audit", "a.dfy"), options.command(DafnyCommand.AUDIT, "a.dfy"))
+        assertEquals(listOf("dafny", "measure-complexity", "a.dfy"), options.command(DafnyCommand.MEASURE, "a.dfy"))
         for (command in listOf(DafnyCommand.RUN, DafnyCommand.TEST)) {
             assertEquals(listOf("dafny", command.verb, "--no-verify", "--target:py", "a.dfy"),
                 options.command(command, "a.dfy"))

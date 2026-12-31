@@ -56,6 +56,7 @@ Use **Tools → Dafny** or the editor context menu. CLI commands save documents 
 | --- | --- |
 | Verify Dafny File | Run `dafny verify` separately from live server checks and show every proof in the test tree. |
 | Verify Dafny Project | Verify the nearest `dfyconfig.toml` and its included sources, with the same tree. |
+| Measure Proof Stability | Repeat the proofs of the current file ten times with `dafny measure-complexity`. |
 | Build Dafny | Run `dafny build`. The default output base is `bin/<file-stem>` or `bin/<project-directory-name>`. |
 | Build Dafny with Custom Arguments… | Replace the configured build arguments for one invocation. An explicit `-o` or `--output` wins over the output directory setting. |
 | Run Dafny Program | Run the entry point with `dafny run`. |
@@ -66,6 +67,8 @@ Use **Tools → Dafny** or the editor context menu. CLI commands save documents 
 Both Verify commands use the IDE's test tree. Each declaration is a test with its status and solver time. Double-click a failed one to go to the error, or a verified one to go to its declaration. A file that does not parse or resolve appears as one failed **Syntax and types** entry. The tree needs Dafny 4.10 or later. An older or unrecognized version keeps the plain console. File locations in the output of all commands are links.
 
 Tests use the same tree. Each one keeps the text that it printed. Double-click a failed test to go to the `expect` that failed. Dafny runs all tests in one program, so a crash ends the run: the tree marks the test that was running as failed and later tests don't run.
+
+**Measure Proof Stability** finds proofs that pass by luck. Each run gives the solver the same proofs with other names, another order and another random seed. A proof that passes only in some runs is marked as failed with **Unstable** and can break after an unrelated edit. The tree fills after the last run, with the most expensive proofs first. Select a proof to see each run. The cost is in solver resources, which, unlike time, don't depend on how busy the computer is. A cost that varies a lot between runs is an early sign of an unstable proof. The command uses the options of the nearest `dfyconfig.toml` and needs Dafny 4.10 or later.
 
 **Audit Dafny Assumptions** groups its results by the reason, such as an `assume` statement, a lemma without a body or `{:verify false}`. Assumptions marked with `{:axiom}` come last under **Trusted on purpose**. Double-click a result to go to the code. The audit does not check proofs. If the sources have errors, they appear in the Run window instead.
 

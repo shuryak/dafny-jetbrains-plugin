@@ -65,6 +65,7 @@ internal class RestartDafnyServerAction : DafnyAction() {
 
 internal class VerifyDafnyAction : DafnyCliAction(DafnyCommand.VERIFY, fileOnly = true)
 internal class VerifyDafnyProjectAction : DafnyCliAction(DafnyCommand.VERIFY)
+internal class MeasureDafnyAction : DafnyCliAction(DafnyCommand.MEASURE)
 internal class BuildDafnyAction : DafnyCliAction(DafnyCommand.BUILD)
 internal class CustomBuildDafnyAction : DafnyCliAction(DafnyCommand.BUILD, custom = true)
 internal class RunDafnyAction : DafnyCliAction(DafnyCommand.RUN)

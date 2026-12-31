@@ -58,12 +58,14 @@ internal data class DafnyOptions(
 }
 
 internal enum class DafnyCommand(val verb: String) {
-    VERIFY("verify"), BUILD("build"), RUN("run"), TEST("test"), AUDIT("audit")
+    VERIFY("verify"), BUILD("build"), RUN("run"), TEST("test"), AUDIT("audit"), MEASURE("measure-complexity")
 }
 
 internal fun DafnyOptions.command(command: DafnyCommand, file: String): List<String> {
-    val flags = if (command == DafnyCommand.VERIFY || command == DafnyCommand.AUDIT) emptyList()
-    else dafnyRunArguments.lines().filter(String::isNotBlank)
+    val flags = when (command) {
+        DafnyCommand.VERIFY, DafnyCommand.AUDIT, DafnyCommand.MEASURE -> emptyList()
+        DafnyCommand.BUILD, DafnyCommand.RUN, DafnyCommand.TEST -> dafnyRunArguments.lines().filter(String::isNotBlank)
+    }
     return buildList {
         addAll(executable())
         add(command.verb)

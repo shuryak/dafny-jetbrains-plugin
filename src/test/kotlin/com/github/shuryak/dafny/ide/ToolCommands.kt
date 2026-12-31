@@ -87,6 +87,12 @@ internal suspend fun Scenario.checkToolCommands() {
     await("declaration of CheckAnswer") { editor.caretModel.offset == original.indexOf("CheckAnswer") }
     snapshot("proof-verified")
     command("VerifyProject", "verify")
+    command("Measure", "measure-complexity")
+    val measured = proofTree().allTests.filter { it.isLeaf }
+    check(measured.map { it.name }.toSet() == setOf("Main", "CheckAnswer") && measured.all { it.isPassed }) {
+        "Measured: ${measured.map { it.name }}"
+    }
+    snapshot("proof-stability")
     command("Build", "build")
     check(withContext(Dispatchers.IO) { Path.of(root, "bin/run-py/__main__.py").isRegularFile() })
     command("Run", "run")

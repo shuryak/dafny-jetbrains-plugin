@@ -78,9 +78,11 @@ internal class DafnyToolProfile(
     override fun getState(executor: Executor, environment: ExecutionEnvironment): DafnyCommandLineState {
         val root = environment.project.basePath?.let(Path::of)
         val prepare = { toolchain: DafnyOptions -> commandLine(toolchain, root) }
-        return if (command == DafnyCommand.VERIFY || command == DafnyCommand.TEST) {
-            ResultsRunState(environment, command, { file }, prepare)
-        } else DafnyCommandLineState(environment, prepare)
+        return when (command) {
+            DafnyCommand.VERIFY, DafnyCommand.TEST, DafnyCommand.MEASURE ->
+                ResultsRunState(environment, command, { file }, prepare)
+            else -> DafnyCommandLineState(environment, prepare)
+        }
     }
 
     fun commandLine(toolchain: DafnyOptions, root: Path?): GeneralCommandLine {
@@ -104,6 +106,18 @@ internal class DafnyToolProfile(
             // The findings are advice and must not fail a verified program.
             if (options.analyzeProofs) line.addParameters(options.analysisFlags + "--allow-warnings")
         }
-        return if (verifying || command == DafnyCommand.BUILD) line.useVerifierLocale() else line
+        if (command == DafnyCommand.MEASURE) {
+            if (!DafnyInstallation.reportsProofs(options)) {
+                throw ExecutionException("Measuring proof stability needs Dafny 4.10 or later.")
+            }
+            line.addParameters("--mutations:$STABILITY_RUNS", PROOF_PROGRESS)
+            positionFilter(source, input)?.let(line::addParameter)
+        }
+        return if (verifying || command == DafnyCommand.MEASURE || command == DafnyCommand.BUILD) line.useVerifierLocale() else line
     }
 }
+
+/** Keeps the options and includes of the project but measures only [source]. Dafny matches the end of a path. */
+internal fun positionFilter(source: Path, input: Path): String? =
+    if (source == input) null
+    else "--filter-position:/" + input.parent.relativize(source).joinToString("/")
