@@ -1,6 +1,7 @@
 package com.github.shuryak.dafny.execution
 
 import com.github.shuryak.dafny.DafnyOptions
+import com.github.shuryak.dafny.names.Source
 import org.junit.Assert.*
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
@@ -66,7 +67,7 @@ class TestOutputTest {
             }
             module Big.Shop { @Test method Free() { expect false; } }
         """.trimIndent())
-        val names = runnableMethods(source.readText()).map { it.name }
+        val names = Source("", source.readText()).runnableMethods.map { it.name }
         assertEquals(listOf("Shop.Free?", "Shop.Free", "Shop.Fre", "Shop.Freed", "Big.Shop.Free"), names)
         fun run(name: String?): List<ProofEvent.Finished> {
             val options = DafnyRunOptions().apply { start(source.path, name, true); target = "py" }
@@ -87,22 +88,6 @@ class TestOutputTest {
         val all = run(null)
         assertEquals(names.toSet(), all.map { it.name }.toSet())
         assertEquals(setOf("Shop.Free?", "Big.Shop.Free"), all.filter { it.failure != null }.map { it.name }.toSet())
-    }
-
-    @Test fun onlyMethodsMarkedAsTestsAreTests() {
-        val source = """
-            method {:testing} A() {}
-            method {:doc "{:test}"} {:test} B() {}
-            ghost method {:test} C() {}
-            @Test @Other(1) method D() { E(); }
-            method E() { assert old@Test(x) == 1; }
-            method F() {}
-            // method {:test} G() {}
-        """.trimIndent()
-        assertEquals(listOf("B", "D"), runnableMethods(source).map { it.name })
-        assertEquals("D", testAt(source, source.indexOf("E();"))?.name)
-        assertEquals("B", testAt(source, source.indexOf("method {:doc"))?.name)
-        assertNull(testAt(source, source.indexOf("assert old")))
     }
 
     @Test fun testConfigurationReplacesDefaultsAndDropsProgramArguments() {

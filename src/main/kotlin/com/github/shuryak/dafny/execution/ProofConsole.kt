@@ -2,6 +2,7 @@ package com.github.shuryak.dafny.execution
 
 import com.github.shuryak.dafny.DafnyCommand
 import com.github.shuryak.dafny.DafnyOptions
+import com.github.shuryak.dafny.names.parse
 import com.intellij.execution.Executor
 import com.intellij.execution.Location
 import com.intellij.execution.PsiLocation
@@ -133,8 +134,8 @@ private class ProofLocator(private val source: VirtualFile) : SMTestLocator, Dum
 
     private fun locate(project: Project, file: VirtualFile, name: String): Location<*>? {
         val psi = PsiManager.getInstance(project).findFile(file) ?: return null
-        val declaration = declarations(psi.viewProvider.contents).firstOrNull { it.name == name } ?: return null
-        return DeclarationLocation(psi, OpenFileDescriptor(project, file, declaration.offset))
+        val declaration = parse(file).declarations.firstOrNull { it.qualifiedName == name } ?: return null
+        return DeclarationLocation(psi, OpenFileDescriptor(project, file, declaration.start))
     }
 }
 

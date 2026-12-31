@@ -1,6 +1,5 @@
 package com.github.shuryak.dafny.names
 
-internal val MODIFIERS = setOf("abstract", "ghost", "static", "opaque", "twostate", "least", "greatest", "replaceable")
 private val TYPES = setOf("datatype", "codatatype", "type", "newtype", "class", "trait")
 private val CALLABLES = setOf("function", "predicate", "method", "lemma", "constructor", "iterator")
 private val STARTS = TYPES + CALLABLES + setOf("module", "import", "export", "include", "const")
@@ -17,12 +16,11 @@ internal class Declarations(private val source: Source) {
             source.declared[at] = it
         }
 
+    /** Whether the attributes, modifiers or the keyword of a declaration start at [index]. */
     private fun isStart(index: Int, inType: Boolean): Boolean {
-        val word = text(index)
-        if (word == "var") return inType
-        // `ghost` also stands before a constructor of a datatype, and `least` can be a name.
-        if (word in MODIFIERS) return isStart(index + 1, inType)
-        return word in STARTS && text(index - 1) != "by" && text(index + 1) !in setOf(":", ":=", ".", ",", ")")
+        val keyword = source.skipModifiers(index)
+        if (text(keyword) == "var") return inType
+        return text(keyword) in STARTS && text(index - 1) != "by" && text(keyword + 1) !in setOf(":", ":=", ".", ",", ")")
     }
 
     /** Whether `var` at [index] starts an expression rather than a field, for example after `ensures`. */
@@ -58,29 +56,31 @@ internal class Declarations(private val source: Source) {
     private fun members(owner: Symbol, from: Int, limit: Int, inType: Boolean) {
         var at = from
         while (at < limit) {
-            val word = text(at)
-            if (word in MODIFIERS || !isStart(at, inType)) {
+            if (!isStart(at, inType)) {
                 at = source.skip(at)
                 continue
             }
-            val next = declarationEnd(at + 1, limit, inType)
-            when (word) {
-                "module" -> module(owner, at, next)
-                "import" -> import(owner, at)
-                "export" -> if (source.isName(at + 1)) declare(SymbolKind.EXPORT, at + 1, owner, at until next)
-                "const", "var" -> fields(owner, at, next)
-                in TYPES -> type(owner, at, next)
-                in CALLABLES -> callable(owner, at, next)
+            val keyword = source.skipModifiers(at)
+            val next = declarationEnd(keyword + 1, limit, inType)
+            val extent = at until next
+            when (text(keyword)) {
+                "module" -> module(owner, keyword, extent)
+                "import" -> import(owner, keyword)
+                "export" -> if (source.isName(keyword + 1)) declare(SymbolKind.EXPORT, keyword + 1, owner, extent)
+                "const", "var" -> fields(owner, keyword, extent)
+                in TYPES -> type(owner, keyword, extent)
+                in CALLABLES -> callable(owner, keyword, extent)
             }
             at = next
         }
     }
 
-    private fun module(owner: Symbol, keyword: Int, limit: Int) {
+    private fun module(owner: Symbol, keyword: Int, extent: IntRange) {
+        val limit = extent.last + 1
         var at = attributes(keyword + 1)
         while (source.isName(at) && text(at + 1) == ".") at += 2
         if (!source.isName(at)) return
-        val module = declare(SymbolKind.MODULE, at, owner, keyword until limit)
+        val module = declare(SymbolKind.MODULE, at, owner, extent)
         while (at < limit && text(at) != "{") {
             if (text(at) == "refines") module.path = at + 1
             at++
@@ -103,10 +103,11 @@ internal class Declarations(private val source: Source) {
         import.opened = opened
     }
 
-    private fun fields(owner: Symbol, keyword: Int, limit: Int) {
+    private fun fields(owner: Symbol, keyword: Int, extent: IntRange) {
+        val limit = extent.last + 1
         var at = attributes(keyword + 1)
         while (at < limit && source.isName(at)) {
-            val field = declare(SymbolKind.FIELD, at, owner, keyword until limit)
+            val field = declare(SymbolKind.FIELD, at, owner, extent)
             at++
             if (text(at) == ":") {
                 field.type = at + 1
@@ -122,10 +123,11 @@ internal class Declarations(private val source: Source) {
         }
     }
 
-    private fun type(owner: Symbol, keyword: Int, limit: Int) {
+    private fun type(owner: Symbol, keyword: Int, extent: IntRange) {
+        val limit = extent.last + 1
         val name = attributes(keyword + 1)
         if (!source.isName(name)) return
-        val type = declare(SymbolKind.TYPE, name, owner, keyword until limit)
+        val type = declare(SymbolKind.TYPE, name, owner, extent)
         var at = typeParameters(type, name + 1)
         while (at < limit && text(at) != "=" && text(at) != "{") {
             if (text(at) == "extends" || type.bases.isNotEmpty() && text(at) == ",") type.bases += at + 1
@@ -167,12 +169,13 @@ internal class Declarations(private val source: Source) {
         return at
     }
 
-    private fun callable(owner: Symbol, keyword: Int, limit: Int) {
+    private fun callable(owner: Symbol, keyword: Int, extent: IntRange) {
+        val limit = extent.last + 1
         var at = attributes(keyword + 1)
         if (text(at) == "method") at++
         val kind = if (text(keyword) == "iterator") SymbolKind.TYPE else SymbolKind.CALLABLE
-        val callable = if (source.isName(at)) declare(kind, at++, owner, keyword until limit)
-            else Symbol(source, kind, keyword, owner, keyword until limit).also { owner.children += it }
+        val callable = if (source.isName(at)) declare(kind, at++, owner, extent)
+            else Symbol(source, kind, keyword, owner, extent).also { owner.children += it }
         at = typeParameters(callable, at)
         if (text(at) == "[") at = source.skip(at)
         while (at < limit && text(at) == "(") {

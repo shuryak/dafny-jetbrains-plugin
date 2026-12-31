@@ -3,6 +3,7 @@ package com.github.shuryak.dafny.execution
 import com.github.shuryak.dafny.DafnyCommand
 import com.github.shuryak.dafny.DafnyOptions
 import com.github.shuryak.dafny.command
+import com.github.shuryak.dafny.names.Source
 import com.github.shuryak.dafny.sdk.DafnyInstallation
 import com.github.shuryak.dafny.useVerifierLocale
 import com.intellij.execution.configurations.GeneralCommandLine
@@ -110,16 +111,13 @@ class ProofOutputTest {
             }
             twostate lemma {:induction false} L() { /* method No() */ }
         """.trimIndent()
-        val found = declarations(source)
+        val found = Source("", source).declarations
         val scope = "Outer.Inner"
         val names = listOf("$scope.bad", "$scope.D", "$scope.D.F", "$scope.small", "$scope.P", "$scope.It", "$scope.C",
             "$scope.C._ctor", "$scope.C.Named", "$scope.C.G", "$scope.Twice", "L")
-        assertEquals(names, found.map { it.name }.filter { it in names })
-        assertFalse(found.any { "No" in it.name })
-        for (declaration in found.filter { it.name in names && !it.name.endsWith("_ctor") }) {
-            assertTrue(source.startsWith(declaration.name.substringAfterLast('.'), declaration.offset))
-        }
-        assertTrue(entryMethods(source).isEmpty())
+        assertEquals(names, found.map { it.qualifiedName }.filter { it in names })
+        assertFalse(found.any { "No" in it.qualifiedName })
+        assertTrue(Source("", source).entryMethods.isEmpty())
     }
 
     @Test fun diagnosticsLinkToTheirSource() {
@@ -185,7 +183,7 @@ class ProofOutputTest {
         assertEquals(failures, results.associate { it.name to (it.failure != null) })
         val link = sourceLink(results.single { it.name == "Shop.Bad" }.failure!!.lines().first())!!
         assertTrue(text.lines()[link.line - 1].startsWith("assert x > 1", link.column))
-        val declared = declarations(text).map { it.name }
+        val declared = Source("", text).declarations.map { it.qualifiedName }
         assertTrue(declared.containsAll(results.map { it.name }))
         // The suggestions of `--analyze-proofs` crash on a lemma without a body.
         val analyzed = verify("""

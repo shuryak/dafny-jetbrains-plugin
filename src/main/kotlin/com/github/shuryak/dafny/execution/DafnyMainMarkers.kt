@@ -1,6 +1,7 @@
 package com.github.shuryak.dafny.execution
 
 import com.github.shuryak.dafny.gutterAction
+import com.github.shuryak.dafny.names.parse
 import com.intellij.execution.ProgramRunnerUtil
 import com.intellij.execution.RunManager
 import com.intellij.execution.configurations.ConfigurationTypeUtil
@@ -73,8 +74,8 @@ internal class MainMarkerService(private val scope: CoroutineScope) : Disposable
             refresh = scope.launch {
                 delay(100)
                 val document = editor.document
-                val (text, stamp) = readAction { document.immutableCharSequence to document.modificationStamp }
-                val methods = runnableMethods(text) { ensureActive() }
+                val file = FileDocumentManager.getInstance().getFile(document) ?: return@launch
+                val (methods, stamp) = readAction { parse(file).runnableMethods to document.modificationStamp }
                 withContext(Dispatchers.EDT) {
                     if (editor.isDisposed || stamp != document.modificationStamp) return@withContext
                     if (FileDocumentManager.getInstance().getFile(document)?.extension == "dfy") show(methods)

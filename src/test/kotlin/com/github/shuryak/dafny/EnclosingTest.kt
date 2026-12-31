@@ -26,6 +26,14 @@ class EnclosingTest {
         assertEquals(listOf("A"), at("module M {\n | method A() { }\n}"))
     }
 
+    @Test fun attributesAndModifiersBelongToTheirDeclaration() {
+        for (start in listOf("|@Test ghost", "@Te|st ghost", "@Fuel(A, |1) @Test ghost", "@Test gh|ost", "@Test ghost| ")) {
+            assertEquals(start, listOf("B"), at("method A() { }\n$start method B() { }"))
+        }
+        // Without a space, `@` refers to a label.
+        assertEquals(listOf("A"), at("method A() ensures old@La|bel(x) method B() { }"))
+    }
+
     @Test fun nothingAroundTheCaretIsNotAnError() {
         assertEquals(emptyList<String>(), at("|"))
         assertEquals(emptyList<String>(), at("method A() { }\n|"))

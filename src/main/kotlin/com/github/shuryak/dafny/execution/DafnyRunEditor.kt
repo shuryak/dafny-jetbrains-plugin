@@ -1,18 +1,19 @@
 package com.github.shuryak.dafny.execution
 
 import com.github.shuryak.dafny.DafnyBackend
+import com.github.shuryak.dafny.names.parse
 import com.intellij.execution.configuration.EnvironmentVariablesTextFieldWithBrowseButton
 import com.intellij.openapi.application.EDT
 import com.intellij.openapi.application.readAction
 import com.intellij.openapi.components.Service
 import com.intellij.openapi.components.service
 import com.intellij.openapi.fileChooser.FileChooserDescriptorFactory
-import com.intellij.openapi.fileEditor.FileDocumentManager
 import com.intellij.openapi.options.SettingsEditor
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.ui.ComboBox
 import com.intellij.openapi.ui.TextFieldWithBrowseButton
 import com.intellij.openapi.vfs.LocalFileSystem
+import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.ui.DocumentAdapter
 import com.intellij.ui.components.JBTextField
 import com.intellij.ui.dsl.builder.AlignX
@@ -56,8 +57,7 @@ internal class DafnyRunEditor(private val project: Project) : SettingsEditor<Daf
         val tests = testing
         lookup = project.service<DafnyExecution>().scope.launch {
             delay(150)
-            val text = readAction { sourceText(input) }
-            val methods = text?.let { entryMethods(it) { ensureActive() } }.orEmpty()
+            val methods = readAction { file(input)?.let { parse(it).entryMethods } }.orEmpty()
             val names = methods.filter { it.test || !tests }.map { it.name }.distinct()
             withContext(Dispatchers.EDT) {
                 val typed = entry.editor.item
@@ -67,7 +67,7 @@ internal class DafnyRunEditor(private val project: Project) : SettingsEditor<Daf
         }
     }
 
-    private fun sourceText(input: String): CharSequence? {
+    private fun file(input: String): VirtualFile? {
         if (!input.endsWith(".dfy")) return null
         val selected = try {
             Path.of(input)
@@ -75,8 +75,7 @@ internal class DafnyRunEditor(private val project: Project) : SettingsEditor<Daf
             return null
         }
         val path = if (selected.isAbsolute) selected else Path.of(project.basePath ?: return null).resolve(selected)
-        val file = LocalFileSystem.getInstance().findFileByNioFile(path.normalize()) ?: return null
-        return FileDocumentManager.getInstance().getDocument(file)?.immutableCharSequence
+        return LocalFileSystem.getInstance().findFileByNioFile(path.normalize())?.takeUnless { it.isDirectory }
     }
 
     override fun disposeEditor() {

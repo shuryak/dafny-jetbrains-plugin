@@ -16,39 +16,6 @@ import kotlin.io.path.writeText
 class DafnyExecutionTest {
     @get:Rule val temporary = TemporaryFolder()
 
-    @Test fun mainDetectionIgnoresCommentsStringsAndGhostMethods() {
-        val code = """
-            // method Main() {}
-            /* outer /* nested */ method Main() {} */
-            method Main2() {}
-            method Other() {
-                print "method Main() {";
-                print @"method ""Main()"" }";
-                var quote := '"';
-            }
-            ghost method Main() {}
-            method /* trivia */ {:test} Main(args: seq<string>) {}
-        """.trimIndent()
-        assertEquals(listOf(EntryMethod("Main", code.lastIndexOf("Main"), test = true)), mainMethods(code))
-        assertTrue(RunIcon("Main").isNavigateAction)
-    }
-
-    @Test fun entryPointsKeepTheirQualifiedModuleAndClassNames() {
-        val code = """
-            module Outer.Inner {
-                class App { static method Main() {} }
-                method Main() {}
-            }
-            method Main() {}
-        """.trimIndent()
-        assertEquals(listOf("Outer.Inner.App.Main", "Outer.Inner.Main", "Main"), mainMethods(code).map { it.name })
-    }
-
-    @Test fun alternativesIncludeNamedMethodsAndIgnoreAncestorTypeQualifiers() {
-        val text = "module App { class Cli extends Lib.Base { static method Main() {} static method Tool() {} } }"
-        assertEquals(listOf("App.Cli.Main", "App.Cli.Tool"), entryMethods(text).map { it.name })
-    }
-
     @Test fun explicitTargetAndMainOverrideDefaultsAndArgumentsStaySeparate() {
         val root = temporary.root.toPath()
         val source = temporary.newFile("file name.dfy")

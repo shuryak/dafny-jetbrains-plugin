@@ -23,7 +23,8 @@ private class Parsed(val stamp: Long, val source: Source)
 // Soft references let the IDE drop the sources of a large project when memory is short.
 private val PARSED = Key.create<SoftReference<Parsed>>("dafny.names")
 
-private fun source(file: VirtualFile): Source {
+/** Declarations of [file]. The result is shared until its text changes. Call it in a read action. */
+internal fun parse(file: VirtualFile): Source {
     val document = FileDocumentManager.getInstance().getCachedDocument(file)
     val stamp = document?.modificationStamp ?: file.modificationStamp
     file.getUserData(PARSED)?.get()?.takeIf { it.stamp == stamp }?.let { return it.source }
@@ -40,7 +41,7 @@ private fun sources(project: Project, file: VirtualFile): Map<String, VirtualFil
     return (files + file).associateBy { it.url }
 }
 
-private fun names(files: Map<String, VirtualFile>) = Names(files.values.map(::source), ProgressManager::checkCanceled)
+private fun names(files: Map<String, VirtualFile>) = Names(files.values.map(::parse), ProgressManager::checkCanceled)
 
 /**
  * Where the name at [offset] leads: from a use to its declaration, from a declaration to its uses.
@@ -48,7 +49,7 @@ private fun names(files: Map<String, VirtualFile>) = Names(files.values.map(::so
  */
 internal fun findPlaces(project: Project, file: VirtualFile, offset: Int): List<Place> {
     val files = sources(project, file)
-    val current = source(file)
+    val current = parse(file)
     val names = names(files)
     val symbols = names.find(current, offset)
     val self = symbols.singleOrNull()?.takeIf { it.source === current && offset in it.start until it.end }
@@ -69,7 +70,7 @@ internal fun suggest(project: Project, file: VirtualFile, offset: Int): List<Sug
     }
     return Suggestions(names(files)) { other ->
         other.id in included || directory?.let { VfsUtilCore.isAncestor(it, files.getValue(other.id), true) } == true
-    }.at(source(file), offset)
+    }.at(parse(file), offset)
 }
 
 /** URLs of [file] and everything it includes. */
@@ -78,7 +79,7 @@ private fun included(file: VirtualFile): Set<String> {
     val queue = ArrayDeque(listOf(file))
     while (queue.isNotEmpty()) {
         val next = queue.removeFirst()
-        for (path in source(next).includes) {
+        for (path in parse(next).includes) {
             val included = next.parent?.findFileByRelativePath(path) ?: continue
             if (included.isDafnySource && visible.add(included.url)) queue += included
         }
@@ -88,4 +89,4 @@ private fun included(file: VirtualFile): Set<String> {
 
 /** Modules that [file] uses and Dafny doesn't see, because neither an `include` nor a project lists them. */
 internal fun missingModules(project: Project, file: VirtualFile): List<String> =
-    names(sources(project, file)).missingModules(source(file), included(file))
+    names(sources(project, file)).missingModules(parse(file), included(file))

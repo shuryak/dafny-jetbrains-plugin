@@ -1,6 +1,7 @@
 package com.github.shuryak.dafny.execution
 
 import com.github.shuryak.dafny.DAFNY_CONFIG
+import com.github.shuryak.dafny.names.parse
 import com.intellij.execution.actions.ConfigurationContext
 import com.intellij.execution.actions.LazyRunConfigurationProducer
 import com.intellij.execution.configurations.ConfigurationTypeUtil
@@ -21,8 +22,8 @@ internal class DafnyConfigurationProducer : LazyRunConfigurationProducer<DafnyRu
     /** Inside a test the context means that test, as in other languages. Anywhere else it means the program. */
     private fun test(context: ConfigurationContext): String? {
         val editor = CommonDataKeys.EDITOR.getData(context.dataContext) ?: return null
-        if (FileDocumentManager.getInstance().getFile(editor.document) != file(context)) return null
-        return testAt(editor.document.immutableCharSequence, editor.caretModel.offset)?.name
+        val file = FileDocumentManager.getInstance().getFile(editor.document)?.takeIf { it == file(context) } ?: return null
+        return parse(file).testAt(editor.caretModel.offset)?.name
     }
 
     override fun setupConfigurationFromContext(

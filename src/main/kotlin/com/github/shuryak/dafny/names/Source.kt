@@ -1,5 +1,7 @@
 package com.github.shuryak.dafny.names
 
+private val MODIFIERS = setOf("abstract", "ghost", "static", "opaque", "twostate", "least", "greatest", "replaceable")
+
 internal enum class SymbolKind { MODULE, IMPORT, EXPORT, TYPE, CONSTRUCTOR, FIELD, CALLABLE, LOCAL, LABEL }
 
 /** Token indices where a declaration keeps its type, and where a local variable gets its value. */
@@ -11,18 +13,45 @@ internal class Symbol(
     /** Index of the name, or -1 for the implicit module of a file. */
     val at: Int,
     val parent: Symbol?,
-    /** Tokens that belong to a declaration, or tokens that can see a local name. */
+    /** Tokens of a declaration with its attributes and modifiers, or tokens that can see a local name. */
     var extent: IntRange,
 ) {
-    val name = if (at < 0) "" else source.tokens[at].text
+    /** Dafny calls a constructor without a name `_ctor`. */
+    val name = if (at < 0) "" else source.tokens[at].text.let { if (it == "constructor") "_ctor" else it }
     val start get() = if (at < 0) 0 else source.tokens[at].start
     val end get() = if (at < 0) 0 else source.tokens[at].end
     val children = mutableListOf<Symbol>()
-    /** The word that starts a declaration, such as `lemma`. Only for declarations with their own extent. */
-    val keyword get() = source.text(extent.first)
-    val isStatic get() = generateSequence(extent.first - 1) { it - 1 }.map(source::text)
-        .takeWhile { it in MODIFIERS }.any { it == "static" }
+    private val keywordAt get() = source.skipModifiers(extent.first)
+    /** The word that names the kind of a declaration, such as `lemma`. Only for declarations with their own extent. */
+    val keyword get() = source.text(keywordAt)
+    val isStatic get() = isMarked("static")
+    val isGhost get() = isMarked("ghost")
     val isTypeParameter get() = kind == SymbolKind.TYPE && parent?.kind != SymbolKind.MODULE
+
+    /** Name with the modules and types around it, as Dafny reports it: `Shop.Cart.Total`. */
+    val qualifiedName: String get() {
+        var own = name
+        if (kind == SymbolKind.MODULE) {
+            // `module Shop.Cart { }` declares Cart.
+            var dot = at - 1
+            while (source.text(dot) == ".") {
+                own = "${source.text(dot - 1)}.$own"
+                dot -= 2
+            }
+        }
+        val outer = parent?.qualifiedName.orEmpty()
+        return if (outer.isEmpty()) own else "$outer.$own"
+    }
+
+    private fun isMarked(modifier: String) = (extent.first until keywordAt).any { source.text(it) == modifier }
+
+    /** Whether the declaration has the attribute `{:name}` or `@Name`. */
+    fun hasAttribute(name: String): Boolean {
+        val capitalized = name.replaceFirstChar(Char::uppercase)
+        return (extent.first until keywordAt).any { source.text(it) == "@" && source.text(it + 1) == capitalized } ||
+            generateSequence(keywordAt + 1, source::skip).takeWhile { source.text(it) == "{:" }
+                .any { source.text(it + 1) == name }
+    }
 
     /** First token of the declared type, the result type or the right side of a type synonym. */
     var type = -1
@@ -64,6 +93,12 @@ internal class Source(val id: String, private val content: CharSequence) {
         Declarations(this).collect(root, 0, tokens.size)
     }
 
+    /** Modules, types and their members in the order of the file. */
+    val declarations: List<Symbol> get() = declarations(root)
+
+    private fun declarations(owner: Symbol): List<Symbol> = owner.children.filter { it.kind in DECLARED && !it.isTypeParameter }
+        .flatMap { listOf(it) + if (it.kind in SCOPES) declarations(it) else emptyList() }
+
     /** Paths in `include "…"` directives. */
     val includes get() = tokens.indices.filter { text(it) == "include" && tokens[it].kind == TokenKind.WORD }
         .map { text(it + 1).removePrefix("@").removeSurrounding("\"") }.filter(String::isNotEmpty)
@@ -94,6 +129,19 @@ internal class Source(val id: String, private val content: CharSequence) {
 
     /** Index after a balanced group or a single token. */
     fun skip(index: Int) = (pair[index].takeIf { it > index } ?: index) + 1
+
+    /** Index after the attributes and modifiers of a declaration that start at [index], or [index] itself. */
+    fun skipModifiers(index: Int): Int {
+        var at = index
+        while (true) {
+            if (text(at) in MODIFIERS) at++
+            else if (text(at) == "@" && isName(at + 1) && (at == 0 || tokens[at - 1].end < tokens[at].start)) {
+                at += 2
+                while (text(at) == ".") at += 2
+                if (text(at) == "(") at = skip(at)
+            } else return at
+        }
+    }
 
     /** Index after type arguments that start at [index], or [index] itself. */
     fun skipArguments(index: Int): Int {
@@ -129,5 +177,7 @@ internal class Source(val id: String, private val content: CharSequence) {
     private companion object {
         val OPENERS = setOf("(", "[", "{", "{:")
         val CLOSERS = mapOf(")" to "(", "]" to "[", "}" to "{")
+        val SCOPES = setOf(SymbolKind.MODULE, SymbolKind.TYPE)
+        val DECLARED = SCOPES + setOf(SymbolKind.CALLABLE, SymbolKind.FIELD)
     }
 }

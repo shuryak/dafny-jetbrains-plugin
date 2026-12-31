@@ -3,6 +3,7 @@ package com.github.shuryak.dafny.execution
 import com.github.shuryak.dafny.DAFNY_CONFIG
 import com.github.shuryak.dafny.DafnyOptions
 import com.github.shuryak.dafny.dafnyProjectConfig
+import com.github.shuryak.dafny.names.Source
 import com.github.shuryak.dafny.sdk.DafnyInstallation
 import com.intellij.execution.ExecutionException
 import com.intellij.execution.configurations.GeneralCommandLine
@@ -143,7 +144,7 @@ class RunPlanRegressionTest {
         """.trimIndent())
         val run = DafnyRunOptions().apply {
             filePath = root.relativize(source).toString()
-            mainMethod = mainMethods(source.readText()).single().name
+            mainMethod = Source("", source.readText()).runnableMethods.single().name
             target = "py"
             programArguments = """"two words" --right"""
             workingDirectory = root.relativize(work).toString()
