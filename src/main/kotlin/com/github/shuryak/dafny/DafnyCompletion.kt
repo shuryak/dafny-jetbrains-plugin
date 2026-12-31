@@ -2,6 +2,7 @@ package com.github.shuryak.dafny
 
 import com.github.shuryak.dafny.names.Suggestion
 import com.github.shuryak.dafny.names.SymbolKind
+import com.github.shuryak.dafny.names.isIdentifierPart
 import com.github.shuryak.dafny.names.parameters
 import com.github.shuryak.dafny.names.suggest
 import com.github.shuryak.dafny.names.typeText

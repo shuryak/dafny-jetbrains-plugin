@@ -23,8 +23,6 @@ private val NAMES = setOf("greatest", "least", "opaque", "reveal", "to")
 private val SYMBOLS = listOf("<==>", "==>", "<==", ":=", ":|", ":-", "::", "=>", "==", "!=", "<=", ">=", "<-", "->",
     "&&", "||", "..", "{:")
 
-private fun Char.isWord() = isLetterOrDigit() || this == '_' || this == '\'' || this == '?'
-
 /** Splits a source into tokens and [comments]. Broken code still produces tokens. */
 internal fun tokenize(text: CharSequence, comments: MutableList<IntRange> = mutableListOf()): List<Token> {
     val tokens = mutableListOf<Token>()
@@ -45,14 +43,14 @@ internal fun tokenize(text: CharSequence, comments: MutableList<IntRange> = muta
             }
             char == '"' || text.startsWith("@\"", at) -> add(TokenKind.LITERAL, stringEnd(text, at))
             char == '\'' -> add(TokenKind.LITERAL, characterEnd(text, at))
-            char.isDigit() -> {
+            char in '0'..'9' -> {
                 var end = at
                 while (end < text.length && (text[end].isLetterOrDigit() || text[end] == '_')) end++
                 add(TokenKind.LITERAL, end)
             }
-            char.isWord() -> {
+            isIdentifierPart(char) -> {
                 var end = at
-                while (end < text.length && text[end].isWord()) end++
+                while (end < text.length && isIdentifierPart(text[end])) end++
                 add(TokenKind.WORD, end)
             }
             else -> add(TokenKind.SYMBOL, at + (SYMBOLS.firstOrNull { text.startsWith(it, at) }?.length ?: 1))

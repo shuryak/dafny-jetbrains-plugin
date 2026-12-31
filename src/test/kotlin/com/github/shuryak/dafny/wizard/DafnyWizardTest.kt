@@ -29,7 +29,7 @@ class DafnyWizardTest {
         for (name in listOf("Account", "Account2.dfy", "Debit_Credit", "Balance'")) {
             assertTrue(name, DeclarationName.checkInput(name))
         }
-        for (name in listOf("", ".dfy", "2Files", "a/b", "with spaces", "_private", "a.dfy.dfy")) {
+        for (name in listOf("", ".dfy", "2Files", "a/b", "with spaces", "_private", "a.dfy.dfy", "class", "Счёт")) {
             assertFalse(name, DeclarationName.checkInput(name))
         }
     }

@@ -3,6 +3,7 @@ package com.github.shuryak.dafny.execution
 import com.github.shuryak.dafny.DafnyAction
 import com.github.shuryak.dafny.DafnyCommand
 import com.github.shuryak.dafny.launch
+import com.github.shuryak.dafny.names.identifierAt
 import com.github.shuryak.dafny.offset
 import com.github.shuryak.dafny.sdk.DafnySdks
 import com.intellij.execution.ExecutionException
@@ -16,6 +17,7 @@ import com.intellij.openapi.progress.ProgressIndicator
 import com.intellij.openapi.progress.Task
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.ui.Messages
+import com.intellij.openapi.util.TextRange
 import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.psi.PsiFile
@@ -80,8 +82,8 @@ private class AuditTask(project: Project, private val file: VirtualFile) :
         val psi = PsiManager.getInstance(project).findFile(source) ?: return null
         val document = FileDocumentManager.getInstance().getDocument(source) ?: return null
         val start = document.offset(Position(assumption.link.line - 1, assumption.link.column)) ?: return null
-        val word = document.immutableCharSequence.drop(start).takeWhile { it.isLetterOrDigit() || it in "_?'" }
-        return AssumptionNode(AssumptionUsage(psi, start, start + maxOf(word.length, 1), assumption), reason)
+        val name = identifierAt(document.immutableCharSequence, start) ?: TextRange.from(start, 1)
+        return AssumptionNode(AssumptionUsage(psi, name, assumption), reason)
     }
 
     override fun onSuccess() {
@@ -111,8 +113,8 @@ private class AuditTask(project: Project, private val file: VirtualFile) :
     }
 }
 
-internal class AssumptionUsage(file: PsiFile, start: Int, end: Int, val assumption: Assumption) :
-    UsageInfo(file, start, end) {
+internal class AssumptionUsage(file: PsiFile, name: TextRange, val assumption: Assumption) :
+    UsageInfo(file, name.startOffset, name.endOffset) {
     override fun getTooltipText() = "${assumption.declaration}: ${assumption.title}"
 }
 

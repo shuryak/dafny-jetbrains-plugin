@@ -3,6 +3,7 @@ package com.github.shuryak.dafny
 import com.github.shuryak.dafny.names.Names
 import com.github.shuryak.dafny.names.Source
 import com.github.shuryak.dafny.names.SymbolKind
+import com.github.shuryak.dafny.names.identifierAt
 import com.intellij.execution.configurations.GeneralCommandLine
 import org.eclipse.lsp4j.*
 import org.eclipse.lsp4j.jsonrpc.Launcher

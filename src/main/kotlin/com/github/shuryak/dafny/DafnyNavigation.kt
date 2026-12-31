@@ -1,6 +1,7 @@
 package com.github.shuryak.dafny
 
 import com.github.shuryak.dafny.names.findPlaces
+import com.github.shuryak.dafny.names.identifierAt
 import com.intellij.openapi.Disposable
 import com.intellij.openapi.actionSystem.*
 import com.intellij.openapi.application.EDT

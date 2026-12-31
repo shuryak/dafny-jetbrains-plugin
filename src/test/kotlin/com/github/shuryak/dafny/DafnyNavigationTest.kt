@@ -1,5 +1,6 @@
 package com.github.shuryak.dafny
 
+import com.github.shuryak.dafny.names.identifierAt
 import org.eclipse.lsp4j.Location
 import org.eclipse.lsp4j.LocationLink
 import org.eclipse.lsp4j.Position

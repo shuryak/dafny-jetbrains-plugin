@@ -2,6 +2,7 @@ package com.github.shuryak.dafny
 
 import com.github.shuryak.dafny.names.Place
 import com.github.shuryak.dafny.names.findPlaces
+import com.github.shuryak.dafny.names.identifierAt
 import com.intellij.codeInsight.navigation.actions.GotoDeclarationHandler
 import com.intellij.openapi.editor.Document
 import com.intellij.openapi.editor.Editor

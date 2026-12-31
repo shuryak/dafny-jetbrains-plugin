@@ -1,6 +1,7 @@
 package com.github.shuryak.dafny.wizard
 
 import com.github.shuryak.dafny.dafnyFileIcon
+import com.github.shuryak.dafny.names.isIdentifier
 import com.intellij.icons.AllIcons
 import com.intellij.ide.actions.CreateFileFromTemplateAction
 import com.intellij.ide.actions.CreateFileFromTemplateDialog
@@ -29,10 +30,6 @@ internal class NewDafnyFileAction : CreateFileFromTemplateAction(), DumbAware {
 }
 
 internal object DeclarationName : InputValidatorEx {
-    private val identifier = Regex("[a-zA-Z'?][a-zA-Z0-9_?']*")
-
-    override fun getErrorText(inputString: String): String? {
-        val name = inputString.removeSuffix(".dfy")
-        return if (identifier.matches(name)) null else "Enter a Dafny identifier, for example Account"
-    }
+    override fun getErrorText(inputString: String): String? =
+        if (isIdentifier(inputString.removeSuffix(".dfy"))) null else "Enter a Dafny identifier, for example Account"
 }
