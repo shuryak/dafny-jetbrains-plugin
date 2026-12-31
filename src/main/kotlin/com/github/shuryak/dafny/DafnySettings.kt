@@ -90,11 +90,6 @@ internal class DafnyConfigurable(private val project: Project) : BoundConfigurab
                 )
             }
             row {
-                checkBox("Warn about unused and contradictory parts of proofs").bindSelected(
-                    { options.analyzeProofs }, { options = options.copy(analyzeProofs = it) }
-                ).comment("Applies to Verify commands too. Needs Dafny 4.10 or later and can slow verification down.")
-            }
-            row {
                 checkBox("Mark ghost statements in italics").bindSelected(
                     { options.markGhostStatements }, { options = options.copy(markGhostStatements = it) }
                 )

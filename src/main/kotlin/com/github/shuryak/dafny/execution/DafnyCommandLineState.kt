@@ -72,14 +72,14 @@ internal class DafnyToolProfile(
     private val fileOnly: Boolean,
     private val arguments: String?,
 ) : RunProfile {
-    override fun getName() = "Dafny ${command.verb} — ${file.name}"
+    override fun getName() = "Dafny ${command.label} — ${file.name}"
     override fun getIcon() = dafnyFileIcon
 
     override fun getState(executor: Executor, environment: ExecutionEnvironment): DafnyCommandLineState {
         val root = environment.project.basePath?.let(Path::of)
         val prepare = { toolchain: DafnyOptions -> commandLine(toolchain, root) }
         return when (command) {
-            DafnyCommand.VERIFY, DafnyCommand.TEST, DafnyCommand.MEASURE ->
+            DafnyCommand.VERIFY, DafnyCommand.ANALYZE, DafnyCommand.MEASURE, DafnyCommand.TEST ->
                 ResultsRunState(environment, command, { file }, prepare)
             else -> DafnyCommandLineState(environment, prepare)
         }
@@ -93,31 +93,25 @@ internal class DafnyToolProfile(
             file.toNioPath()
         }
         val input = if (fileOnly) source else dafnyInput(source, root)
-        val verifying = command == DafnyCommand.VERIFY
-        if (verifying && !fileOnly && input.fileName.toString() != DAFNY_CONFIG) {
+        if (command == DafnyCommand.VERIFY && !fileOnly && input.fileName.toString() != DAFNY_CONFIG) {
             throw ExecutionException("No Dafny project file. Use Tools → Dafny → Open or Create dfyconfig.toml.")
         }
         val options = arguments?.let { toolchain.copy(dafnyRunArguments = it) } ?: toolchain
         val line = GeneralCommandLine(options.command(command, input.toString()))
             .withWorkingDirectory(root ?: source.parent)
             .withCharset(Charsets.UTF_8)
-        if (verifying && DafnyInstallation.reportsProofs(options)) {
-            line.addParameter(PROOF_PROGRESS)
-            // The findings are advice and must not fail a verified program.
-            if (options.analyzeProofs) line.addParameters(options.analysisFlags + "--allow-warnings")
-        }
-        if (command == DafnyCommand.MEASURE) {
-            if (!DafnyInstallation.reportsProofs(options)) {
-                throw ExecutionException("Measuring proof stability needs Dafny 4.10 or later.")
-            }
-            line.addParameters("--mutations:$STABILITY_RUNS", PROOF_PROGRESS)
-            positionFilter(source, input)?.let(line::addParameter)
-        }
-        return if (verifying || command == DafnyCommand.MEASURE || command == DafnyCommand.BUILD) line.useVerifierLocale() else line
+        // These two look only at the selected file.
+        val focused = command == DafnyCommand.ANALYZE || command == DafnyCommand.MEASURE
+        val proving = focused || command == DafnyCommand.VERIFY
+        if (proving && DafnyInstallation.reportsProofs(options)) line.addParameter(PROOF_PROGRESS)
+        else if (focused) throw ExecutionException("This command needs Dafny 4.10 or later.")
+        if (command == DafnyCommand.MEASURE) line.addParameter("--mutations:$STABILITY_RUNS")
+        if (focused) positionFilter(source, input)?.let(line::addParameter)
+        return if (proving || command == DafnyCommand.BUILD) line.useVerifierLocale() else line
     }
 }
 
-/** Keeps the options and includes of the project but measures only [source]. Dafny matches the end of a path. */
+/** Keeps the options and includes of the project but proves only [source]. Dafny matches the end of a path. */
 internal fun positionFilter(source: Path, input: Path): String? =
     if (source == input) null
     else "--filter-position:/" + input.parent.relativize(source).joinToString("/")

@@ -65,6 +65,8 @@
             <action id="Dafny.Verify" class="com.github.shuryak.dafny.VerifyDafnyAction" text="Verify Dafny File"/>
             <action id="Dafny.VerifyProject" class="com.github.shuryak.dafny.VerifyDafnyProjectAction"
                     text="Verify Dafny Project" description="Verify the nearest dfyconfig.toml"/>
+            <action id="Dafny.Analyze" class="com.github.shuryak.dafny.AnalyzeDafnyAction"
+                    text="Analyze Proofs" description="Find unused and contradictory parts of the proofs in this file"/>
             <action id="Dafny.Measure" class="com.github.shuryak.dafny.MeasureDafnyAction"
                     text="Measure Proof Stability" description="Repeat the proofs of this file with different random seeds"/>
             <action id="Dafny.Build" class="com.github.shuryak.dafny.BuildDafnyAction" text="Build Dafny"/>

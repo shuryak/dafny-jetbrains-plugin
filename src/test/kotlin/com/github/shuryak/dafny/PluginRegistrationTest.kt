@@ -123,7 +123,7 @@ class PluginRegistrationTest {
             group.nodes("add-to-group").map { it.getAttribute("group-id") }.toSet())
         val expected = mapOf(
             "Verify" to VerifyDafnyAction::class.java, "VerifyProject" to VerifyDafnyProjectAction::class.java,
-            "Measure" to MeasureDafnyAction::class.java,
+            "Analyze" to AnalyzeDafnyAction::class.java, "Measure" to MeasureDafnyAction::class.java,
             "Build" to BuildDafnyAction::class.java, "BuildCustom" to CustomBuildDafnyAction::class.java,
             "Run" to RunDafnyAction::class.java, "Test" to TestDafnyAction::class.java,
             "Audit" to AuditDafnyAction::class.java,
@@ -137,7 +137,6 @@ class PluginRegistrationTest {
             "VerifyDeclaration" to VerifyDeclarationAction::class.java,
             "Counterexample" to ShowCounterexampleAction::class.java,
             "CopyCounterexample" to CopyCounterexampleAction::class.java,
-            "AnalyzeProofs" to AnalyzeProofsAction::class.java,
             "RestartServer" to RestartDafnyServerAction::class.java,
         )
         assertEquals(live.map { (id, type) -> "Dafny.$id" to type.name },

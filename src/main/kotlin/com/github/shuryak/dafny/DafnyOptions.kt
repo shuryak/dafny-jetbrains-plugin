@@ -25,7 +25,6 @@ internal data class DafnyOptions(
     val markGhostStatements: Boolean = true,
     val displayGutterStatus: Boolean = true,
     val displayVerificationStripe: Boolean = true,
-    val analyzeProofs: Boolean = false,
     val dafnyServerArguments: String = "",
     val compilerOutputDir: String = "bin",
     val dafnyRunArguments: String = "",
@@ -39,10 +38,6 @@ internal data class DafnyOptions(
         }
     }
 
-    // `--analyze-proofs` also suggests hiding functions, which crashes Dafny 4.11 on lemmas without a body.
-    val analysisFlags get() = if (!analyzeProofs) emptyList()
-        else listOf("--warn-contradictory-assumptions", "--warn-redundant-assumptions")
-
     fun serverCommand(processors: Int = Runtime.getRuntime().availableProcessors()): List<String> {
         val cores = if (verificationVirtualCores == 0) processors / 2 + 1 else verificationVirtualCores
         return executable() + listOf(
@@ -53,17 +48,24 @@ internal data class DafnyOptions(
             "--cores:$cores",
             "--notify-ghostness:$markGhostStatements",
             "--notify-line-verification-status:$displayVerificationStripe",
-        ) + analysisFlags + dafnyServerArguments.lines().filter(String::isNotBlank)
+        ) + dafnyServerArguments.lines().filter(String::isNotBlank)
     }
 }
 
-internal enum class DafnyCommand(val verb: String) {
-    VERIFY("verify"), BUILD("build"), RUN("run"), TEST("test"), AUDIT("audit"), MEASURE("measure-complexity")
+internal enum class DafnyCommand(val verb: String, val label: String = verb) {
+    VERIFY("verify"), ANALYZE("verify", "proof analysis"), MEASURE("measure-complexity"), AUDIT("audit"),
+    BUILD("build"), RUN("run"), TEST("test")
 }
+
+// `--analyze-proofs` also suggests hiding functions, which crashes Dafny 4.11 on lemmas without a body.
+// The findings are advice and must not fail a verified program.
+private val ANALYSIS_FLAGS =
+    listOf("--warn-contradictory-assumptions", "--warn-redundant-assumptions", "--allow-warnings")
 
 internal fun DafnyOptions.command(command: DafnyCommand, file: String): List<String> {
     val flags = when (command) {
         DafnyCommand.VERIFY, DafnyCommand.AUDIT, DafnyCommand.MEASURE -> emptyList()
+        DafnyCommand.ANALYZE -> ANALYSIS_FLAGS
         DafnyCommand.BUILD, DafnyCommand.RUN, DafnyCommand.TEST -> dafnyRunArguments.lines().filter(String::isNotBlank)
     }
     return buildList {

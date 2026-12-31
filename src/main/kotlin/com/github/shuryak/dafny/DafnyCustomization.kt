@@ -16,8 +16,6 @@ internal class DafnyCustomization : LspCustomization() {
             DafnyFix(lspClient, codeAction)
     }
 
-    override val diagnosticsCustomizer = DafnyDiagnostics()
-
     // Dafny renames only inside a project and answers anything else with a stack trace.
     override val renameCustomizer = object : LspRenameSupport() {
         override fun shouldRunRename(psiFile: PsiFile): Boolean {

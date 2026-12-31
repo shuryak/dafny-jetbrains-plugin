@@ -1,6 +1,5 @@
 package com.github.shuryak.dafny
 
-import com.github.shuryak.dafny.sdk.DafnyInstallation
 import com.github.shuryak.dafny.sdk.DafnySdks
 import com.intellij.execution.ExecutionException
 import com.intellij.execution.configurations.GeneralCommandLine
@@ -49,10 +48,6 @@ internal class DafnyDescriptor(project: Project) : ProjectWideLspClientDescripto
     @Volatile var failed = false
         private set
 
-    /** The options this server was started with. */
-    @Volatile var options = DafnyOptions()
-        private set
-
     /** The client that runs this very server, not one started after a restart. */
     fun client() = dafnyClients(project).firstOrNull { it.descriptor === this }
     fun runningClient() = client()?.takeIf { it.state == LspServerState.Running }
@@ -62,7 +57,7 @@ internal class DafnyDescriptor(project: Project) : ProjectWideLspClientDescripto
     override fun getLanguageId(file: VirtualFile) = if (file.name == DAFNY_CONFIG) "toml" else "dafny"
 
     override fun createCommandLine() =
-        GeneralCommandLine(DafnyInstallation.supported(DafnySdks.options(project)).also { options = it }.serverCommand())
+        GeneralCommandLine(DafnySdks.options(project).serverCommand())
             .useVerifierLocale()
             .withCharset(Charsets.UTF_8)
             .withWorkingDirectory(project.basePath?.let(Path::of))

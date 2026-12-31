@@ -1,6 +1,5 @@
 package com.github.shuryak.dafny
 
-import com.github.shuryak.dafny.sdk.DafnyInstallation
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -17,10 +16,6 @@ class DafnyOptionsTest {
                 "--notify-line-verification-status:true"),
             DafnyOptions().serverCommand(8)
         )
-        assertEquals(DafnyOptions().serverCommand(8) + listOf("--warn-contradictory-assumptions", "--warn-redundant-assumptions"),
-            DafnyOptions(analyzeProofs = true).serverCommand(8))
-        // An executable without a known version could reject the flags and never start.
-        assertFalse(DafnyInstallation.supported(DafnyOptions(analyzeProofs = true)).analyzeProofs)
         assertTrue("--cores:1" in DafnyOptions().serverCommand(1))
     }
 

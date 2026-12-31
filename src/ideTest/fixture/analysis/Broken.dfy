@@ -1,0 +1,3 @@
+method Broken() {
+  assert false;
+}

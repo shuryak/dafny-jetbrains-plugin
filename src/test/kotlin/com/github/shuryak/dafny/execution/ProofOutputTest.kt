@@ -165,13 +165,11 @@ class ProofOutputTest {
             function Half(x: int): int requires x > 0 { x / 2 }
             method Worse() { assert false; }
         """.trimIndent()
-        fun verify(program: String, analyze: Boolean = false): List<ProofEvent> {
-            val options = DafnyOptions(cliPath = cli, analyzeProofs = analyze)
+        fun verify(program: String, command: DafnyCommand = DafnyCommand.VERIFY): List<ProofEvent> {
             source.writeText(program)
             val output = temporary.root.toPath().resolve("verify.log")
-            val command = options.command(DafnyCommand.VERIFY, source.toString())
-            val process = GeneralCommandLine(command)
-                .withParameters(PROOF_PROGRESS).withParameters(options.analysisFlags).withWorkingDirectory(source.parent).useVerifierLocale()
+            val process = GeneralCommandLine(DafnyOptions(cliPath = cli).command(command, source.toString()))
+                .withParameters(PROOF_PROGRESS).withWorkingDirectory(source.parent).useVerifierLocale()
                 .toProcessBuilder().redirectErrorStream(true).redirectOutput(output.toFile()).start()
             try {
                 assertTrue(process.waitFor(60, TimeUnit.SECONDS))
@@ -195,7 +193,7 @@ class ProofOutputTest {
             lemma {:axiom} Trusted(x: int) ensures Square(x) >= 0
             method Shift(x: int, limit: int) requires x > 0 requires limit > 10 { assert x + 1 > 1; }
             method Never(x: int) requires x > 0 && x < 0 { assert x == 5; }
-        """.trimIndent(), analyze = true)
+        """.trimIndent(), DafnyCommand.ANALYZE)
         assertTrue(analyzed.results().isNotEmpty() && analyzed.results().all { it.failure == null })
         val report = analyzed.filterIsInstance<ProofEvent.Text>().single { "to review" in it.text }.text
         assertTrue(report, "to review: 2" in report && "(3,57): Warning: unnecessary requires" in report &&

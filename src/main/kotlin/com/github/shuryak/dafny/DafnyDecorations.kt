@@ -12,11 +12,8 @@ import com.intellij.openapi.editor.EditorKind
 import com.intellij.openapi.editor.event.*
 import com.intellij.openapi.fileEditor.FileDocumentManager
 import com.intellij.openapi.project.Project
-import com.intellij.openapi.vfs.VirtualFile
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.eclipse.lsp4j.TextDocumentPositionParams
 
@@ -30,8 +27,6 @@ internal class DafnyDecorations(
     // Confine editor references and markup changes to the EDT.
     private val views = mutableMapOf<Editor, DafnyEditorView>()
     private val published = PublishedUpdates<DafnyDescriptor>()
-    private val stalled = mutableMapOf<DafnyDescriptor, StalledProofs<VirtualFile>>()
-    private val watches = mutableMapOf<DafnyDescriptor, Job>()
     val counterexamples = CounterexampleSession(scope, views)
     private val factory get() = EditorFactory.getInstance()
 
@@ -62,10 +57,6 @@ internal class DafnyDecorations(
                     results()?.invalidate(file.path, event.document.modificationStamp)
                     log.debug { "${file.name}: edited" }
                     published.invalidate(file.path)
-                    for ((source, proofs) in stalled) {
-                        proofs.edited(file)
-                        watch(source, proofs)
-                    }
                     views.values.forEach { if (it.document == event.document) it.edited() }
                     counterexamples.edited(event.document)
                 }
@@ -79,11 +70,6 @@ internal class DafnyDecorations(
             val client = source.client() ?: return@launch
             log.debug { "${file.name}: ${update.summary()}" }
             published.put(source, file.path, update)
-            if (source.options.analyzeProofs) {
-                val proofs = stalled.getOrPut(source, ::StalledProofs)
-                if (update is SymbolStatus) proofs.put(file, update)
-                watch(source, proofs)
-            }
             val version = update.version ?: return@launch
             val document = FileDocumentManager.getInstance().getCachedDocument(file) ?: return@launch
             if (!file.isValid || !file.isDafnySource) return@launch
@@ -99,33 +85,6 @@ internal class DafnyDecorations(
             counterexamples.refresh(document)
             report?.let { results()?.refresh(file.path, document, it) }
         }
-    }
-
-    /** Waits for the server to fall silent. Every update and edit starts the wait again. */
-    private fun watch(source: DafnyDescriptor, proofs: StalledProofs<VirtualFile>) {
-        watches.remove(source)?.cancel()
-        val timeout = source.options.stallTimeout ?: return
-        if (proofs.isEmpty) return
-        watches[source] = scope.launch(Dispatchers.EDT) {
-            while (true) {
-                delay(timeout)
-                val (file, symbols) = proofs.next() ?: break
-                verifyAgain(source, file, symbols)
-            }
-        }
-    }
-
-    private fun verifyAgain(source: DafnyDescriptor, file: VirtualFile, symbols: SymbolStatus) {
-        val client = source.runningClient() ?: return
-        if (!file.isValid) return
-        val document = FileDocumentManager.getInstance().getCachedDocument(file) ?: return
-        val version = client.getDocumentVersion(document)
-        if (version != symbols.version) return
-        log.info("Dafny went silent with pending proofs in ${file.name}. Verifying it again.")
-        val id = client.getDocumentIdentifier(file)
-        val text = document.text
-        val requested = if (source.options.automaticVerification == VerifyOn.CHANGE) emptyList() else symbols.pending()
-        client.sendNotification { (it as DafnyServer).reopen(id, version, text, requested) }
     }
 
     // The server may have answered between opening the document and creating its editor.
@@ -175,8 +134,6 @@ internal class DafnyDecorations(
     fun clear(source: DafnyDescriptor) {
         scope.launch(Dispatchers.EDT) {
             published.forget(source)
-            stalled.remove(source)
-            watches.remove(source)?.cancel()
             counterexamples.serverStopped(source)
             removeViews { it.source === source }
         }
