@@ -70,7 +70,8 @@ internal class DafnyToolProfile(
     private val file: VirtualFile,
     private val command: DafnyCommand,
     private val fileOnly: Boolean,
-    private val arguments: String?,
+    /** Replaces the build and run arguments from the settings. */
+    private val custom: List<String>? = null,
 ) : RunProfile {
     override fun getName() = "Dafny ${command.label} — ${file.name}"
     override fun getIcon() = dafnyFileIcon
@@ -96,14 +97,14 @@ internal class DafnyToolProfile(
         if (command == DafnyCommand.VERIFY && !fileOnly && input.fileName.toString() != DAFNY_CONFIG) {
             throw ExecutionException("No Dafny project file. Use Tools → Dafny → Open or Create dfyconfig.toml.")
         }
-        val options = arguments?.let { toolchain.copy(dafnyRunArguments = it) } ?: toolchain
-        val line = GeneralCommandLine(options.command(command, input.toString()))
+        val flags = custom ?: argumentLines(toolchain.dafnyRunArguments)
+        val line = GeneralCommandLine(toolchain.command(command, input.toString(), flags))
             .withWorkingDirectory(root ?: source.parent)
             .withCharset(Charsets.UTF_8)
         // These two look only at the selected file.
         val focused = command == DafnyCommand.ANALYZE || command == DafnyCommand.MEASURE
         val proving = focused || command == DafnyCommand.VERIFY
-        if (proving && DafnyInstallation.reportsProofs(options)) line.addParameter(PROOF_PROGRESS)
+        if (proving && DafnyInstallation.reportsProofs(toolchain)) line.addParameter(PROOF_PROGRESS)
         else if (focused) throw ExecutionException("This command needs Dafny 4.10 or later.")
         if (command == DafnyCommand.MEASURE) line.addParameter("--mutations:$STABILITY_RUNS")
         if (focused) positionFilter(source, input)?.let(line::addParameter)

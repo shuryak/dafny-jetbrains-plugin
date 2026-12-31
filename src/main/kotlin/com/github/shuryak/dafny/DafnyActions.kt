@@ -79,8 +79,7 @@ internal abstract class DafnyCliAction(
                 project.service<DafnySettings>().state.dafnyRunArguments, null, null
             ) ?: return
         } else null
-
-        DafnyToolProfile(file, command, fileOnly, args).launch(project)
+        DafnyToolProfile(file, command, fileOnly, args?.let(::argumentLines)).launch(project)
     }
 }
 

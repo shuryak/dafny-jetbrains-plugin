@@ -48,9 +48,12 @@ internal data class DafnyOptions(
             "--cores:$cores",
             "--notify-ghostness:$markGhostStatements",
             "--notify-line-verification-status:$displayVerificationStripe",
-        ) + dafnyServerArguments.lines().filter(String::isNotBlank)
+        ) + argumentLines(dafnyServerArguments)
     }
 }
+
+/** Settings and dialogs take one argument per line. */
+internal fun argumentLines(text: String) = text.lines().filter(String::isNotBlank)
 
 internal enum class DafnyCommand(val verb: String, val label: String = verb) {
     VERIFY("verify"), ANALYZE("verify", "proof analysis"), MEASURE("measure-complexity"), AUDIT("audit"),
@@ -62,11 +65,13 @@ internal enum class DafnyCommand(val verb: String, val label: String = verb) {
 private val ANALYSIS_FLAGS =
     listOf("--warn-contradictory-assumptions", "--warn-redundant-assumptions", "--allow-warnings")
 
-internal fun DafnyOptions.command(command: DafnyCommand, file: String): List<String> {
+internal fun DafnyOptions.command(
+    command: DafnyCommand, file: String, arguments: List<String> = argumentLines(dafnyRunArguments),
+): List<String> {
     val flags = when (command) {
         DafnyCommand.VERIFY, DafnyCommand.AUDIT, DafnyCommand.MEASURE -> emptyList()
         DafnyCommand.ANALYZE -> ANALYSIS_FLAGS
-        DafnyCommand.BUILD, DafnyCommand.RUN, DafnyCommand.TEST -> dafnyRunArguments.lines().filter(String::isNotBlank)
+        DafnyCommand.BUILD, DafnyCommand.RUN, DafnyCommand.TEST -> arguments
     }
     return buildList {
         addAll(executable())

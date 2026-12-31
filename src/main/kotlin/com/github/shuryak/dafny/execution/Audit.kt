@@ -60,7 +60,7 @@ internal class AuditDafnyAction : DafnyAction() {
 
 private class AuditTask(project: Project, private val file: VirtualFile) :
     Task.Backgroundable(project, "Auditing Dafny assumptions", true) {
-    private val profile = DafnyToolProfile(file, DafnyCommand.AUDIT, fileOnly = false, arguments = null)
+    private val profile = DafnyToolProfile(file, DafnyCommand.AUDIT, fileOnly = false)
     private var usages: List<Usage>? = null
 
     override fun run(indicator: ProgressIndicator) {

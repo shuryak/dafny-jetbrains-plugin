@@ -4,6 +4,7 @@ import com.github.shuryak.dafny.DAFNY_CONFIG
 import com.github.shuryak.dafny.DafnyBackend
 import com.github.shuryak.dafny.DafnyCommand
 import com.github.shuryak.dafny.DafnyOptions
+import com.github.shuryak.dafny.argumentLines
 import com.github.shuryak.dafny.command
 import com.github.shuryak.dafny.dafnyFileIcon
 import com.github.shuryak.dafny.dafnyInput
@@ -103,18 +104,17 @@ internal fun DafnyRunOptions.commandLine(toolchain: DafnyOptions, root: Path?): 
     val directory = workingDirectory?.takeIf { it.isNotBlank() }?.let { resolvePath(it, root) } ?: root ?: input.parent
     if (!Files.isDirectory(directory)) throw ExecutionException("Working directory not found: $directory")
 
-    val flags = toolchain.dafnyRunArguments.lines().filter(String::isNotBlank).toMutableList()
-    flags += ParametersListUtil.parse(dafnyArguments.orEmpty())
+    val flags = (argumentLines(toolchain.dafnyRunArguments) + ParametersListUtil.parse(dafnyArguments.orEmpty())).toMutableList()
     if ("--" in flags) throw ExecutionException("Use Program arguments for values after --")
     flags.override(target, "--target", "-t")
     if (testing) flags.override(testMethod?.takeIf { it.isNotBlank() }?.let(::exactly), "--methods-to-test")
     else flags.override(mainMethod, "--main-method")
-    val options = toolchain.copy(dafnyRunArguments = flags.joinToString("\n"))
     // `dafny test` has no program arguments.
-    val arguments = if (testing) emptyList() else ParametersListUtil.parse(programArguments.orEmpty())
+    val values = if (testing) emptyList() else ParametersListUtil.parse(programArguments.orEmpty())
     val parent = if (inheritEnvironment) ParentEnvironmentType.CONSOLE else ParentEnvironmentType.NONE
-    return GeneralCommandLine(options.command(if (testing) DafnyCommand.TEST else DafnyCommand.RUN, input.toString()))
-        .apply { if (arguments.isNotEmpty()) withParameters("--").withParameters(arguments) }
+    val command = if (testing) DafnyCommand.TEST else DafnyCommand.RUN
+    return GeneralCommandLine(toolchain.command(command, input.toString(), flags))
+        .apply { if (values.isNotEmpty()) withParameters("--").withParameters(values) }
         .withCharset(Charsets.UTF_8)
         .withWorkingDirectory(directory)
         .withEnvironment(environment)
