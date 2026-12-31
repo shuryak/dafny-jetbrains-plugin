@@ -83,12 +83,14 @@ internal abstract class DafnyCliAction(
             ) ?: return
         } else null
 
-        val profile = DafnyToolProfile(file, command, fileOnly, args)
-        try {
-            ExecutionEnvironmentBuilder.create(project, DefaultRunExecutor.getRunExecutorInstance(), profile)
-                .buildAndExecute()
-        } catch (error: ExecutionException) {
-            Messages.showErrorDialog(project, error.message.orEmpty(), profile.name)
-        }
+        DafnyToolProfile(file, command, fileOnly, args).launch(project)
+    }
+}
+
+internal fun DafnyToolProfile.launch(project: Project) {
+    try {
+        ExecutionEnvironmentBuilder.create(project, DefaultRunExecutor.getRunExecutorInstance(), this).buildAndExecute()
+    } catch (error: ExecutionException) {
+        Messages.showErrorDialog(project, error.message.orEmpty(), name)
     }
 }

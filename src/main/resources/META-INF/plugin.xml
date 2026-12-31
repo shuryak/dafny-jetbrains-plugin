@@ -36,6 +36,7 @@
         <projectConfigurable parentId="language" id="com.github.shuryak.dafny.settings" displayName="Dafny"
                              instance="com.github.shuryak.dafny.DafnyConfigurable"/>
         <textmate.bundleProvider implementation="com.github.shuryak.dafny.DafnyBundleProvider"/>
+        <notificationGroup id="Dafny" displayType="BALLOON"/>
         <completion.contributor language="textmate" implementationClass="com.github.shuryak.dafny.DafnyCompletion"/>
         <annotator language="textmate" implementationClass="com.github.shuryak.dafny.DafnyFieldAnnotator"/>
     </extensions>
@@ -63,6 +64,8 @@
                     text="Run Dafny Program" description="Run the program without verification"/>
             <action id="Dafny.Test" class="com.github.shuryak.dafny.TestDafnyAction"
                     text="Run Dafny Tests" description="Execute test methods without verification"/>
+            <action id="Dafny.Audit" class="com.github.shuryak.dafny.execution.AuditDafnyAction"
+                    text="Audit Dafny Assumptions" description="List everything that is trusted without a proof"/>
             <separator/>
             <action id="Dafny.ProjectFile" class="com.github.shuryak.dafny.DafnyProjectFileAction"
                     text="Open or Create dfyconfig.toml…"/>

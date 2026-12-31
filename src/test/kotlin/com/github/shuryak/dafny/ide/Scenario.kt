@@ -146,6 +146,7 @@ internal class Scenario(val project: Project, val root: String) {
         scenario("counterexamples beside code, refresh, split and copy") { checkCounterexamples() }
         scenario("rename, reformat, quick fix and completion") { checkLanguageEdits() }
         scenario("proof analysis and its quick fixes") { checkProofAnalysis() }
+        scenario("audit of assumptions") { checkAudit() }
         scenario("settings, manual verification and restart") { checkSettings() }
         scenario("SDK, templates and run configuration") { checkProjectTools() }
         scenario("single tests from the gutter and the caret") { checkTests() }

@@ -60,11 +60,14 @@ Use **Tools → Dafny** or the editor context menu. CLI commands save documents 
 | Build Dafny with Custom Arguments… | Replace the configured build arguments for one invocation. An explicit `-o` or `--output` wins over the output directory setting. |
 | Run Dafny Program | Run the entry point with `dafny run`. |
 | Run Dafny Tests | Execute methods marked `{:test}` with `dafny test` and show each one in the test tree. |
+| Audit Dafny Assumptions | Run `dafny audit` on the nearest project, or on the file without one, and list everything that Dafny trusts without a proof. |
 | Restart Dafny Language Server | Restart the project LSP client for supported open files. |
 
 Both Verify commands use the IDE's test tree. Each declaration is a test with its status and solver time. Double-click a failed one to go to the error, or a verified one to go to its declaration. A file that does not parse or resolve appears as one failed **Syntax and types** entry. The tree needs Dafny 4.10 or later. An older or unrecognized version keeps the plain console. File locations in the output of all commands are links.
 
 Tests use the same tree. Each one keeps the text that it printed. Double-click a failed test to go to the `expect` that failed. Dafny runs all tests in one program, so a crash ends the run: the tree marks the test that was running as failed and later tests don't run.
+
+**Audit Dafny Assumptions** groups its results by the reason, such as an `assume` statement, a lemma without a body or `{:verify false}`. Assumptions marked with `{:axiom}` come last under **Trusted on purpose**. Double-click a result to go to the code. The audit does not check proofs. If the sources have errors, they appear in the Run window instead.
 
 **Run and Test skip verification by default**, matching the VS Code extension. Run **Verify Dafny File** to check proofs. To enable verification during execution, add `--no-verify:false` to the build, run and test arguments.
 

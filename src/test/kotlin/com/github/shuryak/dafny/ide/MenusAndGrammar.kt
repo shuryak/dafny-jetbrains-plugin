@@ -24,7 +24,7 @@ internal suspend fun Scenario.checkMenusAndGrammar() {
             component.isVisible = false
         }
     }
-    val expected = listOf("Verify", "VerifyProject", "Build", "BuildCustom", "Run", "Test",
+    val expected = listOf("Verify", "VerifyProject", "Build", "BuildCustom", "Run", "Test", "Audit",
         "Counterexample", "CopyCounterexample", "AnalyzeProofs", "ProjectFile", "ManageSdk", "RestartServer").map {
         checkNotNull(actions.getAction("Dafny.$it")) { "Missing Dafny.$it" }.templatePresentation.text
     }

@@ -83,7 +83,7 @@ internal class DafnyToolProfile(
         } else DafnyCommandLineState(environment, prepare)
     }
 
-    private fun commandLine(toolchain: DafnyOptions, root: Path?): GeneralCommandLine {
+    fun commandLine(toolchain: DafnyOptions, root: Path?): GeneralCommandLine {
         val source = runReadActionBlocking {
             if (!file.isValid || FileDocumentManager.getInstance().isFileModified(file)) {
                 throw ExecutionException("Could not save the selected file.")

@@ -2,6 +2,7 @@ package com.github.shuryak.dafny
 
 import com.github.shuryak.dafny.execution.DafnyConfigurationProducer
 import com.github.shuryak.dafny.execution.DafnyConfigurationType
+import com.github.shuryak.dafny.execution.AuditDafnyAction
 import com.github.shuryak.dafny.execution.DafnyMainMarkers
 import com.github.shuryak.dafny.sdk.DafnySdkListener
 import com.github.shuryak.dafny.sdk.DafnySdkType
@@ -111,6 +112,7 @@ class PluginRegistrationTest {
             "Verify" to VerifyDafnyAction::class.java, "VerifyProject" to VerifyDafnyProjectAction::class.java,
             "Build" to BuildDafnyAction::class.java, "BuildCustom" to CustomBuildDafnyAction::class.java,
             "Run" to RunDafnyAction::class.java, "Test" to TestDafnyAction::class.java,
+            "Audit" to AuditDafnyAction::class.java,
             "ProjectFile" to DafnyProjectFileAction::class.java, "ManageSdk" to DafnyManageSdkAction::class.java,
         )
         val actions = group.nodes("action")
