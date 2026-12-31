@@ -3,16 +3,16 @@ package com.github.shuryak.dafny.execution
 internal sealed interface ProofEvent {
     data class Total(val count: Int) : ProofEvent
     data class Started(val name: String) : ProofEvent
-    data class Finished(val name: String, val log: String, val failure: String?, val millis: Long) : ProofEvent
+    data class Finished(val name: String, val log: String, val failure: String?, val millis: Long?) : ProofEvent
     data class Text(val text: String) : ProofEvent
 }
 
 internal const val SOURCE_CHECK = "Syntax and types"
-private const val ERROR = ": Error: "
+internal const val ERROR = ": Error: "
 
 // Reads the output of `dafny verify --progress:Batch`. Batches finish in any order, but Dafny awaits
 // declarations one by one, so diagnostics always follow the line that names their declaration.
-internal class ProofOutput {
+internal class ProofOutput : ResultReader {
     private class Batches(val log: StringBuilder = StringBuilder(), var failed: Boolean = false, var millis: Long = 0)
 
     private val batches = mutableMapOf<String, Batches>()
@@ -21,7 +21,7 @@ internal class ProofOutput {
     private var current: String? = null
     private var announced = false
 
-    fun accept(line: String): List<ProofEvent> {
+    override fun accept(line: String): List<ProofEvent> {
         val text = line.trimEnd('\r', '\n')
         SYMBOL.matchEntire(text)?.let { match ->
             val (total, name) = match.destructured
@@ -52,7 +52,7 @@ internal class ProofOutput {
     }
 
     // The process ended. A proof without a verdict was stopped, unless the sources were rejected.
-    fun end(): List<ProofEvent> = if (current == SOURCE_CHECK) finish() else emptyList()
+    override fun end(exitCode: Int): List<ProofEvent> = if (current == SOURCE_CHECK) finish() else emptyList()
 
     // Findings do not fail a proof, so without a list at the end nobody would notice them.
     private fun findings(): List<ProofEvent> = if (findings.isEmpty()) emptyList()
@@ -85,5 +85,10 @@ internal class ProofOutput {
     }
 }
 
-internal fun failureSummary(diagnostics: String): String =
-    diagnostics.lineSequence().firstOrNull { ERROR in it }?.substringAfter(ERROR) ?: "Could not be verified"
+internal fun failureSummary(diagnostics: String): String {
+    diagnostics.lineSequence().firstOrNull { ERROR in it }?.let { return it.substringAfter(ERROR) }
+    // A failed test starts with the place and the message of `expect`, or with the returned value.
+    val first = diagnostics.lineSequence().first()
+    val message = sourceLink(first)?.let { first.drop(it.range.last + 1).removePrefix(": ") } ?: first
+    return message.ifBlank { "Could not be verified" }
+}

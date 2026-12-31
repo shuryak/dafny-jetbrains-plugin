@@ -29,7 +29,7 @@ class DafnyExecutionTest {
             ghost method Main() {}
             method /* trivia */ {:test} Main(args: seq<string>) {}
         """.trimIndent()
-        assertEquals(listOf(EntryMethod("Main", code.lastIndexOf("Main"))), mainMethods(code))
+        assertEquals(listOf(EntryMethod("Main", code.lastIndexOf("Main"), test = true)), mainMethods(code))
         assertTrue(RunIcon("Main").isNavigateAction)
     }
 

@@ -4,6 +4,8 @@ import com.github.shuryak.dafny.DAFNY_CONFIG
 import com.intellij.execution.actions.ConfigurationContext
 import com.intellij.execution.actions.LazyRunConfigurationProducer
 import com.intellij.execution.configurations.ConfigurationTypeUtil
+import com.intellij.openapi.actionSystem.CommonDataKeys
+import com.intellij.openapi.fileEditor.FileDocumentManager
 import com.intellij.openapi.util.Ref
 import com.intellij.psi.PsiElement
 
@@ -16,13 +18,21 @@ internal class DafnyConfigurationProducer : LazyRunConfigurationProducer<DafnyRu
             (it.extension == "dfy" || it.name == DAFNY_CONFIG)
     }
 
+    /** Inside a test the context means that test, as in other languages. Anywhere else it means the program. */
+    private fun test(context: ConfigurationContext): String? {
+        val editor = CommonDataKeys.EDITOR.getData(context.dataContext) ?: return null
+        if (FileDocumentManager.getInstance().getFile(editor.document) != file(context)) return null
+        return testAt(editor.document.immutableCharSequence, editor.caretModel.offset)?.name
+    }
+
     override fun setupConfigurationFromContext(
         configuration: DafnyRunConfiguration,
         context: ConfigurationContext,
         sourceElement: Ref<PsiElement>,
     ): Boolean {
         val file = file(context) ?: return false
-        configuration.options.filePath = file.path
+        val test = test(context)
+        configuration.options.start(file.path, test, test != null)
         configuration.setGeneratedName()
         return true
     }
@@ -32,6 +42,7 @@ internal class DafnyConfigurationProducer : LazyRunConfigurationProducer<DafnyRu
         context: ConfigurationContext,
     ): Boolean {
         val file = file(context) ?: return false
-        return configuration.options.filePath == file.path && configuration.options.mainMethod.isNullOrEmpty()
+        val test = test(context)
+        return configuration.options.starts(file.path, test, test != null)
     }
 }

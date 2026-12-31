@@ -59,7 +59,7 @@ To see a failing proof, open [Usages.dfy](examples/Usages.dfy) and turn on **Too
 | **Navigation** | Go to Declaration, Show Usages and Quick Documentation, powered by the Dafny language server. When Dafny can't resolve a file, the plugin finds declarations itself. |
 | **Editing** | Completion knows scopes, imports, datatypes and members. Reformat Code fixes indentation, quick fixes insert missing assertions, and Rename updates every file of a project with `dfyconfig.toml`. |
 | **Projects and SDKs** | Create projects and files from templates. Choose a Dafny version for each project. |
-| **Build, run and test** | Start a program from the gutter or save a run configuration with a target, arguments and environment. |
+| **Build, run and test** | Start a program or a single `{:test}` from the gutter or save a run configuration with a target, arguments and environment. |
 
 ### Proofs as tests
 

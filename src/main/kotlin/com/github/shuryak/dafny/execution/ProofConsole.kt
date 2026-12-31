@@ -1,5 +1,6 @@
 package com.github.shuryak.dafny.execution
 
+import com.github.shuryak.dafny.DafnyCommand
 import com.github.shuryak.dafny.DafnyOptions
 import com.intellij.execution.Executor
 import com.intellij.execution.Location
@@ -31,25 +32,28 @@ private const val FRAMEWORK = "Dafny"
 private const val PROTOCOL = "dafny"
 internal const val PROOF_PROGRESS = "--progress:Batch"
 
-// Shows every proof in the standard test tree. An older Dafny cannot report single proofs,
+// Shows every proof or test in the standard test tree. An older Dafny cannot report single proofs,
 // its command line has no progress option and it keeps the plain console.
-internal class ProofRunState(
+internal class ResultsRunState(
     environment: ExecutionEnvironment,
-    private val source: VirtualFile,
+    private val verb: DafnyCommand,
+    private val source: () -> VirtualFile?,
     command: (DafnyOptions) -> GeneralCommandLine,
 ) : DafnyCommandLineState(environment, command) {
     override fun createConsole(executor: Executor): ConsoleView? {
-        val line = started?.takeIf { PROOF_PROGRESS in it.parametersList.list } ?: return super.createConsole(executor)
+        val line = started?.takeIf { verb == DafnyCommand.TEST || PROOF_PROGRESS in it.parametersList.list }
+            ?: return super.createConsole(executor)
+        val file = source() ?: return super.createConsole(executor)
         val project = environment.project
         val links = DafnyLinkFilter(project, line.workingDirectory)
-        val properties = ProofConsoleProperties(project, environment.runProfile, executor, source)
+        val properties = ProofConsoleProperties(project, environment.runProfile, executor, file, verb)
         properties.addStackTraceFilter(links)
         return SMTestRunnerConnectionUtil.createConsole(properties).apply { addMessageFilter(links) }
     }
 }
 
 internal class ProofConsoleProperties(
-    project: Project, profile: RunProfile, executor: Executor, source: VirtualFile,
+    project: Project, profile: RunProfile, executor: Executor, source: VirtualFile, private val verb: DafnyCommand,
 ) : SMTRunnerConsoleProperties(project, profile, FRAMEWORK, executor), SMCustomMessagesParsing {
     private val locator = ProofLocator(source)
 
@@ -57,12 +61,12 @@ internal class ProofConsoleProperties(
     override fun createTestEventsConverter(
         name: String,
         properties: TestConsoleProperties,
-    ): OutputToGeneralTestEventsConverter = ProofEventsConverter(name, properties)
+    ): OutputToGeneralTestEventsConverter =
+        ResultsConverter(name, properties, if (verb == DafnyCommand.TEST) TestOutput() else ProofOutput())
 }
 
-private class ProofEventsConverter(name: String, properties: TestConsoleProperties) :
+private class ResultsConverter(name: String, properties: TestConsoleProperties, private val results: ResultReader) :
     OutputToGeneralTestEventsConverter(name, properties) {
-    private val proofs = ProofOutput()
     private val pending = StringBuilder()
 
     override fun process(text: String, outputType: Key<*>) {
@@ -74,14 +78,14 @@ private class ProofEventsConverter(name: String, properties: TestConsoleProperti
             if (end == 0) return
             val line = pending.substring(0, end)
             pending.delete(0, end)
-            proofs.accept(line).forEach(::report)
+            results.accept(line).forEach(::report)
         }
     }
 
     override fun flushBufferOnProcessTermination(exitCode: Int) {
-        if (pending.isNotEmpty()) proofs.accept(pending.toString()).forEach(::report)
+        if (pending.isNotEmpty()) results.accept(pending.toString()).forEach(::report)
         pending.clear()
-        proofs.end().forEach(::report)
+        results.end(exitCode).forEach(::report)
         super.flushBufferOnProcessTermination(exitCode)
     }
 
@@ -99,7 +103,9 @@ private class ProofEventsConverter(name: String, properties: TestConsoleProperti
                 send(ServiceMessageBuilder.testFailed(event.name)
                     .addAttribute("message", failureSummary(it)).addAttribute("details", it))
             }
-            send(ServiceMessageBuilder.testFinished(event.name).addAttribute("duration", event.millis.toString()))
+            send(ServiceMessageBuilder.testFinished(event.name).apply {
+                event.millis?.let { addAttribute("duration", it.toString()) }
+            })
         }
     }
 

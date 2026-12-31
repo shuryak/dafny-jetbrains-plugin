@@ -36,11 +36,11 @@ internal suspend fun Scenario.execute(
     finished.await()
 } ?: error("Timed out waiting for process termination of $description")
 
-private fun Scenario.proofConsole() = checkNotNull(
+internal fun Scenario.proofConsole() = checkNotNull(
     RunContentManager.getInstance(project).selectedContent?.executionConsole as? SMTRunnerConsoleView
 ) { "Verification did not open a test tree" }
 
-private suspend fun Scenario.proofTree(): SMTestProxy {
+internal suspend fun Scenario.proofTree(): SMTestProxy {
     val root = proofConsole().resultsViewer.testsRootNode as SMTestProxy
     await("finished proof tree") { root.isFinal && root.allTests.any { it.isLeaf && it !== root } }
     return root
@@ -91,6 +91,7 @@ internal suspend fun Scenario.checkToolCommands() {
     check(withContext(Dispatchers.IO) { Path.of(root, "bin/run-py/__main__.py").isRegularFile() })
     command("Run", "run")
     command("Test", "test")
+    check(proofTree().allTests.single { it.isLeaf }.let { it.name == "CheckAnswer" && it.isPassed })
     perform("Dafny.ProjectFile", editor)
     await("nearest dfyconfig.toml") { manager.selectedEditor?.file == config }
     check(withContext(Dispatchers.IO) { config.toNioPath().readText() } == before)

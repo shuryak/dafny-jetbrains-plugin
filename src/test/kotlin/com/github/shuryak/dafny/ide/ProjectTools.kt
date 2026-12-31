@@ -2,7 +2,10 @@ package com.github.shuryak.dafny.ide
 
 import com.github.shuryak.dafny.execution.DafnyConfigurationType
 import com.github.shuryak.dafny.execution.DafnyRunConfiguration
+import com.github.shuryak.dafny.execution.DafnyRunEditor
 import com.github.shuryak.dafny.execution.RunIcon
+import com.github.shuryak.dafny.execution.start
+import com.github.shuryak.dafny.execution.starts
 import com.github.shuryak.dafny.sdk.DafnyInstallation
 import com.github.shuryak.dafny.sdk.DafnySdkType
 import com.github.shuryak.dafny.sdk.DafnySdks
@@ -14,6 +17,7 @@ import com.intellij.execution.runners.ProgramRunner
 import com.intellij.ide.fileTemplates.FileTemplateManager
 import com.intellij.ide.wizard.language.LanguageGeneratorNewProjectWizard
 import com.intellij.openapi.projectRoots.SdkType
+import com.intellij.openapi.util.Disposer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.jdom.Element
@@ -54,10 +58,28 @@ internal suspend fun Scenario.checkProjectTools() {
     check(restored.options.mainMethod == "Main" && restored.options.filePath == file.path)
     check(restored.options.programArguments == "one two" && restored.options.environment["DAFNY_DEMO"] == "yes")
     checkNotNull(ProgramRunner.getRunner(DefaultRunExecutor.EXECUTOR_ID, run))
+    val form = DafnyRunEditor(project)
+    try {
+        form.component
+        form.resetFrom(run)
+        form.applyTo(restored)
+        check(!restored.options.testing && restored.options.mainMethod == "Main" && restored.options.testMethod == null)
+        run.options.start(file.path, "CheckAnswer", true)
+        form.resetFrom(run)
+        form.applyTo(restored)
+        check(restored.options.starts(file.path, "CheckAnswer", true) && restored.options.programArguments == "one two")
+        check(restored.suggestedName() == "Hello.dfy · CheckAnswer")
+        val saved = Element("configuration").also(restored::writeExternal)
+        run.options.start(file.path, "Main", false)
+        run.readExternal(saved)
+        check(run.options.starts(file.path, "CheckAnswer", true)) { "A saved test turned into a program" }
+    } finally {
+        Disposer.dispose(form)
+    }
 
     val editor = open("run/Hello.dfy")
     fun mainIcons() = editor.markupModel.allHighlighters.filter { it.isValid }
-        .mapNotNull { it.gutterIconRenderer as? RunIcon }
+        .mapNotNull { it.gutterIconRenderer as? RunIcon }.filter { !it.test }
     await("Run Dafny gutter action") { mainIcons().singleOrNull()?.method == "Main" }
     val offset = editor.document.text.indexOf("Main()")
     edit { editor.document.insertString(offset, "Not") }

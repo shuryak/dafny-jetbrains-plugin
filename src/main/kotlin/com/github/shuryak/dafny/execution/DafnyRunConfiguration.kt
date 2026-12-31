@@ -13,6 +13,7 @@ import com.intellij.execution.configurations.*
 import com.intellij.execution.configurations.GeneralCommandLine.ParentEnvironmentType
 import com.intellij.execution.runners.ExecutionEnvironment
 import com.intellij.openapi.project.Project
+import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.util.execution.ParametersListUtil
 import java.nio.file.Files
 import java.nio.file.InvalidPathException
@@ -36,6 +37,9 @@ internal class DafnyConfigurationType : ConfigurationType {
 internal class DafnyRunOptions : LocatableRunConfigurationOptions() {
     var filePath by string()
     var mainMethod by string()
+    /** Runs `dafny test` instead of the program. Without a [testMethod] it runs every test. */
+    var testing by property(false)
+    var testMethod by string()
     var target by string()
     var dafnyArguments by string()
     var programArguments by string()
@@ -51,6 +55,7 @@ internal class DafnyRunConfiguration(project: Project, factory: ConfigurationFac
 
     override fun suggestedName(): String? {
         val file = options.filePath?.substringAfterLast('/')?.substringAfterLast('\\') ?: return null
+        if (options.testing) return options.testMethod?.takeIf { it.isNotBlank() }?.let { "$file · $it" } ?: "Tests in $file"
         val main = options.mainMethod?.takeIf { it.isNotBlank() } ?: return file
         return "$file · $main"
     }
@@ -75,7 +80,10 @@ internal class DafnyRunConfiguration(project: Project, factory: ConfigurationFac
     override fun getState(executor: Executor, environment: ExecutionEnvironment): RunProfileState {
         val snapshot = DafnyRunOptions().apply { copyFrom(this@DafnyRunConfiguration.options) }
         val root = project.basePath?.let(Path::of)
-        return DafnyCommandLineState(environment) { toolchain -> snapshot.commandLine(toolchain, root) }
+        val command = { toolchain: DafnyOptions -> snapshot.commandLine(toolchain, root) }
+        if (!snapshot.testing) return DafnyCommandLineState(environment, command)
+        val source = { LocalFileSystem.getInstance().findFileByNioFile(resolvePath(snapshot.filePath.orEmpty(), root)) }
+        return ResultsRunState(environment, DafnyCommand.TEST, source, command)
     }
 }
 
@@ -90,17 +98,22 @@ internal fun DafnyRunOptions.commandLine(toolchain: DafnyOptions, root: Path?): 
     flags += ParametersListUtil.parse(dafnyArguments.orEmpty())
     if ("--" in flags) throw ExecutionException("Use Program arguments for values after --")
     flags.override(target, "--target", "-t")
-    flags.override(mainMethod, "--main-method")
+    if (testing) flags.override(testMethod?.takeIf { it.isNotBlank() }?.let(::exactly), "--methods-to-test")
+    else flags.override(mainMethod, "--main-method")
     val options = toolchain.copy(dafnyRunArguments = flags.joinToString("\n"))
-    val arguments = ParametersListUtil.parse(programArguments.orEmpty())
+    // `dafny test` has no program arguments.
+    val arguments = if (testing) emptyList() else ParametersListUtil.parse(programArguments.orEmpty())
     val parent = if (inheritEnvironment) ParentEnvironmentType.CONSOLE else ParentEnvironmentType.NONE
-    return GeneralCommandLine(options.command(DafnyCommand.RUN, input.toString()))
+    return GeneralCommandLine(options.command(if (testing) DafnyCommand.TEST else DafnyCommand.RUN, input.toString()))
         .apply { if (arguments.isNotEmpty()) withParameters("--").withParameters(arguments) }
         .withCharset(Charsets.UTF_8)
         .withWorkingDirectory(directory)
         .withEnvironment(environment)
         .withParentEnvironmentType(parent)
 }
+
+/** Dafny selects tests by a regular expression. A name can contain `.` and `?`. */
+internal fun exactly(name: String) = "^" + name.replace(".", "\\.").replace("?", "\\?") + "$"
 
 private fun resolvePath(value: String, root: Path?): Path {
     val path = Path.of(value)

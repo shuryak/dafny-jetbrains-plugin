@@ -148,6 +148,7 @@ internal class Scenario(val project: Project, val root: String) {
         scenario("proof analysis and its quick fixes") { checkProofAnalysis() }
         scenario("settings, manual verification and restart") { checkSettings() }
         scenario("SDK, templates and run configuration") { checkProjectTools() }
+        scenario("single tests from the gutter and the caret") { checkTests() }
         scenario("menu execution, disk saves and project discovery") { checkToolCommands() }
     }
 

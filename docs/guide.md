@@ -21,6 +21,8 @@ Managed downloads and ZIP imports are pinned to **4.11.0** on macOS arm64/x64, L
 
 Choose **Run → Edit Configurations… → + → Dafny**. Select a source file or `dfyconfig.toml`, choose a main method or enter its qualified name, and configure the target, Dafny options, program arguments, working directory and environment. The editor suggests method names from a selected `.dfy` file. Dafny checks whether a signature is runnable. Leave the method blank to let Dafny choose. A gutter launch creates or reuses a temporary run configuration for that file and method.
 
+Set **Command** to **Run tests** to run `dafny test` instead. Choose one test or leave the method blank to run all of them. The quickest way to run one test is the gutter icon next to a method marked `{:test}` or `@Test`. With the caret inside a test, **Run** in the editor's context menu also starts just that test. If the nearest `dfyconfig.toml` doesn't include the file, Dafny won't find its tests.
+
 - Targets are C#, Go, JavaScript, Java, Python and experimental C++. **Project default** uses the configured CLI options and project file. The target selected in the wizard is saved in the project file.
 - Paths can be relative to the IDE project root. Run configuration arguments use quoting for spaces. The plugin inserts `--` before program arguments. The working directory defaults to the project root.
 - Build, Run, Test and Verify Dafny Project search upward from the selected file for the nearest `dfyconfig.toml` within the project. A nested configuration takes precedence. Build, Run and Test fall back to the source file. **Verify Dafny File** always passes the selected file directly.
@@ -57,10 +59,12 @@ Use **Tools → Dafny** or the editor context menu. CLI commands save documents 
 | Build Dafny | Run `dafny build`. The default output base is `bin/<file-stem>` or `bin/<project-directory-name>`. |
 | Build Dafny with Custom Arguments… | Replace the configured build arguments for one invocation. An explicit `-o` or `--output` wins over the output directory setting. |
 | Run Dafny Program | Run the entry point with `dafny run`. |
-| Run Dafny Tests | Execute methods marked `{:test}` with `dafny test`. |
+| Run Dafny Tests | Execute methods marked `{:test}` with `dafny test` and show each one in the test tree. |
 | Restart Dafny Language Server | Restart the project LSP client for supported open files. |
 
 Both Verify commands use the IDE's test tree. Each declaration is a test with its status and solver time. Double-click a failed one to go to the error, or a verified one to go to its declaration. A file that does not parse or resolve appears as one failed **Syntax and types** entry. The tree needs Dafny 4.10 or later. An older or unrecognized version keeps the plain console. File locations in the output of all commands are links.
+
+Tests use the same tree. Each one keeps the text that it printed. Double-click a failed test to go to the `expect` that failed. Dafny runs all tests in one program, so a crash ends the run: the tree marks the test that was running as failed and later tests don't run.
 
 **Run and Test skip verification by default**, matching the VS Code extension. Run **Verify Dafny File** to check proofs. To enable verification during execution, add `--no-verify:false` to the build, run and test arguments.
 

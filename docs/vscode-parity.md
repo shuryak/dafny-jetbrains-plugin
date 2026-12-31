@@ -32,7 +32,7 @@ All keys below have the `dafny.` prefix. Configure the IntelliJ equivalents unde
 | `dafny.build` | Build Dafny | Build Hello.dfy with `--target:py` and check for `bin/Hello-py/__main__.py`. |
 | `dafny.buildCustomArgs` | Build Dafny with Custom Arguments… | Override the output for one build. A subsequent regular build uses the saved configuration. |
 | `dafny.run` | Run Dafny Program | Hello.dfy prints its greeting. |
-| `dafny.test` | Run Dafny Tests | Hello.dfy executes CheckAnswer. This command runs executable tests, independently of proof markers. |
+| `dafny.test` | Run Dafny Tests | Hello.dfy executes CheckAnswer. This command runs executable tests, independently of proof markers. A gutter icon runs a single test, which VS Code does not offer. |
 | `dafny.restartServer` | Restart Dafny Language Server | Restart with a source file open and check that live diagnostics return. |
 | `dafny.showVerificationTrace` | Show Counterexamples | Usages.dfy shows `value == 3` after line 17. Every failing branch has its own values. |
 | `dafny.hideVerificationTrace` | Show Counterexamples, switched off | Values disappear at once and stay hidden after the next failure. While it is on, an edit clears old values. |

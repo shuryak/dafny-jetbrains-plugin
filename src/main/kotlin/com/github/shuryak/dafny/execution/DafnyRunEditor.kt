@@ -32,6 +32,8 @@ internal class DafnyRunEditor(private val project: Project) : SettingsEditor<Daf
     private val directory = TextFieldWithBrowseButton().apply {
         addBrowseFolderListener(project, FileChooserDescriptorFactory.singleDir().withTitle("Select Working Directory"))
     }
+    private val command = ComboBox(arrayOf("Run program", "Run tests"))
+    private val testing get() = command.selectedIndex == 1
     private val entry = ComboBox<String>().apply { isEditable = true }
     private var lookup: Job? = null
     private val backend = ComboBox(arrayOf("Project default") + DafnyBackend.entries.map { it.toString() })
@@ -40,6 +42,10 @@ internal class DafnyRunEditor(private val project: Project) : SettingsEditor<Daf
     private val environment = EnvironmentVariablesTextFieldWithBrowseButton(project)
 
     init {
+        command.addActionListener {
+            args.isEnabled = !testing
+            suggestEntries(source.text.trim())
+        }
         source.addDocumentListener(object : DocumentAdapter() {
             override fun textChanged(e: DocumentEvent) = suggestEntries(source.text.trim())
         })
@@ -47,11 +53,12 @@ internal class DafnyRunEditor(private val project: Project) : SettingsEditor<Daf
 
     private fun suggestEntries(input: String) {
         lookup?.cancel()
+        val tests = testing
         lookup = project.service<DafnyExecution>().scope.launch {
             delay(150)
             val text = readAction { sourceText(input) }
             val methods = text?.let { entryMethods(it) { ensureActive() } }.orEmpty()
-            val names = methods.map { it.name }.distinct()
+            val names = methods.filter { it.test || !tests }.map { it.name }.distinct()
             withContext(Dispatchers.EDT) {
                 val typed = entry.editor.item
                 entry.model = DefaultComboBoxModel((listOf("") + names).toTypedArray())
@@ -78,15 +85,17 @@ internal class DafnyRunEditor(private val project: Project) : SettingsEditor<Daf
 
     override fun createEditor() = panel {
         row("Dafny file or project") { cell(source).align(AlignX.FILL) }
-        row("Main method") {
+        row("Command") { cell(command) }
+        row("Method") {
             cell(entry).align(AlignX.FILL).comment(
-                "Choose a method or enter a qualified name such as App.Main. Leave blank for automatic selection."
+                "Choose a method or enter a qualified name such as App.Main. " +
+                    "Leave blank to run every test or let Dafny find Main."
             )
         }
         row("Target") { cell(backend) }
-        row("Dafny options") { cell(dafnyArgs).align(AlignX.FILL).comment("Additional options for dafny run") }
+        row("Dafny options") { cell(dafnyArgs).align(AlignX.FILL).comment("Additional options for dafny run or dafny test") }
         row("Program arguments") {
-            cell(args).align(AlignX.FILL).comment("Use double quotes around arguments containing spaces.")
+            cell(args).align(AlignX.FILL).comment("Use double quotes around arguments containing spaces. Tests take no arguments.")
         }
         row("Working directory") { cell(directory).align(AlignX.FILL).comment("Defaults to the project directory.") }
         row("Environment variables") { cell(environment).align(AlignX.FILL) }
@@ -95,7 +104,8 @@ internal class DafnyRunEditor(private val project: Project) : SettingsEditor<Daf
     override fun resetEditorFrom(configuration: DafnyRunConfiguration) {
         val options = configuration.options
         source.text = options.filePath.orEmpty()
-        entry.selectedItem = options.mainMethod.orEmpty()
+        command.selectedIndex = if (options.testing) 1 else 0
+        entry.selectedItem = (if (options.testing) options.testMethod else options.mainMethod).orEmpty()
         backend.selectedIndex = DafnyBackend.entries.indexOfFirst { it.id == options.target } + 1
         dafnyArgs.text = options.dafnyArguments.orEmpty()
         args.text = options.programArguments.orEmpty()
@@ -107,7 +117,10 @@ internal class DafnyRunEditor(private val project: Project) : SettingsEditor<Daf
     override fun applyEditorTo(configuration: DafnyRunConfiguration) {
         val options = configuration.options
         options.filePath = source.text.trim()
-        options.mainMethod = entry.editor.item?.toString()?.trim()
+        options.testing = testing
+        val method = entry.editor.item?.toString()?.trim()
+        options.mainMethod = method.takeIf { !testing }
+        options.testMethod = method.takeIf { testing }
         options.target = DafnyBackend.entries.getOrNull(backend.selectedIndex - 1)?.id
         options.dafnyArguments = dafnyArgs.text
         options.programArguments = args.text

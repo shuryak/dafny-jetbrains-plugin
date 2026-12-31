@@ -9,7 +9,7 @@
         Follow verification results in the gutter stripe.
         Click a gutter icon to verify one declaration or cancel its check.
         Create a Dafny project, choose a local or managed SDK and generate source files from templates.
-        Run a Main method from the gutter or save a run configuration with program arguments, environment
+        Run a Main method or a single test from the gutter or save a run configuration with program arguments, environment
         and a compilation target. Language services require the JetBrains LSP module.
         This is an independent plugin. It is not affiliated with the Dafny project or JetBrains.
     ]]></description>

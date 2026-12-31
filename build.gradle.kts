@@ -117,6 +117,7 @@ val prepareFixture = tasks.register<Sync>("prepareFixture") {
     from("src/ideTest/fixture/navigation") { into("navigation") }
     from("src/ideTest/fixture/editing") { into("editing") }
     from("src/ideTest/fixture/analysis") { into("analysis") }
+    from("src/ideTest/fixture/testing") { into("testing") }
     from("src/ideTest/fixture/names") { into("names") }
     into("run") { from("examples/Hello.dfy", "src/ideTest/fixture/dfyconfig.toml") }
     from("src/ideTest/fixture/fixture.iml")

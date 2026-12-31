@@ -1,14 +1,26 @@
 package com.github.shuryak.dafny.execution
 
-internal data class EntryMethod(val name: String, val offset: Int)
-internal data class Declaration(val name: String, val offset: Int, val launchable: Boolean = false)
+internal data class EntryMethod(val name: String, val offset: Int, val test: Boolean = false)
+internal data class Declaration(val name: String, val offset: Int, val launchable: Boolean = false, val test: Boolean = false)
 
 internal fun mainMethods(text: CharSequence, checkCancelled: () -> Unit = {}): List<EntryMethod> =
     if (!text.contains("Main")) emptyList()
     else entryMethods(text, checkCancelled).filter { it.name.substringAfterLast('.') == "Main" }
 
+/** Methods with a gutter icon: tests and everything that can start a program. */
+internal fun runnableMethods(text: CharSequence, checkCancelled: () -> Unit = {}): List<EntryMethod> =
+    if (!text.contains("Main") && !text.contains("test", ignoreCase = true)) emptyList()
+    else entryMethods(text, checkCancelled).filter { it.test || it.name.substringAfterLast('.') == "Main" }
+
+/** The test on the line of [caret] or the one whose body contains it. */
+internal fun testAt(text: CharSequence, caret: Int): EntryMethod? {
+    val end = text.indexOf('\n', caret).let { if (it < 0) text.length else it }
+    val last = declarations(text).lastOrNull { it.offset < end } ?: return null
+    return last.takeIf { it.test && it.launchable }?.let { EntryMethod(it.name, it.offset, true) }
+}
+
 internal fun entryMethods(text: CharSequence, checkCancelled: () -> Unit = {}): List<EntryMethod> =
-    declarations(text, checkCancelled).filter { it.launchable }.map { EntryMethod(it.name, it.offset) }
+    declarations(text, checkCancelled).filter { it.launchable }.map { EntryMethod(it.name, it.offset, it.test) }
 
 // TextMate provides a single PSI leaf. This scanner only finds declaration names with their
 // enclosing scopes. Dafny is responsible for signature checks.
@@ -32,6 +44,7 @@ private class DeclarationScanner {
     private var ghostModifier = false
     private var ghostKeyword = false
     private var launchable = false
+    private var testAttribute = false
 
     fun accept(token: Token) {
         readDeclaration(token)
@@ -52,16 +65,20 @@ private class DeclarationScanner {
                 if (token.text !in SCOPES) scopeName = null
             }
             declaring != null && token.isName -> {
-                declare(token.text, token.offset)
+                declare(token.text, token.offset, token.test || testAttribute)
                 launchable = declaring.text == "method" && !ghostKeyword
             }
             declaring?.text == "constructor" -> declare("_ctor", declaring.offset)
         }
+        // `@Test` stands before the declaration, `{:test}` between the keyword and the name.
+        if (token.text == "Test" && previous == "@") testAttribute = true
+        if (token.text in setOf(";", "{", "}")) testAttribute = false
         ghostModifier = token.text == "ghost" || (ghostModifier && token.text == "static")
     }
 
-    private fun declare(name: String, offset: Int) {
-        declarations += Declaration((scopes.filter { it.isNotEmpty() } + name).joinToString("."), offset)
+    private fun declare(name: String, offset: Int, test: Boolean = false) {
+        testAttribute = false
+        declarations += Declaration((scopes.filter { it.isNotEmpty() } + name).joinToString("."), offset, test = test)
     }
 
     private fun readScope(token: Token) {
@@ -87,7 +104,7 @@ private class DeclarationScanner {
     }
 }
 
-private class Token(val text: String, val offset: Int) {
+private class Token(val text: String, val offset: Int, val test: Boolean) {
     val isName = text.first().isLetter() || text.first() == '_'
 }
 
@@ -95,13 +112,14 @@ private class Token(val text: String, val offset: Int) {
 private class Tokens(private val text: CharSequence, private val checkCancelled: () -> Unit) {
     private var position = 0
     private var attributeDepth = 0
+    private var test = false
 
     fun next(): Token? {
         while (position < text.length) {
             checkCancelled()
             if (skipTrivia()) continue
             val token = read()
-            if (attributeDepth == 0) return token
+            if (attributeDepth == 0) return token.also { test = false }
             when (token.text) {
                 "{" -> attributeDepth++
                 "}" -> attributeDepth--
@@ -115,7 +133,7 @@ private class Tokens(private val text: CharSequence, private val checkCancelled:
         if (text[start].isLetterOrDigit() || text[start] == '_') {
             while (position < text.length && (text[position].isLetterOrDigit() || text[position] in "_?'")) position++
         }
-        return Token(text.substring(start, position), start)
+        return Token(text.substring(start, position), start, test)
     }
 
     private fun skipTrivia(): Boolean {
@@ -129,6 +147,8 @@ private class Tokens(private val text: CharSequence, private val checkCancelled:
             starts("{:") -> {
                 attributeDepth++
                 position += 2
+                val name = text.subSequence(position, minOf(position + 5, text.length)).trimEnd { !it.isLetterOrDigit() && it != '_' }
+                if (attributeDepth == 1 && name.contentEquals("test")) test = true
             }
             else -> return false
         }

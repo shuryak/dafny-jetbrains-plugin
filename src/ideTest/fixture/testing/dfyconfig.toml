@@ -1,0 +1,4 @@
+includes = ["Shop.dfy"]
+
+[options]
+target = "py"

@@ -78,8 +78,9 @@ internal class DafnyToolProfile(
     override fun getState(executor: Executor, environment: ExecutionEnvironment): DafnyCommandLineState {
         val root = environment.project.basePath?.let(Path::of)
         val prepare = { toolchain: DafnyOptions -> commandLine(toolchain, root) }
-        return if (command == DafnyCommand.VERIFY) ProofRunState(environment, file, prepare)
-        else DafnyCommandLineState(environment, prepare)
+        return if (command == DafnyCommand.VERIFY || command == DafnyCommand.TEST) {
+            ResultsRunState(environment, command, { file }, prepare)
+        } else DafnyCommandLineState(environment, prepare)
     }
 
     private fun commandLine(toolchain: DafnyOptions, root: Path?): GeneralCommandLine {

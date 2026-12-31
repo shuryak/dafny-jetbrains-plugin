@@ -64,7 +64,7 @@ internal class MainMarkerService(private val scope: CoroutineScope) : Disposable
 
     private inner class Session(val editor: Editor) : DocumentListener, Disposable {
         private var refresh: Job? = null
-        private val markers = mutableMapOf<String, RangeHighlighter>()
+        private val markers = mutableMapOf<RunIcon, RangeHighlighter>()
 
         override fun documentChanged(event: DocumentEvent) = update()
 
@@ -74,7 +74,7 @@ internal class MainMarkerService(private val scope: CoroutineScope) : Disposable
                 delay(100)
                 val document = editor.document
                 val (text, stamp) = readAction { document.immutableCharSequence to document.modificationStamp }
-                val methods = mainMethods(text) { ensureActive() }
+                val methods = runnableMethods(text) { ensureActive() }
                 withContext(Dispatchers.EDT) {
                     if (editor.isDisposed || stamp != document.modificationStamp) return@withContext
                     if (FileDocumentManager.getInstance().getFile(document)?.extension == "dfy") show(methods)
@@ -83,18 +83,18 @@ internal class MainMarkerService(private val scope: CoroutineScope) : Disposable
         }
 
         private fun show(methods: List<EntryMethod>) {
-            val byName = methods.associateBy { it.name }
-            markers.entries.removeIf { (name, marker) ->
-                val remove = !marker.isValid || byName[name]?.offset != marker.startOffset
+            val byIcon = methods.associateBy { RunIcon(it.name, it.test) }
+            markers.entries.removeIf { (icon, marker) ->
+                val remove = !marker.isValid || byIcon[icon]?.offset != marker.startOffset
                 if (remove) marker.dispose()
                 remove
             }
-            for ((name, entry) in byName) {
-                if (name in markers) continue
-                markers[name] = editor.markupModel.addRangeHighlighter(
-                    entry.offset, entry.offset + "Main".length, HighlighterLayer.ADDITIONAL_SYNTAX,
+            for ((icon, entry) in byIcon) {
+                if (icon in markers) continue
+                markers[icon] = editor.markupModel.addRangeHighlighter(
+                    entry.offset, entry.offset + entry.name.substringAfterLast('.').length, HighlighterLayer.ADDITIONAL_SYNTAX,
                     null, HighlighterTargetArea.EXACT_RANGE
-                ).apply { gutterIconRenderer = RunIcon(name) }
+                ).apply { gutterIconRenderer = icon }
             }
         }
 
@@ -106,11 +106,11 @@ internal class MainMarkerService(private val scope: CoroutineScope) : Disposable
     }
 }
 
-internal data class RunIcon(val method: String) : GutterIconRenderer(), DumbAware {
+internal data class RunIcon(val method: String, val test: Boolean = false) : GutterIconRenderer(), DumbAware {
     override fun getAlignment() = Alignment.LEFT
-    override fun getIcon() = AllIcons.Actions.Execute
+    override fun getIcon() = if (test) AllIcons.RunConfigurations.TestState.Run else AllIcons.Actions.Execute
     override fun isNavigateAction() = true
-    override fun getTooltipText() = "Run Dafny '$method'"
+    override fun getTooltipText() = if (test) "Run Dafny test '$method'" else "Run Dafny '$method'"
     override fun getAccessibleName() = tooltipText
 
     override fun getClickAction() = gutterAction { event ->
@@ -119,21 +119,19 @@ internal data class RunIcon(val method: String) : GutterIconRenderer(), DumbAwar
         val editor = event.getData(CommonDataKeys.EDITOR) ?: return@gutterAction
         val file = FileDocumentManager.getInstance().getFile(editor.document) ?: return@gutterAction
         if (!file.isValid || !file.isInLocalFileSystem || file.extension != "dfy") return@gutterAction
-        runMain(project, file.path, method)
+        runMethod(project, file.path, method, test)
     }
 }
 
-private fun runMain(project: Project, path: String, method: String) {
+private fun runMethod(project: Project, path: String, method: String, test: Boolean) {
     val manager = RunManager.getInstance(project)
     val type = ConfigurationTypeUtil.findConfigurationType(DafnyConfigurationType::class.java)
     val previous = manager.getConfigurationSettingsList(type).firstOrNull {
-        val options = (it.configuration as DafnyRunConfiguration).options
-        options.filePath == path && options.mainMethod == method
+        (it.configuration as DafnyRunConfiguration).options.starts(path, method, test)
     }
     val settings = previous ?: manager.createConfiguration(method, type.configurationFactories.single()).also {
         val configuration = it.configuration as DafnyRunConfiguration
-        configuration.options.filePath = path
-        configuration.options.mainMethod = method
+        configuration.options.start(path, method, test)
         configuration.setGeneratedName()
         manager.setUniqueNameIfNeeded(it)
         manager.setTemporaryConfiguration(it)
@@ -141,3 +139,12 @@ private fun runMain(project: Project, path: String, method: String) {
     manager.selectedConfiguration = settings
     ProgramRunnerUtil.executeConfiguration(settings, DefaultRunExecutor.getRunExecutorInstance())
 }
+
+internal fun DafnyRunOptions.start(path: String, method: String?, test: Boolean) {
+    filePath = path
+    testing = test
+    if (test) testMethod = method else mainMethod = method
+}
+
+internal fun DafnyRunOptions.starts(path: String, method: String?, test: Boolean) =
+    filePath == path && testing == test && (if (test) testMethod else mainMethod).orEmpty() == method.orEmpty()

@@ -21,7 +21,7 @@ class ProofOutputTest {
 
     private fun events(output: String): List<ProofEvent> {
         val parser = ProofOutput()
-        return output.lineSequence().flatMap { parser.accept("$it\n") }.toList() + parser.end()
+        return output.lineSequence().flatMap { parser.accept("$it\n") }.toList() + parser.end(0)
     }
     private fun List<ProofEvent>.results() = filterIsInstance<ProofEvent.Finished>()
 
@@ -46,11 +46,11 @@ class ProofOutputTest {
         val (a, b, c) = events.results()
         assertEquals(listOf("Main.A", "Main.B", "Main.C"), listOf(a.name, b.name, c.name))
         assertNull(a.failure)
-        assertEquals(60_035, a.millis)
+        assertEquals(60_035L, a.millis)
         assertEquals(2, a.log.lines().count { "Main.A" in it })
         assertTrue(b.failure!!.startsWith("a.dfy(5,15): Error:"))
         assertEquals("assertion might not hold", failureSummary(b.failure))
-        assertEquals(1_500, b.millis)
+        assertEquals(1_500L, b.millis)
         assertNull(c.failure)
         assertTrue("Warning" in c.log)
         val summary = events.filterIsInstance<ProofEvent.Text>().last().text
@@ -86,7 +86,7 @@ class ProofOutputTest {
         ).results().single()
         assertEquals("", timeout.failure)
         assertEquals("Could not be verified", failureSummary(timeout.failure!!))
-        assertEquals(30_000, timeout.millis)
+        assertEquals(30_000L, timeout.millis)
     }
 
     @Test fun rejectedSourcesBecomeOneFailureInsteadOfAnEmptyTree() {
