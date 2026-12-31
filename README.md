@@ -51,7 +51,7 @@ To see a failing proof, open [Usages.dfy](examples/Usages.dfy) and turn on **Too
 
 ## Features
 
-| | |
+| Feature | What it does |
 | --- | --- |
 | **Live verification** | Icons and a colored gutter stripe show what is proved, what is being checked and which line fails. Click an icon, or use **Verify Declaration at Caret**, to verify a single declaration. |
 | **Counterexamples** | See the values that break a proof beside the code, or copy them as `assume` statements. |
