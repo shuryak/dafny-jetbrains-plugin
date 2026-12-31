@@ -53,6 +53,30 @@ class DafnyNamesTest {
         check("datatype A = A(<1>id: int) datatype B = B(<2>id: int) method M() { print unknown().<caret>id; }")
     }
 
+    @Test fun findsMembersOfTypesWithAConstraint() {
+        for (type in listOf(
+            "newtype N = x: int | 0 <= x < 10", "newtype N = x | x in {1, 3} witness 3", "newtype N = x: int | true ghost witness *",
+            "datatype N = A | ghost B(x: int)", "datatype N = ghost A | B",
+        )) check("$type { const <1>Top := 9 } const y := N.<caret>Top")
+        // The constraint sees the bound variable, the members don't.
+        check("newtype N = <1>x: int | 0 <= <caret>x { }")
+        check("newtype N = x: int | 0 <= x { static const <1>x := 1 static const y := <caret>x }")
+    }
+
+    @Test fun aLetExpressionInAContractIsNotAField() {
+        val contract = "ensures var a := x; var b := a; a == b"
+        check("class C { method M(x: int) $contract { var <1>y := 1; print <caret>y; } }")
+        check("class C { method M(x: int) $contract var <1>b: int method N() { print <caret>b; } }")
+        check("class C { method M() decreases * var <1>b: int method N() { print <caret>b; } }")
+        // Without the semicolon, the next declaration is still there.
+        check("class C { method M() ensures var a := method <1>N() { <caret>N(); } }")
+    }
+
+    @Test fun someKeywordsAreNamesToo() {
+        check("method <1>least() { <caret>least(); }")
+        check("const <1>to := 1 least predicate P() { <caret>to == 1 }")
+    }
+
     @Test fun brokenCodeStillNavigates() {
         check("function <1>F(x: int): int { x\nmethod M() { var y := <caret>F(1; }")
         check("module M { function <1>F(): int { ) } }\nlemma L() { M.<caret>F(); \" }")

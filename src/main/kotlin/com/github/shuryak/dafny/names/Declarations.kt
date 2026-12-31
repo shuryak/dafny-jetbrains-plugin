@@ -3,7 +3,7 @@ package com.github.shuryak.dafny.names
 internal val MODIFIERS = setOf("abstract", "ghost", "static", "opaque", "twostate", "least", "greatest", "replaceable")
 private val TYPES = setOf("datatype", "codatatype", "type", "newtype", "class", "trait")
 private val CALLABLES = setOf("function", "predicate", "method", "lemma", "constructor", "iterator")
-private val STARTS = MODIFIERS + TYPES + CALLABLES + setOf("module", "import", "export", "include", "const")
+private val STARTS = TYPES + CALLABLES + setOf("module", "import", "export", "include", "const")
 private val CLAUSES = setOf("requires", "ensures", "reads", "modifies", "decreases", "invariant", "witness")
 private val QUANTIFIERS = setOf("forall", "exists", "set", "iset", "map", "imap")
 
@@ -20,13 +20,33 @@ internal class Declarations(private val source: Source) {
     private fun isStart(index: Int, inType: Boolean): Boolean {
         val word = text(index)
         if (word == "var") return inType
-        if (word !in STARTS || text(index - 1) == "by") return false
-        return source.tokens[index].kind == TokenKind.WORD && text(index + 1) !in setOf(":", ":=", ".", ",", ")")
+        // `ghost` also stands before a constructor of a datatype, and `least` can be a name.
+        if (word in MODIFIERS) return isStart(index + 1, inType)
+        return word in STARTS && text(index - 1) != "by" && text(index + 1) !in setOf(":", ":=", ".", ",", ")")
+    }
+
+    /** Whether `var` at [index] starts an expression rather than a field, for example after `ensures`. */
+    private fun isLet(index: Int): Boolean {
+        val before = source.tokens.getOrNull(index - 1) ?: return false
+        return text(index) == "var" && when (before.kind) {
+            TokenKind.SYMBOL -> before.text !in setOf(")", "]", "}", ">", "{", ";", "*")
+            TokenKind.WORD -> before.text in CLAUSES + setOf("then", "else", "in")
+            TokenKind.LITERAL -> false
+        }
     }
 
     private fun declarationEnd(from: Int, limit: Int, inType: Boolean): Int {
         var at = from
         while (at < limit) {
+            if (isLet(at)) {
+                // The body of `var x := 1; var y := 2; x + y` follows the last semicolon.
+                while (at < limit && text(at) == "var") {
+                    at = generateSequence(at + 1, source::skip)
+                        .first { it >= limit || text(it) == ";" || isStart(it, false) }
+                    if (text(at) == ";") at++
+                }
+                continue
+            }
             if (isStart(at, inType)) return at
             at = source.skip(at)
         }
@@ -115,13 +135,14 @@ internal class Declarations(private val source: Source) {
             at++
             if (text(keyword).endsWith("datatype")) at = constructors(type, at, limit)
             else if (source.isName(at) && text(at + 1) in setOf(":", "|")) {
-                val bound = declare(SymbolKind.LOCAL, at, type, at until limit)
+                val body = bodyStart(at + 1, limit)
+                val bound = declare(SymbolKind.LOCAL, at, type, at until body)
                 if (text(at + 1) == ":") {
                     bound.type = at + 2
                     type.type = at + 2
                 }
-                locals(type, at + 1, limit)
-                return
+                locals(type, at + 1, body)
+                at = body
             } else {
                 type.type = at
                 at = source.skipType(at)
@@ -226,11 +247,15 @@ internal class Declarations(private val source: Source) {
     private fun isDisplay(brace: Int): Boolean {
         val before = source.tokens.getOrNull(brace - 1) ?: return false
         return when (before.kind) {
-            TokenKind.SYMBOL -> before.text !in setOf(")", "]", "}", ">", "|")
+            TokenKind.SYMBOL -> before.text !in setOf(")", "]", "}", ">", "|") && text(brace - 2) != "witness"
             TokenKind.WORD -> before.text in setOf("in", "then", "else", "return", "case", "print")
             TokenKind.LITERAL -> false
         }
     }
+
+    /** The brace that starts a body after [from], or [limit]. */
+    private fun bodyStart(from: Int, limit: Int): Int =
+        generateSequence(from, source::skip).first { it >= limit || text(it) == "{" && !isDisplay(it) }
 
     private fun local(owner: Symbol, at: Int, extent: IntRange, origin: Origin? = null, value: Int = -1) =
         declare(SymbolKind.LOCAL, at, owner, extent).also {
@@ -252,16 +277,14 @@ internal class Declarations(private val source: Source) {
                     at += 2
                 }
                 word == "for" && source.isName(at + 1) -> {
-                    val body = generateSequence(at + 1) { source.skip(it) }
-                        .first { it >= limit || text(it) == "{" && !isDisplay(it) }
+                    val body = bodyStart(at + 1, limit)
                     local(owner, at + 1, at + 1 until if (body < limit) source.skip(body) else limit)
                     at += 2
                 }
                 word == "case" -> at = pattern(owner, at + 1, limit)
                 word in QUANTIFIERS && source.isName(at + 1) -> at = quantifier(owner, at + 1, limit)
                 word == "if" && source.isName(at + 1) && binds(at + 1) -> {
-                    val body = generateSequence(at + 1) { source.skip(it) }
-                        .first { it >= limit || text(it) == "{" && !isDisplay(it) }
+                    val body = bodyStart(at + 1, limit)
                     local(owner, at + 1, at + 1 until if (body < limit) source.skip(body) else limit)
                     at += 2
                 }

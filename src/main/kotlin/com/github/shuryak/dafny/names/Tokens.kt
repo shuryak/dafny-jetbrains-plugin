@@ -4,7 +4,7 @@ internal enum class TokenKind { WORD, LITERAL, SYMBOL }
 
 internal class Token(val kind: TokenKind, val text: String, val start: Int) {
     val end get() = start + text.length
-    val isName get() = kind == TokenKind.WORD && text !in KEYWORDS && text != "_"
+    val isName get() = kind == TokenKind.WORD && (text !in KEYWORDS || text in NAMES) && text != "_"
     override fun toString() = text
 }
 
@@ -16,6 +16,9 @@ internal val KEYWORDS = """
     reads real refines requires return returns reveal reveals seq set static string then this trait true twostate
     to type unchanged var while witness yield yields
 """.split(Regex("\\s+")).filter(String::isNotEmpty).toSet()
+
+/** Keywords that Dafny also accepts as names. */
+private val NAMES = setOf("greatest", "least", "opaque", "reveal", "to")
 
 private val SYMBOLS = listOf("<==>", "==>", "<==", ":=", ":|", ":-", "::", "=>", "==", "!=", "<=", ">=", "<-", "->",
     "&&", "||", "..", "{:")
