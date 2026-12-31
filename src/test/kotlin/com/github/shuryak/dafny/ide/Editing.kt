@@ -1,6 +1,13 @@
 package com.github.shuryak.dafny.ide
 
-import com.github.shuryak.dafny.*
+import com.github.shuryak.dafny.editor.VerificationStripe
+import com.github.shuryak.dafny.lsp.CompilationStatus
+import com.github.shuryak.dafny.lsp.DafnyDecorations
+import com.github.shuryak.dafny.lsp.DafnyDescriptor
+import com.github.shuryak.dafny.lsp.StripeHover
+import com.github.shuryak.dafny.lsp.SymbolStatus
+import com.github.shuryak.dafny.lsp.Verifiable
+import com.github.shuryak.dafny.lsp.Verification
 import com.intellij.openapi.components.service
 import com.intellij.openapi.editor.Editor
 import com.intellij.openapi.editor.EditorFactory

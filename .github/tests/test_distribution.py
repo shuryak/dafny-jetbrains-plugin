@@ -32,8 +32,8 @@ class DistributionTest(unittest.TestCase):
         </idea-plugin>"""
         self.jar["com/github/shuryak/dafny/Action.class"] = b"stub"
         # The real LSP descriptor is packaged above, so stub whatever it registers.
-        registered = re.findall(rb'"(com\.github\.shuryak\.dafny\.\w+)"', self.jar["META-INF/dafny-lsp.xml"])
-        self.assertIn(b"com.github.shuryak.dafny.DafnyLspProvider", registered)
+        registered = re.findall(rb'"(com\.github\.shuryak\.dafny\.[\w.]+)"', self.jar["META-INF/dafny-lsp.xml"])
+        self.assertIn(b"com.github.shuryak.dafny.lsp.DafnyLspProvider", registered)
         for name in registered:
             self.jar[name.decode().replace(".", "/") + ".class"] = b"stub"
 
@@ -54,7 +54,7 @@ class DistributionTest(unittest.TestCase):
             validate(self.archive(), "1.2.3")
 
     def test_missing_registered_implementation(self):
-        for name in ("Action", "DafnyLspProvider"):
+        for name in ("Action", "lsp/DafnyLspProvider"):
             key = f"com/github/shuryak/dafny/{name}.class"
             data = self.jar.pop(key)
             with self.subTest(name=name), self.assertRaisesRegex(KeyError, name):

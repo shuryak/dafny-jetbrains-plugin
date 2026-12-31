@@ -1,7 +1,7 @@
 package com.github.shuryak.dafny.ide
 
-import com.github.shuryak.dafny.DafnyColors
-import com.github.shuryak.dafny.Verification
+import com.github.shuryak.dafny.editor.DafnyColors
+import com.github.shuryak.dafny.lsp.Verification
 import com.intellij.openapi.actionSystem.ActionGroup
 import com.intellij.openapi.actionSystem.ActionPlaces
 import com.intellij.openapi.editor.Editor

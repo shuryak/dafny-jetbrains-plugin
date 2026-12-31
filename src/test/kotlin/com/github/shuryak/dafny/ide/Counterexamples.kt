@@ -1,7 +1,7 @@
 package com.github.shuryak.dafny.ide
 
-import com.github.shuryak.dafny.CounterexampleRenderer
-import com.github.shuryak.dafny.Verification
+import com.github.shuryak.dafny.lsp.CounterexampleRenderer
+import com.github.shuryak.dafny.lsp.Verification
 import com.intellij.openapi.actionSystem.ToggleAction
 import com.intellij.openapi.editor.Editor
 import com.intellij.openapi.editor.EditorFactory

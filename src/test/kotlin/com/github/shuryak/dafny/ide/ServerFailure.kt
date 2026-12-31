@@ -1,6 +1,8 @@
 package com.github.shuryak.dafny.ide
 
-import com.github.shuryak.dafny.*
+import com.github.shuryak.dafny.DafnyServerControl
+import com.github.shuryak.dafny.DafnySettings
+import com.github.shuryak.dafny.lsp.Verification
 import com.intellij.openapi.components.service
 
 internal suspend fun Scenario.checkServerFailure() {

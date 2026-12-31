@@ -1,6 +1,12 @@
 package com.github.shuryak.dafny.ide
 
-import com.github.shuryak.dafny.*
+import com.github.shuryak.dafny.DafnyServerControl
+import com.github.shuryak.dafny.DafnySettings
+import com.github.shuryak.dafny.VerifyOn
+import com.github.shuryak.dafny.editor.VerificationStripe
+import com.github.shuryak.dafny.lsp.StripeHover
+import com.github.shuryak.dafny.lsp.Verification
+import com.github.shuryak.dafny.settings.DafnyConfigurable
 import com.intellij.openapi.components.service
 import com.intellij.openapi.editor.Editor
 import com.intellij.openapi.editor.markup.HighlighterLayer

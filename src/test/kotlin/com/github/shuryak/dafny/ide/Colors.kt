@@ -1,6 +1,9 @@
 package com.github.shuryak.dafny.ide
 
-import com.github.shuryak.dafny.*
+import com.github.shuryak.dafny.editor.DafnyColorPage
+import com.github.shuryak.dafny.editor.DafnyColors
+import com.github.shuryak.dafny.editor.VerificationStripe
+import com.github.shuryak.dafny.lsp.Verification
 import com.intellij.application.options.colors.ColorAndFontOptions
 import com.intellij.openapi.editor.DefaultLanguageHighlighterColors
 import com.intellij.openapi.editor.colors.EditorColorsManager

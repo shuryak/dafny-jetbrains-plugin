@@ -3,8 +3,8 @@ package com.github.shuryak.dafny.ide
 import com.github.shuryak.dafny.DAFNY_CONFIG
 import com.github.shuryak.dafny.DafnyBackend
 import com.github.shuryak.dafny.DafnyServerControl
-import com.github.shuryak.dafny.Verification
 import com.github.shuryak.dafny.createDafnyConfig
+import com.github.shuryak.dafny.lsp.Verification
 import com.intellij.codeInsight.lookup.LookupManager
 import com.intellij.codeInsight.lookup.impl.LookupImpl
 import com.intellij.openapi.actionSystem.IdeActions

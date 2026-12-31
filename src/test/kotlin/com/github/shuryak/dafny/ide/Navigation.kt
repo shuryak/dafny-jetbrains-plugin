@@ -1,6 +1,6 @@
 package com.github.shuryak.dafny.ide
 
-import com.github.shuryak.dafny.Verification
+import com.github.shuryak.dafny.lsp.Verification
 import com.intellij.openapi.actionSystem.AnAction
 import com.intellij.openapi.actionSystem.IdeActions
 import com.intellij.openapi.actionSystem.MouseShortcut

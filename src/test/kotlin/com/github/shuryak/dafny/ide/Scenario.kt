@@ -1,7 +1,11 @@
 package com.github.shuryak.dafny.ide
 
-import com.github.shuryak.dafny.*
 import com.github.shuryak.dafny.execution.RunIcon
+import com.github.shuryak.dafny.lsp.DafnyLspProvider
+import com.github.shuryak.dafny.lsp.RESULTS_WINDOW
+import com.github.shuryak.dafny.lsp.StatusIcon
+import com.github.shuryak.dafny.lsp.StripeRenderer
+import com.github.shuryak.dafny.lsp.Verification
 import com.intellij.ide.DataManager
 import com.intellij.ide.GeneralSettings
 import com.intellij.openapi.actionSystem.ActionManager

@@ -1,0 +1,25 @@
+package com.github.shuryak.dafny.lsp
+
+import org.eclipse.lsp4j.Location
+import org.eclipse.lsp4j.LocationLink
+import org.eclipse.lsp4j.Position
+import org.eclipse.lsp4j.Range
+import org.eclipse.lsp4j.jsonrpc.messages.Either
+import org.junit.Assert.*
+import org.junit.Test
+
+class DafnyNavigationTest {
+    @Test fun navigationDistinguishesDeclarationsFromOtherFilesAndAmbiguity() {
+        val uri = "file:///demo.dfy"
+        val range = Range(Position(1, 7), Position(1, 16))
+        val self = Location(uri, range)
+        val other = Location("file:///other.dfy", range)
+        fun kind(vararg results: Location) = definitionKind(Either.forLeft(results.toList()), uri, range.start)
+        assertNull(kind())
+        assertEquals(DefinitionKind.DECLARATION, kind(self, self))
+        assertEquals(DefinitionKind.REFERENCE, kind(other))
+        assertEquals(DefinitionKind.REFERENCE, kind(self, other))
+        val link = LocationLink(uri, Range(Position(0, 0), Position(3, 0)), range)
+        assertEquals(DefinitionKind.DECLARATION, definitionKind(Either.forRight(listOf(link)), uri, range.start))
+    }
+}

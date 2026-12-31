@@ -2,9 +2,8 @@ package com.github.shuryak.dafny.execution
 
 import com.github.shuryak.dafny.DafnyAction
 import com.github.shuryak.dafny.DafnyCommand
-import com.github.shuryak.dafny.launch
+import com.github.shuryak.dafny.lsp.offset
 import com.github.shuryak.dafny.names.identifierAt
-import com.github.shuryak.dafny.offset
 import com.github.shuryak.dafny.sdk.DafnySdks
 import com.intellij.execution.ExecutionException
 import com.intellij.execution.process.CapturingProcessHandler

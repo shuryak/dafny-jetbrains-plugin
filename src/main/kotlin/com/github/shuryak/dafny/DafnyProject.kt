@@ -1,5 +1,6 @@
 package com.github.shuryak.dafny
 
+import com.intellij.openapi.util.IconLoader
 import com.intellij.openapi.vfs.VirtualFile
 import java.nio.file.FileAlreadyExistsException
 import java.nio.file.Files
@@ -12,6 +13,8 @@ internal fun isDafnyFile(name: String) =
     name.endsWith(".dfy") || name.endsWith(".dfyi") || name == DAFNY_CONFIG
 
 internal val VirtualFile.isDafnySource get() = extension == "dfy" || extension == "dfyi"
+
+internal val dafnyFileIcon get() = IconLoader.getIcon("/icons/dafnyFile.svg", DafnyBackend::class.java)
 
 internal enum class DafnyBackend(val id: String, private val label: String) {
     CSHARP("cs", "C#"), GO("go", "Go"), JAVASCRIPT("js", "JavaScript"),

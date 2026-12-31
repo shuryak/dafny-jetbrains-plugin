@@ -22,7 +22,7 @@
     </dependencies>
 
     <extensions defaultExtensionNs="com.intellij">
-        <fileIconProvider implementation="com.github.shuryak.dafny.DafnyFileIconProvider"/>
+        <fileIconProvider implementation="com.github.shuryak.dafny.editor.DafnyFileIconProvider"/>
         <sdkType implementation="com.github.shuryak.dafny.sdk.DafnySdkType"/>
         <newProjectWizard.languageGenerator implementation="com.github.shuryak.dafny.wizard.DafnyProjectWizard"/>
         <internalFileTemplate name="Dafny File"/>
@@ -33,19 +33,19 @@
         <configurationType implementation="com.github.shuryak.dafny.execution.DafnyConfigurationType"/>
         <runConfigurationProducer implementation="com.github.shuryak.dafny.execution.DafnyConfigurationProducer"/>
         <projectConfigurable parentId="language" id="com.github.shuryak.dafny.settings" displayName="Dafny"
-                             instance="com.github.shuryak.dafny.DafnyConfigurable"/>
-        <textmate.bundleProvider implementation="com.github.shuryak.dafny.DafnyBundleProvider"/>
+                             instance="com.github.shuryak.dafny.settings.DafnyConfigurable"/>
+        <textmate.bundleProvider implementation="com.github.shuryak.dafny.editor.DafnyBundleProvider"/>
         <notificationGroup id="Dafny" displayType="BALLOON"/>
-        <colorSettingsPage implementation="com.github.shuryak.dafny.DafnyColorPage"/>
+        <colorSettingsPage implementation="com.github.shuryak.dafny.editor.DafnyColorPage"/>
         <additionalTextAttributes scheme="Default" file="colorSchemes/Dafny.xml"/>
         <additionalTextAttributes scheme="Darcula" file="colorSchemes/Dafny.xml"/>
         <defaultLiveTemplates file="/liveTemplates/Dafny.xml"/>
-        <liveTemplateContext contextId="DAFNY" implementation="com.github.shuryak.dafny.DafnyTemplateContext"/>
-        <completion.contributor language="textmate" implementationClass="com.github.shuryak.dafny.DafnyCompletion"/>
+        <liveTemplateContext contextId="DAFNY" implementation="com.github.shuryak.dafny.editor.DafnyTemplateContext"/>
+        <completion.contributor language="textmate" implementationClass="com.github.shuryak.dafny.editor.DafnyCompletion"/>
         <completion.contributor language="any" order="first"
-                                implementationClass="com.github.shuryak.dafny.ProjectOptionCompletion"/>
-        <lookup.charFilter implementation="com.github.shuryak.dafny.ProjectOptionCharFilter"/>
-        <annotator language="textmate" implementationClass="com.github.shuryak.dafny.DafnyFieldAnnotator"/>
+                                implementationClass="com.github.shuryak.dafny.editor.ProjectOptionCompletion"/>
+        <lookup.charFilter implementation="com.github.shuryak.dafny.editor.ProjectOptionCharFilter"/>
+        <annotator language="textmate" implementationClass="com.github.shuryak.dafny.editor.DafnyFieldAnnotator"/>
         <annotator language="textmate" implementationClass="com.github.shuryak.dafny.execution.RunAnnotator"/>
     </extensions>
 
@@ -62,26 +62,26 @@
         <group id="Dafny.Menu" text="Dafny" popup="true">
             <add-to-group group-id="EditorPopupMenu" anchor="last"/>
             <add-to-group group-id="ToolsMenu" anchor="last"/>
-            <action id="Dafny.Verify" class="com.github.shuryak.dafny.VerifyDafnyAction" text="Verify Dafny File"/>
-            <action id="Dafny.VerifyProject" class="com.github.shuryak.dafny.VerifyDafnyProjectAction"
+            <action id="Dafny.Verify" class="com.github.shuryak.dafny.execution.VerifyDafnyAction" text="Verify Dafny File"/>
+            <action id="Dafny.VerifyProject" class="com.github.shuryak.dafny.execution.VerifyDafnyProjectAction"
                     text="Verify Dafny Project" description="Verify the nearest dfyconfig.toml"/>
-            <action id="Dafny.Analyze" class="com.github.shuryak.dafny.AnalyzeDafnyAction"
+            <action id="Dafny.Analyze" class="com.github.shuryak.dafny.execution.AnalyzeDafnyAction"
                     text="Analyze Proofs" description="Find unused and contradictory parts of the proofs in this file"/>
-            <action id="Dafny.Measure" class="com.github.shuryak.dafny.MeasureDafnyAction"
+            <action id="Dafny.Measure" class="com.github.shuryak.dafny.execution.MeasureDafnyAction"
                     text="Measure Proof Stability" description="Repeat the proofs of this file with different random seeds"/>
-            <action id="Dafny.Build" class="com.github.shuryak.dafny.BuildDafnyAction" text="Build Dafny"/>
-            <action id="Dafny.BuildCustom" class="com.github.shuryak.dafny.CustomBuildDafnyAction"
+            <action id="Dafny.Build" class="com.github.shuryak.dafny.execution.BuildDafnyAction" text="Build Dafny"/>
+            <action id="Dafny.BuildCustom" class="com.github.shuryak.dafny.execution.CustomBuildDafnyAction"
                     text="Build Dafny with Custom Arguments…"/>
-            <action id="Dafny.Run" class="com.github.shuryak.dafny.RunDafnyAction"
+            <action id="Dafny.Run" class="com.github.shuryak.dafny.execution.RunDafnyAction"
                     text="Run Dafny Program" description="Run the program without verification"/>
-            <action id="Dafny.Test" class="com.github.shuryak.dafny.TestDafnyAction"
+            <action id="Dafny.Test" class="com.github.shuryak.dafny.execution.TestDafnyAction"
                     text="Run Dafny Tests" description="Execute test methods without verification"/>
             <action id="Dafny.Audit" class="com.github.shuryak.dafny.execution.AuditDafnyAction"
                     text="Audit Dafny Assumptions" description="List everything that is trusted without a proof"/>
             <separator/>
-            <action id="Dafny.ProjectFile" class="com.github.shuryak.dafny.DafnyProjectFileAction"
+            <action id="Dafny.ProjectFile" class="com.github.shuryak.dafny.wizard.DafnyProjectFileAction"
                     text="Open or Create dfyconfig.toml…"/>
-            <action id="Dafny.ManageSdk" class="com.github.shuryak.dafny.DafnyManageSdkAction"
+            <action id="Dafny.ManageSdk" class="com.github.shuryak.dafny.settings.DafnyManageSdkAction"
                     text="Manage Dafny SDKs…"/>
         </group>
     </actions>

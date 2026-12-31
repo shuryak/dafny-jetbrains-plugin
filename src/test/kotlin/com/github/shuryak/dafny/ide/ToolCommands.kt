@@ -1,6 +1,7 @@
 package com.github.shuryak.dafny.ide
 
 import com.github.shuryak.dafny.execution.DafnyToolProfile
+import com.github.shuryak.dafny.lsp.Verification
 import com.intellij.execution.ExecutionListener
 import com.intellij.execution.ExecutionManager
 import com.intellij.execution.configurations.RunProfile

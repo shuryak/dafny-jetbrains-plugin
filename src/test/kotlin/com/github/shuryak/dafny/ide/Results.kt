@@ -1,6 +1,10 @@
 package com.github.shuryak.dafny.ide
 
-import com.github.shuryak.dafny.*
+import com.github.shuryak.dafny.editor.VerificationStripe
+import com.github.shuryak.dafny.lsp.ProofReport
+import com.github.shuryak.dafny.lsp.ProofResult
+import com.github.shuryak.dafny.lsp.RESULTS_WINDOW
+import com.github.shuryak.dafny.lsp.Verification
 import com.intellij.openapi.editor.Editor
 import com.intellij.openapi.editor.LogicalPosition
 import com.intellij.openapi.editor.ScrollType
