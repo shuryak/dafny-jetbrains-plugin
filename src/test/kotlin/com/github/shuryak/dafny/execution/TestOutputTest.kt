@@ -2,12 +2,12 @@ package com.github.shuryak.dafny.execution
 
 import com.github.shuryak.dafny.DafnyOptions
 import com.github.shuryak.dafny.names.Source
+import com.github.shuryak.dafny.output
+import com.github.shuryak.dafny.realDafny
 import org.junit.Assert.*
-import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
-import java.util.concurrent.TimeUnit
 import kotlin.io.path.readText
 
 class TestOutputTest {
@@ -55,8 +55,7 @@ class TestOutputTest {
     }
 
     @Test fun realDafnyRunsExactlyTheChosenTest() {
-        val cli = System.getenv("DAFNY_TEST_CLI")
-        assumeTrue("Set DAFNY_TEST_CLI to run real tests", !cli.isNullOrBlank())
+        val toolchain = DafnyOptions(cliPath = realDafny())
         val source = temporary.newFile("Shop.dfy")
         source.writeText("""
             module Shop {
@@ -71,15 +70,8 @@ class TestOutputTest {
         assertEquals(listOf("Shop.Free?", "Shop.Free", "Shop.Fre", "Shop.Freed", "Big.Shop.Free"), names)
         fun run(name: String?): List<ProofEvent.Finished> {
             val options = DafnyRunOptions().apply { start(source.path, name, true); target = "py" }
-            val plan = options.commandLine(DafnyOptions(cliPath = cli), temporary.root.toPath())
-            val output = temporary.newFile().toPath()
-            val process = plan.toProcessBuilder().redirectErrorStream(true).redirectOutput(output.toFile()).start()
-            try {
-                assertTrue(process.waitFor(45, TimeUnit.SECONDS))
-                return events(output.readText(), process.exitValue()).results()
-            } finally {
-                if (process.isAlive) process.destroyForcibly()
-            }
+            val (code, text) = options.commandLine(toolchain, temporary.root.toPath()).toProcessBuilder().output()
+            return events(text, code).results()
         }
         assertEquals(listOf("Shop.Free"), run("Shop.Free").map { it.name })
         val question = run("Shop.Free?").single()

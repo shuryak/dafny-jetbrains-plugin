@@ -1,14 +1,13 @@
 package com.github.shuryak.dafny.editor
 
+import com.github.shuryak.dafny.output
+import com.github.shuryak.dafny.realDafny
 import org.junit.Assert.*
-import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.w3c.dom.Element
-import java.util.concurrent.TimeUnit
 import javax.xml.parsers.DocumentBuilderFactory
-import kotlin.io.path.readText
 import kotlin.io.path.writeText
 
 class LiveTemplatesTest {
@@ -42,8 +41,7 @@ class LiveTemplatesTest {
     }
 
     @Test fun realDafnyAcceptsEveryTemplate() {
-        val cli = System.getenv("DAFNY_TEST_CLI")
-        assumeTrue("Set DAFNY_TEST_CLI to check templates", !cli.isNullOrBlank())
+        val cli = realDafny()
         val source = temporary.root.toPath().resolve("templates.dfy")
         source.writeText(templates.entries.joinToString("\n") { (name, text) ->
             val code = when (name) {
@@ -54,15 +52,7 @@ class LiveTemplatesTest {
             }
             "module Check_$name {\n$code\n}"
         })
-        val output = temporary.root.toPath().resolve("output.log")
         // Quantifiers over placeholders have no trigger, which is only a warning.
-        val process = ProcessBuilder(cli, "resolve", "--allow-warnings", source.toString())
-            .redirectErrorStream(true).redirectOutput(output.toFile()).start()
-        try {
-            assertTrue(process.waitFor(60, TimeUnit.SECONDS))
-            assertEquals(output.readText() + source.readText(), 0, process.exitValue())
-        } finally {
-            if (process.isAlive) process.destroyForcibly()
-        }
+        ProcessBuilder(cli, "resolve", "--allow-warnings", source.toString()).output().success()
     }
 }

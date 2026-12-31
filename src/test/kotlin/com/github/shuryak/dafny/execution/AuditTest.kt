@@ -3,12 +3,12 @@ package com.github.shuryak.dafny.execution
 import com.github.shuryak.dafny.DafnyCommand
 import com.github.shuryak.dafny.DafnyOptions
 import com.github.shuryak.dafny.command
+import com.github.shuryak.dafny.output
+import com.github.shuryak.dafny.realDafny
 import org.junit.Assert.*
-import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
-import java.util.concurrent.TimeUnit
 
 class AuditTest {
     @get:Rule val temporary = TemporaryFolder()
@@ -32,8 +32,7 @@ class AuditTest {
     }
 
     @Test fun realDafnyReportsEveryKindAtItsSource() {
-        val cli = System.getenv("DAFNY_TEST_CLI")
-        assumeTrue("Set DAFNY_TEST_CLI to run a real audit", !cli.isNullOrBlank())
+        val options = DafnyOptions(cliPath = realDafny())
         val source = temporary.newFile("Bank.dfy")
         source.writeText("""
             module Bank {
@@ -44,25 +43,14 @@ class AuditTest {
               method Proved() { assert true; }
             }
         """.trimIndent())
-        fun audit(): Pair<Int, String> {
-            val process = ProcessBuilder(DafnyOptions(cliPath = cli).command(DafnyCommand.AUDIT, source.path))
-                .redirectErrorStream(true).start()
-            try {
-                val output = process.inputStream.bufferedReader().readText()
-                assertTrue(process.waitFor(30, TimeUnit.SECONDS))
-                return process.exitValue() to output
-            } finally {
-                if (process.isAlive) process.destroyForcibly()
-            }
-        }
-        val (code, output) = audit()
-        assertEquals(output, 0, code)
+        fun audit() = ProcessBuilder(options.command(DafnyCommand.AUDIT, source.path)).output()
+        val output = audit().success()
         val lines = source.readLines()
         val places = assumptions(output).map { it.declaration to lines[it.link.line - 1].drop(it.link.column).substringBefore(' ').substringBefore('(') }
         assertEquals(output, setOf("Trusted" to "Trusted", "NoBody" to "NoBody", "Pay" to "assume", "Skipped" to "Skipped"), places.toSet())
         assertEquals(5, places.size)
         assertEquals(2, assumptions(output).count { it.intended })
         source.appendText("\nmethod Broken( {")
-        assertNotEquals(0, audit().first)
+        assertNotEquals(0, audit().code)
     }
 }

@@ -1,5 +1,6 @@
 package com.github.shuryak.dafny.sdk
 
+import com.github.shuryak.dafny.output
 import org.junit.Assert.*
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
@@ -12,7 +13,6 @@ import java.nio.file.Path
 import java.security.MessageDigest
 import java.util.HexFormat
 import java.util.concurrent.CancellationException
-import java.util.concurrent.TimeUnit.SECONDS
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
 
@@ -248,19 +248,10 @@ class DafnySdkTest {
         assertEquals(sdk, distribution.install(target = destination))
         assertEquals(sdk, distribution.install(archive, destination))
         assertEquals("keep", marker.readText())
-        val output = root.resolve("result.txt")
         val file = root.resolve("Simple.dfy")
         file.writeText("method Verify(x: int) { assert x + 1 > x; }")
-        val process = ProcessBuilder(sdk.home.resolve(DafnyInstallation.executable).toString(), "verify",
-            file.toString())
-            .apply { environment()["PATH"] = "" }
-            .directory(root.toFile()).redirectErrorStream(true).redirectOutput(output.toFile()).start()
-        try {
-            assertTrue(process.waitFor(30, SECONDS))
-            assertEquals(output.readText(), 0, process.exitValue())
-            assertTrue(output.readText().contains("1 verified, 0 errors"))
-        } finally {
-            if (process.isAlive) process.destroyForcibly()
-        }
+        val output = ProcessBuilder(sdk.home.resolve(DafnyInstallation.executable).toString(), "verify", file.toString())
+            .apply { environment()["PATH"] = "" }.directory(root.toFile()).output().success()
+        assertTrue(output, output.contains("1 verified, 0 errors"))
     }
 }

@@ -2,15 +2,14 @@ package com.github.shuryak.dafny.execution
 
 import com.github.shuryak.dafny.DafnyOptions
 import com.github.shuryak.dafny.dafnyProjectConfig
+import com.github.shuryak.dafny.output
+import com.github.shuryak.dafny.realDafny
 import com.intellij.execution.ExecutionException
 import com.intellij.execution.configurations.GeneralCommandLine
 import org.junit.Assert.*
-import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
-import java.util.concurrent.TimeUnit
-import kotlin.io.path.readText
 import kotlin.io.path.writeText
 
 class DafnyExecutionTest {
@@ -54,8 +53,7 @@ class DafnyExecutionTest {
     }
 
     @Test fun realRunUsesConfiguredEntryAndForwardsOptionLikeProgramArguments() {
-        val cli = System.getenv("DAFNY_TEST_CLI")
-        assumeTrue("Set DAFNY_TEST_CLI to run the real configuration test", !cli.isNullOrBlank())
+        val cli = realDafny()
         val root = temporary.root.toPath()
         val source = temporary.newFile("Main.dfy")
         source.writeText("""
@@ -72,19 +70,8 @@ class DafnyExecutionTest {
             mainMethod = "Demo.Main"
             programArguments = "\"left side\" --right"
         }
-        val plan = options.commandLine(DafnyOptions(cliPath = cli), root)
-        val output = root.resolve("output.log")
-        val process = ProcessBuilder(plan.getCommandLineList(null)).directory(plan.workingDirectory?.toFile())
-            .apply { environment()["PYTHONPYCACHEPREFIX"] = root.resolve("cache").toString() }
-            .redirectErrorStream(true).redirectOutput(output.toFile()).start()
-        try {
-            assertTrue(process.waitFor(45, TimeUnit.SECONDS))
-            val text = output.readText()
-            assertEquals(text, 0, process.exitValue())
-            assertTrue(text, text.contains("left side|--right"))
-            assertFalse(text.contains("wrong entry"))
-        } finally {
-            if (process.isAlive) process.destroyForcibly()
-        }
+        val text = options.commandLine(DafnyOptions(cliPath = cli), root).toProcessBuilder().output().success()
+        assertTrue(text, text.contains("left side|--right"))
+        assertFalse(text.contains("wrong entry"))
     }
 }

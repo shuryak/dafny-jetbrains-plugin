@@ -1,15 +1,12 @@
 package com.github.shuryak.dafny
 
 import org.junit.Assert.*
-import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.nio.file.Path
-import java.util.concurrent.TimeUnit
 import kotlin.io.path.copyTo
 import kotlin.io.path.isRegularFile
-import kotlin.io.path.readText
 
 class DafnyCliTest {
     @get:Rule val temporary = TemporaryFolder()
@@ -53,27 +50,11 @@ class DafnyCliTest {
     }
 
     @Test fun executeAllCommandsWithPythonBackend() {
-        val cli = System.getenv("DAFNY_TEST_CLI")
-        assumeTrue("Set DAFNY_TEST_CLI to run the CLI integration test", !cli.isNullOrBlank())
+        val options = DafnyOptions(cliPath = realDafny(), dafnyRunArguments = "--target:py")
         val project = temporary.root.toPath()
         val input = Path.of("examples/Hello.dfy").copyTo(project.resolve("Hello.dfy"))
-        val options = DafnyOptions(cliPath = cli, dafnyRunArguments = "--target:py")
-
-        fun execute(command: DafnyCommand): String {
-            val output = project.resolve("${command.verb}.log")
-            val process = ProcessBuilder(options.command(command, input.toString()))
-                .apply { environment()["PYTHONPYCACHEPREFIX"] = project.resolve("pycache").toString() }
-                .directory(project.toFile()).redirectErrorStream(true).redirectOutput(output.toFile()).start()
-            try {
-                assertTrue("Timed out running $command", process.waitFor(60, TimeUnit.SECONDS))
-                val text = output.readText()
-                assertEquals(text, 0, process.exitValue())
-                return text
-            } finally {
-                if (process.isAlive) process.destroyForcibly()
-            }
-        }
-
+        fun execute(command: DafnyCommand) =
+            ProcessBuilder(options.command(command, input.toString())).directory(project.toFile()).output().success()
         execute(DafnyCommand.VERIFY)
         execute(DafnyCommand.BUILD)
         assertTrue(project.resolve("bin/Hello-py/__main__.py").isRegularFile())

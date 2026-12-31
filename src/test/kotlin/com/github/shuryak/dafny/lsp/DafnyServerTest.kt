@@ -9,6 +9,7 @@ import com.github.shuryak.dafny.names.Names
 import com.github.shuryak.dafny.names.Source
 import com.github.shuryak.dafny.names.SymbolKind
 import com.github.shuryak.dafny.names.identifierAt
+import com.github.shuryak.dafny.realDafny
 import com.github.shuryak.dafny.useVerifierLocale
 import com.intellij.execution.configurations.GeneralCommandLine
 import org.eclipse.lsp4j.*
@@ -16,7 +17,6 @@ import org.eclipse.lsp4j.jsonrpc.Launcher
 import org.eclipse.lsp4j.services.LanguageClient
 import org.eclipse.lsp4j.services.TextDocumentService
 import org.junit.Assert.*
-import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -459,8 +459,7 @@ class DafnyServerTest {
     }
 
     private fun withServer(file: Path, options: DafnyOptions, test: (Path, DafnyServer, Probe) -> Unit): Probe {
-        val cli = System.getenv("DAFNY_TEST_CLI")
-        assumeTrue("Set DAFNY_TEST_CLI to enable the real server test", !cli.isNullOrBlank())
+        val cli = realDafny()
         // Start it like the plugin does. With a comma as the decimal separator, Dafny on macOS
         // cannot read the solver's model and reports no counterexample at all.
         val command = options.copy(cliPath = cli).serverCommand()

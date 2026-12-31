@@ -2,13 +2,12 @@ package com.github.shuryak.dafny.wizard
 
 import com.github.shuryak.dafny.DAFNY_CONFIG
 import com.github.shuryak.dafny.DafnyBackend
+import com.github.shuryak.dafny.output
+import com.github.shuryak.dafny.realDafny
 import org.junit.Assert.*
-import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
-import java.util.concurrent.TimeUnit
-import kotlin.io.path.readText
 import kotlin.io.path.writeText
 
 class DafnyWizardTest {
@@ -42,20 +41,10 @@ class DafnyWizardTest {
     }
 
     @Test fun verifyStarterAndResolveEachTemplate() {
-        val cli = System.getenv("DAFNY_TEST_CLI")
-        assumeTrue("Set DAFNY_TEST_CLI to test the starter project and templates", !cli.isNullOrBlank())
+        val cli = realDafny()
         val root = temporary.newFolder("Dafny starter").toPath()
-        fun execute(command: String, name: String) {
-            val log = root.resolve("output.log")
-            val process = ProcessBuilder(cli, command, name).directory(root.toFile())
-                .redirectErrorStream(true).redirectOutput(log.toFile()).start()
-            try {
-                assertTrue("Timed out running $command $name", process.waitFor(60, TimeUnit.SECONDS))
-                assertEquals(log.readText(), 0, process.exitValue())
-            } finally {
-                if (process.isAlive) process.destroyForcibly()
-            }
-        }
+        fun execute(command: String, name: String) =
+            ProcessBuilder(cli, command, name).directory(root.toFile()).output().success()
 
         for ((name, text) in starterFiles(DafnyBackend.PYTHON, addSample = true)) root.resolve(name).writeText(text)
         execute("verify", DAFNY_CONFIG)

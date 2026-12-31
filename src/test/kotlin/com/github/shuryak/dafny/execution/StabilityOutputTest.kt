@@ -3,14 +3,14 @@ package com.github.shuryak.dafny.execution
 import com.github.shuryak.dafny.DafnyCommand
 import com.github.shuryak.dafny.DafnyOptions
 import com.github.shuryak.dafny.command
+import com.github.shuryak.dafny.output
+import com.github.shuryak.dafny.realDafny
 import com.github.shuryak.dafny.useVerifierLocale
 import com.intellij.execution.configurations.GeneralCommandLine
 import org.junit.Assert.*
-import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
-import java.util.concurrent.TimeUnit
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
 
@@ -82,8 +82,7 @@ class StabilityOutputTest {
     }
 
     @Test fun realDafnyMeasuresOneFileOfAProject() {
-        val cli = System.getenv("DAFNY_TEST_CLI")
-        assumeTrue("Set DAFNY_TEST_CLI to measure real proofs", !cli.isNullOrBlank())
+        val options = DafnyOptions(cliPath = realDafny())
         val root = temporary.root.toPath()
         val project = root.resolve("dfyconfig.toml").apply { writeText("includes = [\"**/*.dfy\"]") }
         temporary.newFolder("src")
@@ -93,21 +92,14 @@ class StabilityOutputTest {
         root.resolve("src/OldShop.dfy").writeText("module Old { lemma Other() { assert 1 + 1 == 2; } }")
         root.resolve("Library.dfy").writeText("module Library { function Twice(x: int): int { 2 * x } lemma Unused() { assert Twice(1) == 2; } }")
         assertNull(positionFilter(source, source))
-        val line = GeneralCommandLine(DafnyOptions(cliPath = cli).command(DafnyCommand.MEASURE, project.toString()))
+        val line = GeneralCommandLine(options.command(DafnyCommand.MEASURE, project.toString()))
             .withParameters("--mutations:3", PROOF_PROGRESS, checkNotNull(positionFilter(source, project))).useVerifierLocale()
-        val output = root.resolve("output.log")
-        val process = line.toProcessBuilder().redirectErrorStream(true).redirectOutput(output.toFile()).start()
-        try {
-            assertTrue(process.waitFor(60, TimeUnit.SECONDS))
-            val events = events(output.readText(), process.exitValue())
-            val results = events.results().associateBy { it.name }
-            assertEquals(output.readText(), setOf("Pay", "Wrong"), results.keys)
-            assertNull(results.getValue("Pay").failure)
-            assertEquals(3, results.getValue("Pay").log.lines().count { ": verified, resources " in it })
-            assertEquals("Failed in all 3 runs", results.getValue("Wrong").message)
-            assertTrue("Shop.dfy(3,23): Error: assertion might not hold" in results.getValue("Wrong").failure!!)
-        } finally {
-            if (process.isAlive) process.destroyForcibly()
-        }
+        val (code, text) = line.toProcessBuilder().output()
+        val results = events(text, code).results().associateBy { it.name }
+        assertEquals(text, setOf("Pay", "Wrong"), results.keys)
+        assertNull(results.getValue("Pay").failure)
+        assertEquals(3, results.getValue("Pay").log.lines().count { ": verified, resources " in it })
+        assertEquals("Failed in all 3 runs", results.getValue("Wrong").message)
+        assertTrue("Shop.dfy(3,23): Error: assertion might not hold" in results.getValue("Wrong").failure!!)
     }
 }

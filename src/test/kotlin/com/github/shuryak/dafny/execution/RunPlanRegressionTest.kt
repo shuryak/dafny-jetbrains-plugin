@@ -4,16 +4,16 @@ import com.github.shuryak.dafny.DAFNY_CONFIG
 import com.github.shuryak.dafny.DafnyOptions
 import com.github.shuryak.dafny.dafnyProjectConfig
 import com.github.shuryak.dafny.names.Source
+import com.github.shuryak.dafny.output
+import com.github.shuryak.dafny.realDafny
 import com.github.shuryak.dafny.sdk.DafnyInstallation
 import com.intellij.execution.ExecutionException
 import com.intellij.execution.configurations.GeneralCommandLine
 import org.junit.Assert.*
-import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.nio.file.Path
-import java.util.concurrent.TimeUnit
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
 
@@ -119,9 +119,7 @@ class RunPlanRegressionTest {
     }
 
     @Test fun actualNestedProjectUsesDetectedSdkAndSelectedClassInAnIsolatedRunDirectory() {
-        val cli = System.getenv("DAFNY_TEST_CLI")
-        assumeTrue("Set DAFNY_TEST_CLI to run the multi-file project", !cli.isNullOrBlank())
-        val executable = Path.of(cli)
+        val executable = Path.of(realDafny())
         val home = if (executable.isAbsolute) executable.parent else DafnyInstallation.automaticHome()
         val sdk = checkNotNull(home?.let(DafnyInstallation::inspect))
         val project = temporary.newFolder("nested").toPath()
@@ -151,7 +149,6 @@ class RunPlanRegressionTest {
             inheritEnvironment = false
             environment = mutableMapOf(
                 "PATH" to System.getenv("PATH"),
-                "PYTHONPYCACHEPREFIX" to root.resolve("cache").toString(),
                 "DEMO" to "two=words & more"
             )
         }
@@ -160,15 +157,7 @@ class RunPlanRegressionTest {
         assertEquals(work.toFile(), builder.directory())
         assertEquals("two=words & more", builder.environment()["DEMO"])
         assertFalse(builder.environment().containsKey("DAFNY_TEST_CLI"))
-        val output = root.resolve("run.log")
-        val process = builder.redirectErrorStream(true).redirectOutput(output.toFile()).start()
-        try {
-            assertTrue(process.waitFor(45, TimeUnit.SECONDS))
-            val text = output.readText()
-            assertEquals(text, 0, process.exitValue())
-            assertTrue(text, text.contains("inner|two words|--right"))
-        } finally {
-            if (process.isAlive) process.destroyForcibly()
-        }
+        val text = builder.output().success()
+        assertTrue(text, text.contains("inner|two words|--right"))
     }
 }

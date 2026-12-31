@@ -4,16 +4,16 @@ import com.github.shuryak.dafny.DafnyCommand
 import com.github.shuryak.dafny.DafnyOptions
 import com.github.shuryak.dafny.command
 import com.github.shuryak.dafny.names.Source
+import com.github.shuryak.dafny.output
+import com.github.shuryak.dafny.realDafny
 import com.github.shuryak.dafny.sdk.DafnyInstallation
 import com.github.shuryak.dafny.useVerifierLocale
 import com.intellij.execution.configurations.GeneralCommandLine
 import org.junit.Assert.*
-import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.nio.file.Files
-import java.util.concurrent.TimeUnit
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
 
@@ -151,8 +151,7 @@ class ProofOutputTest {
     }
 
     @Test fun actualVerifierReportsEveryProof() {
-        val cli = System.getenv("DAFNY_TEST_CLI")
-        assumeTrue("Set DAFNY_TEST_CLI to verify a program", !cli.isNullOrBlank())
+        val options = DafnyOptions(cliPath = realDafny())
         val source = temporary.newFile("Shop.dfy").toPath()
         val text = """
             module Shop {
@@ -165,16 +164,9 @@ class ProofOutputTest {
         """.trimIndent()
         fun verify(program: String, command: DafnyCommand = DafnyCommand.VERIFY): List<ProofEvent> {
             source.writeText(program)
-            val output = temporary.root.toPath().resolve("verify.log")
-            val process = GeneralCommandLine(DafnyOptions(cliPath = cli).command(command, source.toString()))
+            val line = GeneralCommandLine(options.command(command, source.toString()))
                 .withParameters(PROOF_PROGRESS).withWorkingDirectory(source.parent).useVerifierLocale()
-                .toProcessBuilder().redirectErrorStream(true).redirectOutput(output.toFile()).start()
-            try {
-                assertTrue(process.waitFor(60, TimeUnit.SECONDS))
-            } finally {
-                if (process.isAlive) process.destroyForcibly()
-            }
-            return events(output.readText())
+            return events(line.toProcessBuilder().output().text)
         }
         val results = verify(text).results()
         val failures = mapOf(
