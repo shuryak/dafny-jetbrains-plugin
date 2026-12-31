@@ -40,7 +40,9 @@ internal class DafnyDiagnostics : LspDiagnosticsSupport() {
     override fun createAnnotation(
         holder: AnnotationHolder, diagnostic: Diagnostic, textRange: TextRange, quickFixes: List<IntentionAction>
     ) {
-        val fix = ProofFix.entries.firstOrNull { it.message in diagnostic.message.orEmpty() }
+        // The type of `Diagnostic.message` differs between 2026.2 and 2026.3.
+        val message = getMessage(diagnostic)
+        val fix = ProofFix.entries.firstOrNull { it.message in message }
         val fixes = if (fix == null) quickFixes else quickFixes + ProofFixAction(fix, diagnostic.range)
         super.createAnnotation(holder, diagnostic, textRange, fixes)
     }
