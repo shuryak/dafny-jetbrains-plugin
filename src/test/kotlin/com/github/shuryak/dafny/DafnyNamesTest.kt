@@ -77,6 +77,12 @@ class DafnyNamesTest {
         check("const <1>to := 1 least predicate P() { <caret>to == 1 }")
     }
 
+    @Test fun fieldsDifferFromCallsConstructorsAndTypes() {
+        val source = Source("file", "assert p.Accept(p.state, q.convert<int>(42), Lib.list<T>, xs[0..n]) == Shape.Dot" +
+            " && a.size < b.size && (c) > d; // e.f")
+        assertEquals(listOf("state", "size", "size"), source.tokens.indices.filter(source::isField).map(source::text))
+    }
+
     @Test fun brokenCodeStillNavigates() {
         check("function <1>F(x: int): int { x\nmethod M() { var y := <caret>F(1; }")
         check("module M { function <1>F(): int { ) } }\nlemma L() { M.<caret>F(); \" }")

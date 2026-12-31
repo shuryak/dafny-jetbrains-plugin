@@ -143,6 +143,13 @@ internal class Source(val id: String, private val content: CharSequence) {
         }
     }
 
+    /** Whether the name at [index] is a field after a dot. A capital letter usually means a constructor or a type. */
+    fun isField(index: Int): Boolean {
+        val next = index + 1
+        return text(index - 1) == "." && isName(index) && !tokens[index].text.first().isUpperCase() &&
+            text(next) != "(" && skipArguments(next) == next
+    }
+
     /** Index after type arguments that start at [index], or [index] itself. */
     fun skipArguments(index: Int): Int {
         if (text(index) != "<") return index
@@ -152,7 +159,7 @@ internal class Source(val id: String, private val content: CharSequence) {
             when (text(at)) {
                 "<" -> depth++
                 ">" -> if (--depth == 0) return at + 1
-                ";", "{", "}", ")", ":=" -> return index
+                in NOT_IN_TYPES -> return index
             }
             at = skip(at)
         }
@@ -177,6 +184,7 @@ internal class Source(val id: String, private val content: CharSequence) {
     private companion object {
         val OPENERS = setOf("(", "[", "{", "{:")
         val CLOSERS = mapOf(")" to "(", "]" to "[", "}" to "{")
+        val NOT_IN_TYPES = setOf(";", "{", "}", ")", ":=", ":|", "::", "&&", "||", "==>", "<==", "<==>", "==", "!=")
         val SCOPES = setOf(SymbolKind.MODULE, SymbolKind.TYPE)
         val DECLARED = SCOPES + setOf(SymbolKind.CALLABLE, SymbolKind.FIELD)
     }
