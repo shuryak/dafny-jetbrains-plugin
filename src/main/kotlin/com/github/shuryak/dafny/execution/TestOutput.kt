@@ -1,11 +1,5 @@
 package com.github.shuryak.dafny.execution
 
-/** Turns the console output of a Dafny command into entries of the test tree. */
-internal interface ResultReader {
-    fun accept(line: String): List<ProofEvent>
-    fun end(exitCode: Int): List<ProofEvent>
-}
-
 // Dafny prints `Name: `, then whatever the test prints, then PASSED or FAILED. A test can print the
 // same words, so a verdict only counts once the next line shows that the test is over.
 internal class TestOutput : ResultReader {
@@ -15,7 +9,7 @@ internal class TestOutput : ResultReader {
     private val failure = StringBuilder()
     private var running = false
 
-    override fun accept(line: String): List<ProofEvent> {
+    override fun accept(line: String): List<ResultEvent> {
         val text = line.trimEnd('\r', '\n')
         val current = name ?: return open(line, text)
         if (current == SOURCE_CHECK) {
@@ -37,7 +31,7 @@ internal class TestOutput : ResultReader {
         return emptyList()
     }
 
-    override fun end(exitCode: Int): List<ProofEvent> {
+    override fun end(exitCode: Int): List<ResultEvent> {
         val current = name ?: return emptyList()
         if (current != SOURCE_CHECK && verdict == null) {
             // Without this exit code somebody stopped the process, and the tree says so itself.
@@ -48,19 +42,19 @@ internal class TestOutput : ResultReader {
         return finish()
     }
 
-    private fun open(line: String, text: String): List<ProofEvent> {
+    private fun open(line: String, text: String): List<ResultEvent> {
         if (text.startsWith(SUMMARY)) running = true
         if (!running && ERROR in text) {
             name = SOURCE_CHECK
             verdict = FAILED
             failure.append(text).append('\n')
-            return listOf(ProofEvent.Started(SOURCE_CHECK))
+            return listOf(ResultEvent.Started(SOURCE_CHECK))
         }
         val (started, rest) = START.matchEntire(text)?.takeIf { running }?.destructured
-            ?: return listOf(ProofEvent.Text(line))
+            ?: return listOf(ResultEvent.Text(line))
         name = started
         read(rest)
-        return listOf(ProofEvent.Started(started))
+        return listOf(ResultEvent.Started(started))
     }
 
     private fun read(text: String) {
@@ -68,7 +62,7 @@ internal class TestOutput : ResultReader {
         verdict = listOf(PASSED, FAILED).firstOrNull(text::endsWith)
     }
 
-    private fun finish(): List<ProofEvent> {
+    private fun finish(): List<ResultEvent> {
         val finished = checkNotNull(name)
         val printed = log.removeSuffix("\n").removeSuffix(verdict.orEmpty()).toString()
         val details = failure.toString().trim('\n').takeIf { verdict == FAILED }
@@ -76,7 +70,7 @@ internal class TestOutput : ResultReader {
         verdict = null
         log.clear()
         failure.clear()
-        return listOf(ProofEvent.Finished(finished, if (printed.isBlank()) "" else "${printed.trimEnd('\n')}\n", details, null))
+        return listOf(ResultEvent.Finished(finished, if (printed.isBlank()) "" else "${printed.trimEnd('\n')}\n", details, null))
     }
 
     private companion object {

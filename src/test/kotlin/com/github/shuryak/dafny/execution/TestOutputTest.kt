@@ -13,12 +13,12 @@ import kotlin.io.path.readText
 class TestOutputTest {
     @get:Rule val temporary = TemporaryFolder()
 
-    private fun events(output: String, exitCode: Int = 3): List<ProofEvent> {
+    private fun events(output: String, exitCode: Int = 3): List<ResultEvent> {
         val reader = TestOutput()
         // The last line of a crashed program has no line break.
         return output.split(Regex("(?<=\n)")).filter(String::isNotEmpty).flatMap(reader::accept) + reader.end(exitCode)
     }
-    private fun List<ProofEvent>.results() = filterIsInstance<ProofEvent.Finished>()
+    private fun List<ResultEvent>.results() = filterIsInstance<ResultEvent.Finished>()
     private val header = "\nDafny program verifier did not attempt verification\n"
 
     @Test fun printedTextAndMultilineMessagesStayWithTheirTests() {
@@ -34,7 +34,7 @@ class TestOutputTest {
         assertEquals("two", failureSummary(bad.failure!!))
         assertEquals("R.Bad(\"oops\")", failureSummary(returns.failure!!))
         assertEquals("done\n" to null, last.log to last.failure)
-        assertTrue(events.filterIsInstance<ProofEvent.Text>().any { "[Program halted]" in it.text })
+        assertTrue(events.filterIsInstance<ResultEvent.Text>().any { "[Program halted]" in it.text })
     }
 
     @Test fun crashFailsTheRunningTestButStoppingDoesNot() {
@@ -44,7 +44,7 @@ class TestOutputTest {
         assertEquals("before\n", crash.log)
         assertTrue(crash.failure!!.startsWith("The program crashed"))
         assertEquals(listOf("Fine"), events(output, 143).results().map { it.name })
-        assertTrue(ProofEvent.Started("Crash") in events(output, 143))
+        assertTrue(ResultEvent.Started("Crash") in events(output, 143))
     }
 
     @Test fun rejectedSourcesAndCompilerNotesAreNotTests() {
@@ -68,7 +68,7 @@ class TestOutputTest {
         """.trimIndent())
         val names = Source("", source.readText()).runnableMethods.map { it.name }
         assertEquals(listOf("Shop.Free?", "Shop.Free", "Shop.Fre", "Shop.Freed", "Big.Shop.Free"), names)
-        fun run(name: String?): List<ProofEvent.Finished> {
+        fun run(name: String?): List<ResultEvent.Finished> {
             val options = DafnyRunOptions().apply { start(source.path, name, true); target = "py" }
             val (code, text) = options.commandLine(toolchain, temporary.root.toPath()).toProcessBuilder().output()
             return events(text, code).results()

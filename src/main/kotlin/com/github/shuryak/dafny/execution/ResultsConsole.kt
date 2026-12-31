@@ -48,16 +48,16 @@ internal class ResultsRunState(
         val file = source() ?: return super.createConsole(executor)
         val project = environment.project
         val links = DafnyLinkFilter(project, line.workingDirectory)
-        val properties = ProofConsoleProperties(project, environment.runProfile, executor, file, verb)
+        val properties = ResultsConsoleProperties(project, environment.runProfile, executor, file, verb)
         properties.addStackTraceFilter(links)
         return SMTestRunnerConnectionUtil.createConsole(properties).apply { addMessageFilter(links) }
     }
 }
 
-internal class ProofConsoleProperties(
+internal class ResultsConsoleProperties(
     project: Project, profile: RunProfile, executor: Executor, source: VirtualFile, private val verb: DafnyCommand,
 ) : SMTRunnerConsoleProperties(project, profile, FRAMEWORK, executor), SMCustomMessagesParsing {
-    private val locator = ProofLocator(source)
+    private val locator = DeclarationLocator(source)
 
     override fun getTestLocator(): SMTestLocator = locator
     override fun createTestEventsConverter(
@@ -95,13 +95,13 @@ private class ResultsConverter(name: String, properties: TestConsoleProperties, 
         super.flushBufferOnProcessTermination(exitCode)
     }
 
-    private fun report(event: ProofEvent): Unit = when (event) {
-        is ProofEvent.Text -> super.process(event.text, ProcessOutputType.STDOUT)
-        is ProofEvent.Total -> send(ServiceMessageBuilder("testCount").addAttribute("count", event.count.toString()))
-        is ProofEvent.Started -> send(ServiceMessageBuilder.testStarted(event.name).apply {
+    private fun report(event: ResultEvent): Unit = when (event) {
+        is ResultEvent.Text -> super.process(event.text, ProcessOutputType.STDOUT)
+        is ResultEvent.Total -> send(ServiceMessageBuilder("testCount").addAttribute("count", event.count.toString()))
+        is ResultEvent.Started -> send(ServiceMessageBuilder.testStarted(event.name).apply {
             if (event.name != SOURCE_CHECK) addAttribute("locationHint", "$PROTOCOL://${event.name}")
         })
-        is ProofEvent.Finished -> {
+        is ResultEvent.Finished -> {
             if (event.log.isNotEmpty()) {
                 send(ServiceMessageBuilder.testStdOut(event.name).addAttribute("out", event.log))
             }
@@ -120,7 +120,7 @@ private class ResultsConverter(name: String, properties: TestConsoleProperties, 
 
 // The verified file comes first: the same declaration can exist in several unrelated programs.
 // It needs no index, so links to its proofs work while the IDE is indexing.
-private class ProofLocator(private val source: VirtualFile) : SMTestLocator, DumbAware {
+private class DeclarationLocator(private val source: VirtualFile) : SMTestLocator, DumbAware {
     override fun getLocation(
         protocol: String, path: String, project: Project, scope: GlobalSearchScope,
     ): List<Location<*>> {

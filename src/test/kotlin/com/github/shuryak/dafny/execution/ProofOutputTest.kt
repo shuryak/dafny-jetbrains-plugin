@@ -20,11 +20,11 @@ import kotlin.io.path.writeText
 class ProofOutputTest {
     @get:Rule val temporary = TemporaryFolder()
 
-    private fun events(output: String): List<ProofEvent> {
+    private fun events(output: String): List<ResultEvent> {
         val parser = ProofOutput()
         return output.lineSequence().flatMap { parser.accept("$it\n") }.toList() + parser.end(0)
     }
-    private fun List<ProofEvent>.results() = filterIsInstance<ProofEvent.Finished>()
+    private fun List<ResultEvent>.results() = filterIsInstance<ResultEvent.Finished>()
 
     @Test fun parallelBatchesAndDiagnosticsStayWithTheirDeclarations() {
         val events = events("""
@@ -42,8 +42,8 @@ class ProofOutputTest {
 
             Dafny program verifier finished with 2 verified, 1 error
         """.trimIndent())
-        assertEquals(ProofEvent.Total(3), events.first())
-        assertEquals(1, events.count { it is ProofEvent.Total })
+        assertEquals(ResultEvent.Total(3), events.first())
+        assertEquals(1, events.count { it is ResultEvent.Total })
         val (a, b, c) = events.results()
         assertEquals(listOf("Main.A", "Main.B", "Main.C"), listOf(a.name, b.name, c.name))
         assertNull(a.failure)
@@ -54,7 +54,7 @@ class ProofOutputTest {
         assertEquals(1_500L, b.millis)
         assertNull(c.failure)
         assertTrue("Warning" in c.log)
-        val summary = events.filterIsInstance<ProofEvent.Text>().last().text
+        val summary = events.filterIsInstance<ResultEvent.Text>().last().text
         assertTrue(summary.startsWith("Dafny program verifier finished"))
     }
 
@@ -73,7 +73,7 @@ class ProofOutputTest {
             Dafny program verifier finished with 2 verified, 0 errors
         """.trimIndent())
         assertTrue(events.results().all { it.failure == null })
-        val texts = events.filterIsInstance<ProofEvent.Text>().map { it.text }
+        val texts = events.filterIsInstance<ResultEvent.Text>().map { it.text }
         assertEquals("\nParts of proofs to review: 2\n$unused\n$vacuous\n",
             texts[texts.indexOfFirst { it.startsWith("Dafny program verifier") } + 1])
     }
@@ -162,7 +162,7 @@ class ProofOutputTest {
             function Half(x: int): int requires x > 0 { x / 2 }
             method Worse() { assert false; }
         """.trimIndent()
-        fun verify(program: String, command: DafnyCommand = DafnyCommand.VERIFY): List<ProofEvent> {
+        fun verify(program: String, command: DafnyCommand = DafnyCommand.VERIFY): List<ResultEvent> {
             source.writeText(program)
             val line = GeneralCommandLine(options.command(command, source.toString()))
                 .withParameters(PROOF_PROGRESS).withWorkingDirectory(source.parent).useVerifierLocale()
@@ -185,7 +185,7 @@ class ProofOutputTest {
             method Never(x: int) requires x > 0 && x < 0 { assert x == 5; }
         """.trimIndent(), DafnyCommand.ANALYZE)
         assertTrue(analyzed.results().isNotEmpty() && analyzed.results().all { it.failure == null })
-        val report = analyzed.filterIsInstance<ProofEvent.Text>().single { "to review" in it.text }.text
+        val report = analyzed.filterIsInstance<ResultEvent.Text>().single { "to review" in it.text }.text
         assertTrue(report, "to review: 2" in report && "(3,57): Warning: unnecessary requires" in report &&
             "(4,47): Warning: proved using contradictory" in report)
         assertEquals(SOURCE_CHECK, verify("method M() { x := 1; }").results().single().name)

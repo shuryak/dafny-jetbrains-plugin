@@ -17,11 +17,11 @@ import kotlin.io.path.writeText
 class StabilityOutputTest {
     @get:Rule val temporary = TemporaryFolder()
 
-    private fun events(output: String, exitCode: Int = 0): List<ProofEvent> {
+    private fun events(output: String, exitCode: Int = 0): List<ResultEvent> {
         val reader = StabilityOutput()
         return output.lineSequence().flatMap { reader.accept("$it\n") }.toList() + reader.end(exitCode)
     }
-    private fun List<ProofEvent>.results() = filterIsInstance<ProofEvent.Finished>()
+    private fun List<ResultEvent>.results() = filterIsInstance<ResultEvent.Finished>()
     private fun batch(name: String, passed: Boolean, resources: Int, number: String = "1/1") =
         "Verified $number of $name: entire body - ${if (passed) "verified successfully" else "could not be verified"} " +
             "(time: 0:00:00.010, resource count: $resources)"
@@ -63,8 +63,8 @@ class StabilityOutputTest {
         assertTrue(bad.log, "resources 250, 20 ms" in bad.log)
         assertNull(cheap.failure)
         assertNull(cheap.message)
-        assertEquals(1, events.count { it is ProofEvent.Total })
-        val text = events.filterIsInstance<ProofEvent.Text>().joinToString("") { it.text }
+        assertEquals(1, events.count { it is ResultEvent.Total })
+        val text = events.filterIsInstance<ResultEvent.Text>().joinToString("") { it.text }
         assertTrue(text, "Run 1 of 2\nRun 2 of 2\n" in text && "Unstable proofs: 1\n  Flaky: verified in 1 of 2 runs" in text)
         assertTrue(text, "1,234,567  Flaky  (1234.6 times the best run)" in text && "  11  Cheap\n" in text)
         // A proof without solver work still belongs to the tree, but not to the expensive ones.

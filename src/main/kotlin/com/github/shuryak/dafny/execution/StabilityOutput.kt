@@ -8,21 +8,21 @@ internal const val STABILITY_RUNS = 10
 // Reads `dafny measure-complexity --progress:Batch`: the output of `dafny verify` once per run.
 // A proof has no verdict until the last run, so the tree fills at the end, expensive proofs first.
 internal class StabilityOutput : ResultReader {
-    private class Run(val seed: String, val result: ProofEvent.Finished)
+    private class Run(val seed: String, val result: ResultEvent.Finished)
 
     private var reader = ProofOutput()
     private var seed: String? = null
     private var done = false
     private val runs = linkedMapOf<String, MutableList<Run>>()
 
-    override fun accept(line: String): List<ProofEvent> {
+    override fun accept(line: String): List<ResultEvent> {
         // Dafny ends with its own list, which has positions instead of names.
         if (done) return emptyList()
         val text = line.trimEnd('\r', '\n')
         START.matchEntire(text)?.let { match ->
             val before = close()
             seed = match.groupValues[3]
-            return before + ProofEvent.Text("Run ${match.groupValues[1]} of ${match.groupValues[2]}\n")
+            return before + ResultEvent.Text("Run ${match.groupValues[1]} of ${match.groupValues[2]}\n")
         }
         if (text.startsWith(TOTAL)) {
             done = true
@@ -31,33 +31,33 @@ internal class StabilityOutput : ResultReader {
         return collect(reader.accept(line))
     }
 
-    override fun end(exitCode: Int): List<ProofEvent> = if (done || seed != null) emptyList() else reader.end(exitCode)
+    override fun end(exitCode: Int): List<ResultEvent> = if (done || seed != null) emptyList() else reader.end(exitCode)
 
-    private fun close(): List<ProofEvent> = collect(reader.finish()).also { reader = ProofOutput() }
+    private fun close(): List<ResultEvent> = collect(reader.finish()).also { reader = ProofOutput() }
 
-    private fun collect(events: List<ProofEvent>): List<ProofEvent> {
+    private fun collect(events: List<ResultEvent>): List<ResultEvent> {
         // Before the first run Dafny only reports that it can't read the sources.
         val current = seed ?: return events
         for (event in events) {
-            if (event is ProofEvent.Finished) runs.getOrPut(event.name, ::mutableListOf) += Run(current, event)
+            if (event is ResultEvent.Finished) runs.getOrPut(event.name, ::mutableListOf) += Run(current, event)
         }
         return emptyList()
     }
 
-    private fun report(): List<ProofEvent> {
+    private fun report(): List<ResultEvent> {
         val costly = runs.entries.sortedByDescending { (_, runs) -> runs.maxOf { it.result.resources } }
         if (costly.isEmpty()) return emptyList()
         return buildList {
-            add(ProofEvent.Total(costly.size))
+            add(ResultEvent.Total(costly.size))
             for ((name, runs) in costly) {
-                add(ProofEvent.Started(name))
+                add(ResultEvent.Started(name))
                 add(result(name, runs))
             }
-            add(ProofEvent.Text(summary(costly.map { it.key to it.value })))
+            add(ResultEvent.Text(summary(costly.map { it.key to it.value })))
         }
     }
 
-    private fun result(name: String, runs: List<Run>): ProofEvent.Finished {
+    private fun result(name: String, runs: List<Run>): ResultEvent.Finished {
         val log = runs.withIndex().joinToString("") { (index, run) ->
             val verdict = if (run.result.failure == null) "verified" else "failed"
             "Run ${index + 1}: $verdict, resources ${run.result.resources.grouped()}, " +
@@ -68,7 +68,7 @@ internal class StabilityOutput : ResultReader {
         val message = if (failures.isEmpty()) null
             else if (failures.size == runs.size) "Failed in all ${runs.size} runs"
             else "Unstable: verified in ${runs.size - failures.size} of ${runs.size} runs"
-        return ProofEvent.Finished(name, log, details, runs.sumOf { it.result.millis ?: 0 }, message = message)
+        return ResultEvent.Finished(name, log, details, runs.sumOf { it.result.millis ?: 0 }, message = message)
     }
 
     private fun summary(proofs: List<Pair<String, List<Run>>>) = buildString {
