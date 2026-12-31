@@ -40,6 +40,9 @@
         <defaultLiveTemplates file="/liveTemplates/Dafny.xml"/>
         <liveTemplateContext contextId="DAFNY" implementation="com.github.shuryak.dafny.DafnyTemplateContext"/>
         <completion.contributor language="textmate" implementationClass="com.github.shuryak.dafny.DafnyCompletion"/>
+        <completion.contributor language="any" order="first"
+                                implementationClass="com.github.shuryak.dafny.ProjectOptionCompletion"/>
+        <lookup.charFilter implementation="com.github.shuryak.dafny.ProjectOptionCharFilter"/>
         <annotator language="textmate" implementationClass="com.github.shuryak.dafny.DafnyFieldAnnotator"/>
     </extensions>
 

@@ -96,9 +96,12 @@ class PluginRegistrationTest {
         val annotator = extensions.nodes("annotator").single()
         assertEquals("textmate", annotator.getAttribute("language"))
         assertEquals(DafnyFieldAnnotator::class.java.name, annotator.getAttribute("implementationClass"))
-        val completion = extensions.nodes("completion.contributor").single()
-        assertEquals("textmate", completion.getAttribute("language"))
-        assertEquals(DafnyCompletion::class.java.name, completion.getAttribute("implementationClass"))
+        // IDEs without a TOML plugin give dfyconfig.toml some other language.
+        assertEquals(mapOf("textmate" to DafnyCompletion::class.java.name, "any" to ProjectOptionCompletion::class.java.name),
+            extensions.nodes("completion.contributor")
+                .associate { it.getAttribute("language") to it.getAttribute("implementationClass") })
+        assertEquals(ProjectOptionCharFilter::class.java.name,
+            extensions.nodes("lookup.charFilter").single().getAttribute("implementation"))
         assertEquals("/liveTemplates/Dafny.xml", extensions.nodes("defaultLiveTemplates").single().getAttribute("file"))
         val context = extensions.nodes("liveTemplateContext").single()
         assertEquals("DAFNY", context.getAttribute("contextId"))
