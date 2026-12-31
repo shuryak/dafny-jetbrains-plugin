@@ -25,7 +25,8 @@ internal class VerifyDeclarationAction : DumbAwareAction() {
 
     override fun actionPerformed(e: AnActionEvent) {
         val editor = e.sourceEditor() ?: return
-        e.project?.service<DafnyDecorations>()?.verify(editor)
+        val view = e.project?.service<DafnyDecorations>()?.view(editor)?.takeIf { it.resolved }
+        if (view != null) view.verify() else editor.information("Dafny has no results for the current text yet")
     }
 }
 

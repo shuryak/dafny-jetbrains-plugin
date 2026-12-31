@@ -15,7 +15,10 @@ import com.intellij.openapi.editor.markup.RangeHighlighter
 import com.intellij.openapi.fileEditor.FileDocumentManager
 import com.intellij.openapi.util.Disposer
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import org.eclipse.lsp4j.Position
+import org.eclipse.lsp4j.TextDocumentPositionParams
+import java.util.concurrent.CompletableFuture
 
 internal class DafnyEditorView(
     val source: DafnyDescriptor,
@@ -167,8 +170,37 @@ internal class DafnyEditorView(
         gutter.update(splitStripes(visible, declarationLines))
     }
 
+    /** Shows the results and checks the declaration again or cancels its running check. */
+    fun click(icon: StatusIcon) {
+        if (source.runningClient()?.getDocumentVersion(document) != icon.version) return
+        val start = Position(icon.line, icon.column)
+        showResults(start)
+        request(start, if (icon.state == Verification.PENDING) DafnyServer::cancelVerifySymbol else DafnyServer::verifySymbol)
+    }
+
+    /** Does the same for the declaration at the caret, but lets a running check go on. */
+    fun verify() {
+        val proof = proofAt(editor.caretModel.offset) ?: return editor.information("Nothing to verify at the caret")
+        val start = proof.nameRange.start
+        showResults(start)
+        if (proof.verification() != Verification.PENDING) request(start, DafnyServer::verifySymbol)
+    }
+
+    private fun showResults(start: Position) {
+        val file = FileDocumentManager.getInstance().getFile(document) ?: return
+        val symbols = lastSymbols ?: return
+        source.project.service<DafnyResults>().show(file.path, document, symbols, start.line, start.character)
+    }
+
+    private fun request(start: Position, command: DafnyServer.(TextDocumentPositionParams) -> CompletableFuture<Boolean>) {
+        val client = source.runningClient() ?: return
+        val file = FileDocumentManager.getInstance().getFile(document) ?: return
+        val params = TextDocumentPositionParams(client.getDocumentIdentifier(file), start)
+        scope.launch { client.sendRequest { (it as DafnyServer).command(params) } }
+    }
+
     /** The proof of the innermost declaration around [offset] that has one. */
-    fun proofAt(offset: Int): Verifiable? {
+    private fun proofAt(offset: Int): Verifiable? {
         val proofs = lastSymbols?.namedVerifiables.orEmpty()
             .mapNotNull { proof -> document.offset(proof.nameRange.start)?.let { it to proof } }
         val source = Source("", document.immutableCharSequence)
@@ -184,11 +216,8 @@ internal class DafnyEditorView(
 
     private fun inspect(line: Int) {
         if (stamp != document.modificationStamp || phase != Phase.RESOLVED) return
-        val symbols = lastSymbols ?: return
-        val selected = symbols.namedVerifiables.asSequence().map { it.nameRange.start }
-            .filter { it.line <= line }.maxByOrNull { it.line } ?: return
-        val file = FileDocumentManager.getInstance().getFile(document) ?: return
-        source.project.service<DafnyResults>().show(file.path, document, symbols, selected.line, selected.character)
+        val starts = lastSymbols?.namedVerifiables.orEmpty().map { it.nameRange.start }
+        showResults(starts.filter { it.line <= line }.maxByOrNull { it.line } ?: return)
     }
 
     private fun symbols(update: SymbolStatus) {

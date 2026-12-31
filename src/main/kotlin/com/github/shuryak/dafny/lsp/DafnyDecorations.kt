@@ -18,7 +18,6 @@ import com.intellij.openapi.project.Project
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import org.eclipse.lsp4j.TextDocumentPositionParams
 
 @Service(Service.Level.PROJECT)
 internal class DafnyDecorations(
@@ -113,26 +112,7 @@ internal class DafnyDecorations(
         return view
     }
 
-    fun showResults(editor: Editor, path: String, line: Int, column: Int) {
-        val view = views[editor] ?: return
-        val symbols = view.lastSymbols ?: return
-        project.service<DafnyResults>().show(path, editor.document, symbols, line, column)
-    }
-
-    /** Checks the declaration at the caret, like a click on its icon. A running check goes on. */
-    fun verify(editor: Editor) {
-        val view = views[editor]?.takeIf { it.resolved }
-            ?: return editor.information("Dafny has no results for the current text yet")
-        val proof = view.proofAt(editor.caretModel.offset)
-            ?: return editor.information("Nothing to verify at the caret")
-        val file = FileDocumentManager.getInstance().getFile(editor.document) ?: return
-        val client = view.source.runningClient() ?: return
-        val start = proof.nameRange.start
-        showResults(editor, file.path, start.line, start.character)
-        if (proof.verification() == Verification.PENDING) return
-        val params = TextDocumentPositionParams(client.getDocumentIdentifier(file), start)
-        scope.launch { client.sendRequest { (it as DafnyServer).verifySymbol(params) } }
-    }
+    fun view(editor: Editor): DafnyEditorView? = views[editor]
 
     fun clear(source: DafnyDescriptor) {
         scope.launch(Dispatchers.EDT) {

@@ -4,13 +4,8 @@ import com.intellij.icons.AllIcons
 import com.intellij.openapi.actionSystem.CommonDataKeys
 import com.intellij.openapi.components.service
 import com.intellij.openapi.editor.markup.GutterIconRenderer
-import com.intellij.openapi.fileEditor.FileDocumentManager
 import com.intellij.openapi.project.DumbAware
 import com.intellij.openapi.project.DumbAwareAction
-import com.intellij.platform.lsp.api.LspServerState
-import kotlinx.coroutines.launch
-import org.eclipse.lsp4j.Position
-import org.eclipse.lsp4j.TextDocumentPositionParams
 
 internal data class StatusIcon(
     val state: Verification,
@@ -31,19 +26,8 @@ internal data class StatusIcon(
     }
 
     override fun getClickAction() = if (outdated) null else DumbAwareAction.create { event ->
-        val project = event.project ?: return@create
         val editor = event.getData(CommonDataKeys.EDITOR) ?: return@create
-        val file = FileDocumentManager.getInstance().getFile(editor.document) ?: return@create
-        val client = dafnyClients(project).firstOrNull { it.state == LspServerState.Running } ?: return@create
-        if (client.getDocumentVersion(editor.document) != version) return@create
-        project.service<DafnyDecorations>().showResults(editor, file.path, line, column)
-        val params = TextDocumentPositionParams(client.getDocumentIdentifier(file), Position(line, column))
-        event.coroutineScope.launch {
-            client.sendRequest { server ->
-                server as DafnyServer
-                if (pending) server.cancelVerifySymbol(params) else server.verifySymbol(params)
-            }
-        }
+        event.project?.service<DafnyDecorations>()?.view(editor)?.click(this)
     }
 
     override fun getAccessibleName() = tooltipText
