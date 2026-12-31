@@ -18,6 +18,7 @@ import com.intellij.execution.testframework.sm.runner.SMTRunnerConsoleProperties
 import com.intellij.execution.testframework.sm.runner.SMTestLocator
 import com.intellij.execution.ui.ConsoleView
 import com.intellij.openapi.fileEditor.OpenFileDescriptor
+import com.intellij.openapi.project.DumbAware
 import com.intellij.openapi.project.DumbService
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.util.Key
@@ -117,7 +118,8 @@ private class ResultsConverter(name: String, properties: TestConsoleProperties, 
 }
 
 // The verified file comes first: the same declaration can exist in several unrelated programs.
-private class ProofLocator(private val source: VirtualFile) : SMTestLocator {
+// It needs no index, so links to its proofs work while the IDE is indexing.
+private class ProofLocator(private val source: VirtualFile) : SMTestLocator, DumbAware {
     override fun getLocation(
         protocol: String, path: String, project: Project, scope: GlobalSearchScope,
     ): List<Location<*>> {

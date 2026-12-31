@@ -11,11 +11,16 @@ import com.intellij.execution.testframework.sm.runner.SMTestProxy
 import com.intellij.execution.testframework.sm.runner.ui.SMTRunnerConsoleView
 import com.intellij.execution.ui.RunContentManager
 import com.intellij.openapi.fileEditor.FileDocumentManager
+import com.intellij.openapi.progress.ProgressIndicator
+import com.intellij.openapi.project.DumbModeTask
+import com.intellij.openapi.project.DumbService
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.nio.file.Path
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import kotlin.io.path.isRegularFile
 import kotlin.io.path.readText
 
@@ -44,6 +49,21 @@ internal suspend fun Scenario.proofTree(): SMTestProxy {
     val root = proofConsole().resultsViewer.testsRootNode as SMTestProxy
     await("finished proof tree") { root.isFinal && root.allTests.any { it.isLeaf && it !== root } }
     return root
+}
+
+private suspend fun Scenario.whileIndexing(block: suspend () -> Unit) {
+    val finished = CountDownLatch(1)
+    DumbService.getInstance(project).queueTask(object : DumbModeTask() {
+        override fun performInDumbMode(indicator: ProgressIndicator) {
+            finished.await(30, TimeUnit.SECONDS)
+        }
+    })
+    try {
+        await("indexing") { DumbService.isDumb(project) }
+        block()
+    } finally {
+        finished.countDown()
+    }
 }
 
 internal suspend fun Scenario.checkToolCommands() {
@@ -83,8 +103,10 @@ internal suspend fun Scenario.checkToolCommands() {
     check(proofs.map { it.name }.toSet() == setOf("Main", "CheckAnswer")) { "Proofs: ${proofs.map { it.name }}" }
     check(proofs.all { it.isPassed && it.duration != null })
     val proof = proofs.single { it.name == "CheckAnswer" }
-    checkNotNull(TestsUIUtil.getOpenFileDescriptor(proof, proofConsole().properties)).navigate(true)
-    await("declaration of CheckAnswer") { editor.caretModel.offset == original.indexOf("CheckAnswer") }
+    whileIndexing {
+        checkNotNull(TestsUIUtil.getOpenFileDescriptor(proof, proofConsole().properties)).navigate(true)
+        await("declaration of CheckAnswer") { editor.caretModel.offset == original.indexOf("CheckAnswer") }
+    }
     snapshot("proof-verified")
     command("VerifyProject", "verify")
     command("Measure", "measure-complexity")
