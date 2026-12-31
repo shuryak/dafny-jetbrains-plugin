@@ -43,7 +43,7 @@ internal class CopyCounterexampleAction : DumbAwareAction() {
     }
 }
 
-private fun AnActionEvent.sourceEditor(): Editor? {
+internal fun AnActionEvent.sourceEditor(): Editor? {
     if (project == null) return null
     val editor = getData(CommonDataKeys.EDITOR) ?: return null
     val file = FileDocumentManager.getInstance().getFile(editor.document) ?: return null

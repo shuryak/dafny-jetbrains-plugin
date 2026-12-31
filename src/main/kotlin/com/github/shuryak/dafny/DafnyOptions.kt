@@ -25,6 +25,7 @@ internal data class DafnyOptions(
     val markGhostStatements: Boolean = true,
     val displayGutterStatus: Boolean = true,
     val displayVerificationStripe: Boolean = true,
+    val analyzeProofs: Boolean = false,
     val dafnyServerArguments: String = "",
     val compilerOutputDir: String = "bin",
     val dafnyRunArguments: String = "",
@@ -38,6 +39,10 @@ internal data class DafnyOptions(
         }
     }
 
+    // `--analyze-proofs` also suggests hiding functions, which crashes Dafny 4.11 on lemmas without a body.
+    val analysisFlags get() = if (!analyzeProofs) emptyList()
+        else listOf("--warn-contradictory-assumptions", "--warn-redundant-assumptions")
+
     fun serverCommand(processors: Int = Runtime.getRuntime().availableProcessors()): List<String> {
         val cores = if (verificationVirtualCores == 0) processors / 2 + 1 else verificationVirtualCores
         return executable() + listOf(
@@ -48,7 +53,7 @@ internal data class DafnyOptions(
             "--cores:$cores",
             "--notify-ghostness:$markGhostStatements",
             "--notify-line-verification-status:$displayVerificationStripe",
-        ) + dafnyServerArguments.lines().filter(String::isNotBlank)
+        ) + analysisFlags + dafnyServerArguments.lines().filter(String::isNotBlank)
     }
 }
 

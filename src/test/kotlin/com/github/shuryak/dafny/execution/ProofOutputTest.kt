@@ -57,6 +57,26 @@ class ProofOutputTest {
         assertTrue(summary.startsWith("Dafny program verifier finished"))
     }
 
+    @Test fun findingsAreListedOnceAfterTheVerdict() {
+        val unused = "a.dfy(4,9): Warning: unnecessary requires clause"
+        val vacuous = "a.dfy(9,2): Warning: proved using contradictory assumptions: index in range"
+        val events = events("""
+            Verified 0/2 symbols. Waiting for A to verify.
+            Verified 1/1 of A: entire body - verified successfully (time: 0:00:00.1, resource count: 1)
+            $unused
+            $unused
+            Verified 1/2 symbols. Waiting for B to verify.
+            $vacuous
+            a.dfy(9,7): Warning: unusual trigger
+
+            Dafny program verifier finished with 2 verified, 0 errors
+        """.trimIndent())
+        assertTrue(events.results().all { it.failure == null })
+        val texts = events.filterIsInstance<ProofEvent.Text>().map { it.text }
+        assertEquals("\nParts of proofs to review: 2\n$unused\n$vacuous\n",
+            texts[texts.indexOfFirst { it.startsWith("Dafny program verifier") } + 1])
+    }
+
     @Test fun timeoutWithoutDiagnosticsIsAFailureAndAStoppedProofHasNoVerdict() {
         val start = "Verified 0/2 symbols. Waiting for Slow to verify.\n"
         assertTrue(events(start).results().isEmpty())
@@ -145,12 +165,13 @@ class ProofOutputTest {
             function Half(x: int): int requires x > 0 { x / 2 }
             method Worse() { assert false; }
         """.trimIndent()
-        fun verify(program: String): List<ProofEvent> {
+        fun verify(program: String, analyze: Boolean = false): List<ProofEvent> {
+            val options = DafnyOptions(cliPath = cli, analyzeProofs = analyze)
             source.writeText(program)
             val output = temporary.root.toPath().resolve("verify.log")
-            val command = DafnyOptions(cliPath = cli).command(DafnyCommand.VERIFY, source.toString())
+            val command = options.command(DafnyCommand.VERIFY, source.toString())
             val process = GeneralCommandLine(command)
-                .withParameters(PROOF_PROGRESS).withWorkingDirectory(source.parent).useVerifierLocale()
+                .withParameters(PROOF_PROGRESS).withParameters(options.analysisFlags).withWorkingDirectory(source.parent).useVerifierLocale()
                 .toProcessBuilder().redirectErrorStream(true).redirectOutput(output.toFile()).start()
             try {
                 assertTrue(process.waitFor(60, TimeUnit.SECONDS))
@@ -168,6 +189,17 @@ class ProofOutputTest {
         assertTrue(text.lines()[link.line - 1].startsWith("assert x > 1", link.column))
         val declared = declarations(text).map { it.name }
         assertTrue(declared.containsAll(results.map { it.name }))
+        // The suggestions of `--analyze-proofs` crash on a lemma without a body.
+        val analyzed = verify("""
+            function Square(x: int): int { x * x }
+            lemma {:axiom} Trusted(x: int) ensures Square(x) >= 0
+            method Shift(x: int, limit: int) requires x > 0 requires limit > 10 { assert x + 1 > 1; }
+            method Never(x: int) requires x > 0 && x < 0 { assert x == 5; }
+        """.trimIndent(), analyze = true)
+        assertTrue(analyzed.results().isNotEmpty() && analyzed.results().all { it.failure == null })
+        val report = analyzed.filterIsInstance<ProofEvent.Text>().single { "to review" in it.text }.text
+        assertTrue(report, "to review: 2" in report && "(3,57): Warning: unnecessary requires" in report &&
+            "(4,47): Warning: proved using contradictory" in report)
         assertEquals(SOURCE_CHECK, verify("method M() { x := 1; }").results().single().name)
     }
 }

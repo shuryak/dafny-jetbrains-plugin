@@ -55,6 +55,7 @@ To see a failing proof, open [Usages.dfy](examples/Usages.dfy) and turn on **Too
 | --- | --- |
 | **Live verification** | Icons and a colored gutter stripe show what is proved, what is being checked and which line fails. Click an icon to verify a single declaration. |
 | **Counterexamples** | See the values that break a proof beside the code, or copy them as `assume` statements. |
+| **Proof analysis** | Find `requires` clauses and assertions that a proof doesn't need, and proofs that pass only because their assumptions contradict each other. |
 | **Navigation** | Go to Declaration, Show Usages and Quick Documentation, powered by the Dafny language server. When Dafny can't resolve a file, the plugin finds declarations itself. |
 | **Editing** | Completion knows scopes, imports, datatypes and members. Reformat Code fixes indentation, quick fixes insert missing assertions, and Rename updates every file of a project with `dfyconfig.toml`. |
 | **Projects and SDKs** | Create projects and files from templates. Choose a Dafny version for each project. |

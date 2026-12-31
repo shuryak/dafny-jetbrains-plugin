@@ -17,6 +17,7 @@ internal class ProofOutput {
 
     private val batches = mutableMapOf<String, Batches>()
     private val diagnostics = StringBuilder()
+    private val findings = linkedSetOf<String>()
     private var current: String? = null
     private var announced = false
 
@@ -41,16 +42,21 @@ internal class ProofOutput {
             }
             return emptyList()
         }
-        if (text.startsWith(SUMMARY)) return finish() + ProofEvent.Text(line)
+        if (text.startsWith(SUMMARY)) return finish() + ProofEvent.Text(line) + findings()
         // A file that does not parse or resolve has no proofs. Report it like a failed one.
         val opened = if (current == null && !announced && ERROR in text) listOf(start(SOURCE_CHECK)) else emptyList()
         if (current == null) return listOf(ProofEvent.Text(line))
+        if (FINDING.containsMatchIn(text)) findings += text
         diagnostics.append(text).append('\n')
         return opened
     }
 
     // The process ended. A proof without a verdict was stopped, unless the sources were rejected.
     fun end(): List<ProofEvent> = if (current == SOURCE_CHECK) finish() else emptyList()
+
+    // Findings do not fail a proof, so without a list at the end nobody would notice them.
+    private fun findings(): List<ProofEvent> = if (findings.isEmpty()) emptyList()
+        else listOf(ProofEvent.Text(findings.joinToString("\n", "\nParts of proofs to review: ${findings.size}\n", "\n")))
 
     private fun start(name: String): ProofEvent {
         current = name
@@ -71,6 +77,7 @@ internal class ProofOutput {
 
     private companion object {
         const val SUMMARY = "Dafny program verifier finished"
+        val FINDING = Regex("""\): Warning: (unnecessary |(ensures clause )?proved using contradictory assumptions)""")
         val SYMBOL = Regex("""Verified \d+/(\d+) symbols\. Waiting for (.+) to verify\.""")
         val BATCH = Regex(
             """Verified \d+/\d+ of (\S+): .+ - (.+) \(time: (\d+):(\d+):(\d+)(?:\.(\d+))?, resource count: \d+\)"""

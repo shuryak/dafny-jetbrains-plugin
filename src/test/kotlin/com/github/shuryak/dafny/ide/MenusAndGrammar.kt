@@ -25,7 +25,7 @@ internal suspend fun Scenario.checkMenusAndGrammar() {
         }
     }
     val expected = listOf("Verify", "VerifyProject", "Build", "BuildCustom", "Run", "Test",
-        "Counterexample", "CopyCounterexample", "ProjectFile", "ManageSdk", "RestartServer").map {
+        "Counterexample", "CopyCounterexample", "AnalyzeProofs", "ProjectFile", "ManageSdk", "RestartServer").map {
         checkNotNull(actions.getAction("Dafny.$it")) { "Missing Dafny.$it" }.templatePresentation.text
     }
     checkNotNull(actions.getAction("Dafny.NewFile"))
@@ -61,7 +61,7 @@ internal suspend fun Scenario.checkMenusAndGrammar() {
     check(file("Interface.dfyi").fileType.name == "textmate")
     check(file("Contracts.dfy").fileType.name == "textmate")
     // A project file has no proofs of its own to explain.
-    val proofs = listOf("Counterexample", "CopyCounterexample")
+    val proofs = listOf("Counterexample", "CopyCounterexample", "AnalyzeProofs")
         .map { actions.getAction("Dafny.$it").templatePresentation.text }
     check(entries(open("run/dfyconfig.toml")) == expected - proofs.toSet())
 }

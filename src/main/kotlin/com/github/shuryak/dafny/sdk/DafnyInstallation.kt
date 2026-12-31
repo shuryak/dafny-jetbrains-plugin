@@ -52,6 +52,10 @@ internal data class DafnyInstallation(val home: Path, val version: String?, val 
             return VersionComparatorUtil.compare(version, "4.10.0") >= 0
         }
 
+        /** Drops options that an older or unknown Dafny could reject. */
+        fun supported(options: DafnyOptions): DafnyOptions =
+            if (options.analyzeProofs && !reportsProofs(options)) options.copy(analyzeProofs = false) else options
+
         // Read package metadata instead of executing every binary found on PATH.
         private fun readVersion(home: Path): String? = try {
             Files.newBufferedReader(home.resolve("Dafny.deps.json")).use { reader ->

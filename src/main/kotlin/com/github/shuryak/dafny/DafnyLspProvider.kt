@@ -1,5 +1,6 @@
 package com.github.shuryak.dafny
 
+import com.github.shuryak.dafny.sdk.DafnyInstallation
 import com.github.shuryak.dafny.sdk.DafnySdks
 import com.intellij.execution.configurations.GeneralCommandLine
 import com.intellij.ide.trustedProjects.TrustedProjects
@@ -45,7 +46,7 @@ internal class DafnyDescriptor(project: Project) : ProjectWideLspClientDescripto
     override fun getLanguageId(file: VirtualFile) = if (file.name == DAFNY_CONFIG) "toml" else "dafny"
 
     override fun createCommandLine() =
-        GeneralCommandLine(DafnySdks.options(project).serverCommand())
+        GeneralCommandLine(DafnyInstallation.supported(DafnySdks.options(project)).serverCommand())
             .useVerifierLocale()
             .withCharset(Charsets.UTF_8)
             .withWorkingDirectory(project.basePath?.let(Path::of))

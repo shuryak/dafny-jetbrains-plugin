@@ -27,7 +27,7 @@ internal fun Editor.type(text: String) {
     }
 }
 
-private suspend fun Scenario.intention(editor: Editor, title: String): IntentionAction {
+internal suspend fun Scenario.intention(editor: Editor, title: String): IntentionAction {
     val file = checkNotNull(PsiDocumentManager.getInstance(project).getPsiFile(editor.document))
     var titles = emptyList<String>()
     repeat(150) {

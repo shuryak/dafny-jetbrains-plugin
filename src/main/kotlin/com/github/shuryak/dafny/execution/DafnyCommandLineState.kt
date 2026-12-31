@@ -98,7 +98,11 @@ internal class DafnyToolProfile(
         val line = GeneralCommandLine(options.command(command, input.toString()))
             .withWorkingDirectory(root ?: source.parent)
             .withCharset(Charsets.UTF_8)
-        if (verifying && DafnyInstallation.reportsProofs(options)) line.addParameter(PROOF_PROGRESS)
+        if (verifying && DafnyInstallation.reportsProofs(options)) {
+            line.addParameter(PROOF_PROGRESS)
+            // The findings are advice and must not fail a verified program.
+            if (options.analyzeProofs) line.addParameters(options.analysisFlags + "--allow-warnings")
+        }
         return if (verifying || command == DafnyCommand.BUILD) line.useVerifierLocale() else line
     }
 }

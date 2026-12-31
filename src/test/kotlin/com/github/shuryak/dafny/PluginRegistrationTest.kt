@@ -120,6 +120,7 @@ class PluginRegistrationTest {
         val live = mapOf(
             "Counterexample" to ShowCounterexampleAction::class.java,
             "CopyCounterexample" to CopyCounterexampleAction::class.java,
+            "AnalyzeProofs" to AnalyzeProofsAction::class.java,
             "RestartServer" to RestartDafnyServerAction::class.java,
         )
         assertEquals(live.map { (id, type) -> "Dafny.$id" to type.name },
