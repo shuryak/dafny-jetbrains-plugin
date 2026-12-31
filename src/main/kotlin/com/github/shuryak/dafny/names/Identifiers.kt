@@ -1,5 +1,6 @@
 package com.github.shuryak.dafny.names
 
+import com.intellij.openapi.editor.Document
 import com.intellij.openapi.util.TextRange
 
 /** Characters that Dafny allows in names. */
@@ -20,4 +21,11 @@ private fun wordAt(text: CharSequence, offset: Int): TextRange? {
     while (end < text.length && isIdentifierPart(text[end])) end++
     if (text[start] in '0'..'9') return null
     return TextRange(start, end)
+}
+
+/** The offset of a place that Dafny reports, counted from zero. Null if the text no longer has it. */
+internal fun Document.offset(line: Int, column: Int): Int? {
+    if (line !in 0 until lineCount || column < 0) return null
+    val start = getLineStartOffset(line)
+    return if (column > getLineEndOffset(line) - start) null else start + column
 }

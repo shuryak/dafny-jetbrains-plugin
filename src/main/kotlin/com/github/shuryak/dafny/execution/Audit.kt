@@ -2,8 +2,8 @@ package com.github.shuryak.dafny.execution
 
 import com.github.shuryak.dafny.DafnyAction
 import com.github.shuryak.dafny.DafnyCommand
-import com.github.shuryak.dafny.lsp.offset
 import com.github.shuryak.dafny.names.identifierAt
+import com.github.shuryak.dafny.names.offset
 import com.github.shuryak.dafny.sdk.DafnySdks
 import com.intellij.execution.ExecutionException
 import com.intellij.execution.process.CapturingProcessHandler
@@ -28,7 +28,6 @@ import com.intellij.usages.UsageTarget
 import com.intellij.usages.UsageViewManager
 import com.intellij.usages.UsageViewPresentation
 import com.intellij.usages.impl.rules.UsageType
-import org.eclipse.lsp4j.Position
 import java.nio.file.Path
 
 internal data class Assumption(val link: SourceLink, val declaration: String, val issue: String, val advice: String) {
@@ -80,7 +79,7 @@ private class AuditTask(project: Project, private val file: VirtualFile) :
         val source = LocalFileSystem.getInstance().findFileByNioFile(path) ?: return null
         val psi = PsiManager.getInstance(project).findFile(source) ?: return null
         val document = FileDocumentManager.getInstance().getDocument(source) ?: return null
-        val start = document.offset(Position(assumption.link.line - 1, assumption.link.column)) ?: return null
+        val start = document.offset(assumption.link.line - 1, assumption.link.column) ?: return null
         val name = identifierAt(document.immutableCharSequence, start) ?: TextRange.from(start, 1)
         return AssumptionNode(AssumptionUsage(psi, name, assumption), reason)
     }
