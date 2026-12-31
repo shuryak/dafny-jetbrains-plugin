@@ -92,11 +92,11 @@ internal class DafnyConfigurable(private val project: Project) : BoundConfigurab
                     { options.displayGutterStatus }, { options = options.copy(displayGutterStatus = it) }
                 )
             }
-        }
-        row("Server arguments") {
-            textArea().rows(3).align(AlignX.FILL)
-                .bindText({ options.dafnyServerArguments }, { options = options.copy(dafnyServerArguments = it) })
-                .comment("One argument per line. Changes restart the language server.")
+            row("Server arguments") {
+                textArea().rows(3).align(AlignX.FILL)
+                    .bindText({ options.dafnyServerArguments }, { options = options.copy(dafnyServerArguments = it) })
+                    .comment("One argument per line. Changes restart the language server.")
+            }
         }
     }
 
