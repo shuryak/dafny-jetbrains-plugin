@@ -99,6 +99,10 @@ class PluginRegistrationTest {
         val completion = extensions.nodes("completion.contributor").single()
         assertEquals("textmate", completion.getAttribute("language"))
         assertEquals(DafnyCompletion::class.java.name, completion.getAttribute("implementationClass"))
+        assertEquals("/liveTemplates/Dafny.xml", extensions.nodes("defaultLiveTemplates").single().getAttribute("file"))
+        val context = extensions.nodes("liveTemplateContext").single()
+        assertEquals("DAFNY", context.getAttribute("contextId"))
+        assertEquals(DafnyTemplateContext::class.java.name, context.getAttribute("implementation"))
         assertEquals(DafnyConfigurable::class.java.name,
             extensions.nodes("projectConfigurable").single().getAttribute("instance"))
         assertTrue(extensions.nodes("programRunner").isEmpty())

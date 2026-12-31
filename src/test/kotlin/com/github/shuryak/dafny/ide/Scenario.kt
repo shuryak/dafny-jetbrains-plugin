@@ -140,6 +140,7 @@ internal class Scenario(val project: Project, val root: String) {
         scenario("Go to Declaration, Back and modifier release") { checkNavigation() }
         scenario("names without a project file") { checkNames() }
         scenario("completion of names and members") { checkCompletion() }
+        scenario("live templates") { checkTemplates() }
         scenario("Show Usages, Enter and double click") { checkUsagePopup() }
         scenario("proof markers, parse errors, editor splits and recovery") { checkEditing() }
         scenario("stripe click, result selection, history and source navigation") { checkResults() }

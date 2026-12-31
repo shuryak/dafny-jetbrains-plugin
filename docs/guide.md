@@ -48,6 +48,7 @@ Set **Command** to **Run tests** to run `dafny test` instead. Choose one test or
 - Press ⌥Enter on macOS or Alt+Enter on Windows/Linux for quick fixes, such as inserting the assertion behind a failed bounds check. Dafny offers them only for some errors.
 - **Rename** changes a declaration and all its uses, including those in closed files. Dafny supports it only with a `dfyconfig.toml` in the file's directory or above it. Without one, the action is unavailable. When a rename touches several files, Dafny may recheck only one of them. Click a stale icon to verify a declaration in another.
 - Completion offers names in scope, imported declarations, members after a dot, parameter names and keywords. In a pattern, constructors come first. A call gets its brackets, with the caret inside if there are parameters. After a dot, the plugin works out simple types itself. When it can't, it leaves the answer to Dafny, which also completes attributes after `@`.
+- Live templates insert common constructs. Type an abbreviation, press Tab, then use Tab to move between the fields: `method`, `lemma`, `function`, `predicate`, `datatype`, `while`, `forall`, `exists`, `calc`, `assertby` for an assertion with its own proof and `forallp` for a `forall` statement with a proof. Change them or add your own under **Settings → Editor → Live Templates → Dafny**.
 - Ghost statements appear in italics. This and the declaration markers can be switched off per project.
 
 ## Commands

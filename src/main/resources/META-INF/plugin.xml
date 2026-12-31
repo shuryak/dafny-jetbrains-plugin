@@ -37,6 +37,8 @@
                              instance="com.github.shuryak.dafny.DafnyConfigurable"/>
         <textmate.bundleProvider implementation="com.github.shuryak.dafny.DafnyBundleProvider"/>
         <notificationGroup id="Dafny" displayType="BALLOON"/>
+        <defaultLiveTemplates file="/liveTemplates/Dafny.xml"/>
+        <liveTemplateContext contextId="DAFNY" implementation="com.github.shuryak.dafny.DafnyTemplateContext"/>
         <completion.contributor language="textmate" implementationClass="com.github.shuryak.dafny.DafnyCompletion"/>
         <annotator language="textmate" implementationClass="com.github.shuryak.dafny.DafnyFieldAnnotator"/>
     </extensions>

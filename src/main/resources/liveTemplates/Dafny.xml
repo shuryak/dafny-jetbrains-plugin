@@ -1,0 +1,70 @@
+<templateSet group="Dafny">
+    <template name="method" value="method $NAME$($PARAMETERS$) returns ($RESULT$)&#10;  ensures $POST$&#10;{&#10;  $END$&#10;}" description="Method with a contract" toReformat="false" toShortenFQNames="false">
+        <variable name="NAME" expression="" defaultValue='"Name"' alwaysStopAt="true"/>
+        <variable name="PARAMETERS" expression="" defaultValue='"x: int"' alwaysStopAt="true"/>
+        <variable name="RESULT" expression="" defaultValue='"y: int"' alwaysStopAt="true"/>
+        <variable name="POST" expression="" defaultValue='"true"' alwaysStopAt="true"/>
+        <context><option name="DAFNY" value="true"/></context>
+    </template>
+    <template name="lemma" value="lemma $NAME$($PARAMETERS$)&#10;  ensures $POST$&#10;{&#10;  $END$&#10;}" description="Lemma" toReformat="false" toShortenFQNames="false">
+        <variable name="NAME" expression="" defaultValue='"Name"' alwaysStopAt="true"/>
+        <variable name="PARAMETERS" expression="" defaultValue='"x: int"' alwaysStopAt="true"/>
+        <variable name="POST" expression="" defaultValue='"true"' alwaysStopAt="true"/>
+        <context><option name="DAFNY" value="true"/></context>
+    </template>
+    <template name="function" value="function $NAME$($PARAMETERS$): $TYPE$ {&#10;  $BODY$&#10;}$END$" description="Function" toReformat="false" toShortenFQNames="false">
+        <variable name="NAME" expression="" defaultValue='"Name"' alwaysStopAt="true"/>
+        <variable name="PARAMETERS" expression="" defaultValue='"x: int"' alwaysStopAt="true"/>
+        <variable name="TYPE" expression="" defaultValue='"int"' alwaysStopAt="true"/>
+        <variable name="BODY" expression="" defaultValue='"x"' alwaysStopAt="true"/>
+        <context><option name="DAFNY" value="true"/></context>
+    </template>
+    <template name="predicate" value="predicate $NAME$($PARAMETERS$) {&#10;  $BODY$&#10;}$END$" description="Predicate" toReformat="false" toShortenFQNames="false">
+        <variable name="NAME" expression="" defaultValue='"Name"' alwaysStopAt="true"/>
+        <variable name="PARAMETERS" expression="" defaultValue='"x: int"' alwaysStopAt="true"/>
+        <variable name="BODY" expression="" defaultValue='"true"' alwaysStopAt="true"/>
+        <context><option name="DAFNY" value="true"/></context>
+    </template>
+    <template name="datatype" value="datatype $NAME$ = $FIRST$ | $SECOND$($FIELDS$)$END$" description="Datatype with two constructors" toReformat="false" toShortenFQNames="false">
+        <variable name="NAME" expression="" defaultValue='"Name"' alwaysStopAt="true"/>
+        <variable name="FIRST" expression="" defaultValue='"First"' alwaysStopAt="true"/>
+        <variable name="SECOND" expression="" defaultValue='"Second"' alwaysStopAt="true"/>
+        <variable name="FIELDS" expression="" defaultValue='"value: int"' alwaysStopAt="true"/>
+        <context><option name="DAFNY" value="true"/></context>
+    </template>
+    <template name="while" value="while $CONDITION$&#10;  invariant $INVARIANT$&#10;{&#10;  $END$&#10;}" description="Loop with an invariant" toReformat="false" toShortenFQNames="false">
+        <variable name="CONDITION" expression="" defaultValue='"false"' alwaysStopAt="true"/>
+        <variable name="INVARIANT" expression="" defaultValue='"true"' alwaysStopAt="true"/>
+        <context><option name="DAFNY" value="true"/></context>
+    </template>
+    <template name="forall" value="forall $VAR$: $TYPE$ | $RANGE$ :: $BODY$$END$" description="Universal quantifier" toReformat="false" toShortenFQNames="false">
+        <variable name="VAR" expression="" defaultValue='"i"' alwaysStopAt="true"/>
+        <variable name="TYPE" expression="" defaultValue='"int"' alwaysStopAt="true"/>
+        <variable name="RANGE" expression="" defaultValue='"0 &lt;= i"' alwaysStopAt="true"/>
+        <variable name="BODY" expression="" defaultValue='"true"' alwaysStopAt="true"/>
+        <context><option name="DAFNY" value="true"/></context>
+    </template>
+    <template name="forallp" value="forall $VAR$: $TYPE$ | $RANGE$&#10;  ensures $POST$&#10;{&#10;  $END$&#10;}" description="Proof for all values" toReformat="false" toShortenFQNames="false">
+        <variable name="VAR" expression="" defaultValue='"i"' alwaysStopAt="true"/>
+        <variable name="TYPE" expression="" defaultValue='"int"' alwaysStopAt="true"/>
+        <variable name="RANGE" expression="" defaultValue='"0 &lt;= i"' alwaysStopAt="true"/>
+        <variable name="POST" expression="" defaultValue='"true"' alwaysStopAt="true"/>
+        <context><option name="DAFNY" value="true"/></context>
+    </template>
+    <template name="exists" value="exists $VAR$: $TYPE$ :: $BODY$$END$" description="Existential quantifier" toReformat="false" toShortenFQNames="false">
+        <variable name="VAR" expression="" defaultValue='"i"' alwaysStopAt="true"/>
+        <variable name="TYPE" expression="" defaultValue='"int"' alwaysStopAt="true"/>
+        <variable name="BODY" expression="" defaultValue='"i == 0"' alwaysStopAt="true"/>
+        <context><option name="DAFNY" value="true"/></context>
+    </template>
+    <template name="assertby" value="assert $CONDITION$ by {&#10;  $END$&#10;}" description="Assertion with its own proof" toReformat="false" toShortenFQNames="false">
+        <variable name="CONDITION" expression="" defaultValue='"true"' alwaysStopAt="true"/>
+        <context><option name="DAFNY" value="true"/></context>
+    </template>
+    <template name="calc" value="calc {&#10;  $FIRST$;&#10;  == { $HINT$ }&#10;  $SECOND$;&#10;}$END$" description="Chain of equal expressions" toReformat="false" toShortenFQNames="false">
+        <variable name="FIRST" expression="" defaultValue='"1"' alwaysStopAt="true"/>
+        <variable name="HINT" expression="" defaultValue="" alwaysStopAt="true"/>
+        <variable name="SECOND" expression="" defaultValue='"1"' alwaysStopAt="true"/>
+        <context><option name="DAFNY" value="true"/></context>
+    </template>
+</templateSet>
