@@ -2,13 +2,18 @@ package com.github.shuryak.dafny
 
 import com.github.shuryak.dafny.sdk.DafnyInstallation
 import com.github.shuryak.dafny.sdk.DafnySdks
+import com.intellij.execution.ExecutionException
 import com.intellij.execution.configurations.GeneralCommandLine
+import com.intellij.execution.process.BaseProcessHandler
+import com.intellij.execution.process.ProcessEvent
+import com.intellij.execution.process.ProcessListener
 import com.intellij.ide.trustedProjects.TrustedProjects
 import com.intellij.openapi.components.service
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.platform.lsp.api.*
 import com.intellij.ui.EditorNotifications
+import org.eclipse.lsp4j.InitializeResult
 import java.nio.file.Path
 
 internal class DafnyServerController(private val project: Project) : DafnyServerControl {
@@ -37,6 +42,13 @@ internal class DafnyLspProvider : LspIntegrationProvider {
 }
 
 internal class DafnyDescriptor(project: Project) : ProjectWideLspClientDescriptor(project, "Dafny") {
+    /** Whether the server has ever answered. */
+    @Volatile var started = false
+        private set
+    /** Whether the server stopped by itself or never came up. */
+    @Volatile var failed = false
+        private set
+
     /** The client that runs this very server, not one started after a restart. */
     fun client() = dafnyClients(project).firstOrNull { it.descriptor === this }
     fun runningClient() = client()?.takeIf { it.state == LspServerState.Running }
@@ -51,6 +63,27 @@ internal class DafnyDescriptor(project: Project) : ProjectWideLspClientDescripto
             .withCharset(Charsets.UTF_8)
             .withWorkingDirectory(project.basePath?.let(Path::of))
 
+    // The server listener below hears nothing about a server that never answered.
+    override fun startServerProcess(): BaseProcessHandler<*> {
+        val process = try {
+            super.startServerProcess()
+        } catch (error: ExecutionException) {
+            failed()
+            throw error
+        }
+        process.addProcessListener(object : ProcessListener {
+            override fun processTerminated(event: ProcessEvent) {
+                if (!started) failed()
+            }
+        })
+        return process
+    }
+
+    private fun failed() {
+        failed = true
+        EditorNotifications.getInstance(project).updateAllNotifications()
+    }
+
     override val lspCustomization = DafnyCustomization()
 
     override val lsp4jServerClass = DafnyServer::class.java
@@ -61,7 +94,13 @@ internal class DafnyDescriptor(project: Project) : ProjectWideLspClientDescripto
     }
 
     override val lspServerListener = object : LspServerListener {
+        override fun serverInitialized(params: InitializeResult) {
+            started = true
+            EditorNotifications.getInstance(project).updateAllNotifications()
+        }
+
         override fun serverStopped(shutdownNormally: Boolean) {
+            if (!shutdownNormally) failed()
             project.getServiceIfCreated(DafnyDecorations::class.java)?.clear(this@DafnyDescriptor)
         }
     }

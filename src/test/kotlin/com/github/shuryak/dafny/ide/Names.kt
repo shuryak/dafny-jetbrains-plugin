@@ -14,7 +14,7 @@ import com.intellij.ui.EditorNotificationPanel
 import java.nio.file.Path
 import javax.swing.SwingUtilities
 
-private fun Editor.banner() = SwingUtilities.getWindowAncestor(contentComponent).descendants()
+internal fun Editor.banner() = SwingUtilities.getWindowAncestor(contentComponent).descendants()
     .filterIsInstance<EditorNotificationPanel>().filter { it.isShowing }.map { it.text }.firstOrNull { "Dafny" in it }
 
 /** Dafny checks a lone file without its neighbors and knows none of its names. */

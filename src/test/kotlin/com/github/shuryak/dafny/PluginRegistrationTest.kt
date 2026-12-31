@@ -64,6 +64,8 @@ class PluginRegistrationTest {
         assertEquals(DafnyResultsFactory::class.java.name, window.getAttribute("factoryClass"))
         assertTrue(plugin.nodes("platform.lsp.integrationProvider").isEmpty())
         assertTrue(plugin.nodes("toolWindow").isEmpty())
+        assertEquals(listOf(DafnyProjectBanner::class.java.name, DafnyServerBanner::class.java.name),
+            lsp.nodes("editorNotificationProvider").map { it.getAttribute("implementation") })
     }
 
     @Test fun projectScopedListenersUseTheMatchingBus() {

@@ -3,6 +3,7 @@
         <platform.lsp.integrationProvider implementation="com.github.shuryak.dafny.DafnyLspProvider"/>
         <gotoDeclarationHandler implementation="com.github.shuryak.dafny.DafnyDeclarationHandler"/>
         <editorNotificationProvider implementation="com.github.shuryak.dafny.DafnyProjectBanner"/>
+        <editorNotificationProvider implementation="com.github.shuryak.dafny.DafnyServerBanner"/>
         <toolWindow id="Dafny" anchor="bottom" icon="AllIcons.Toolwindows.ToolWindowRun"
                     factoryClass="com.github.shuryak.dafny.DafnyResultsFactory"/>
     </extensions>
