@@ -91,6 +91,7 @@ class PluginRegistrationTest {
             "runConfigurationProducer" to DafnyConfigurationProducer::class.java,
             "editorFactoryListener" to DafnyMainMarkers::class.java,
             "fileIconProvider" to DafnyFileIconProvider::class.java,
+            "colorSettingsPage" to DafnyColorPage::class.java,
             "textmate.bundleProvider" to DafnyBundleProvider::class.java,
         )) assertEquals(point, type.name, extensions.nodes(point).single().getAttribute("implementation"))
         val annotator = extensions.nodes("annotator").single()
@@ -102,6 +103,9 @@ class PluginRegistrationTest {
                 .associate { it.getAttribute("language") to it.getAttribute("implementationClass") })
         assertEquals(ProjectOptionCharFilter::class.java.name,
             extensions.nodes("lookup.charFilter").single().getAttribute("implementation"))
+        val schemes = extensions.nodes("additionalTextAttributes")
+        assertEquals(setOf("Default", "Darcula"), schemes.map { it.getAttribute("scheme") }.toSet())
+        schemes.forEach { resource(it.getAttribute("file")).close() }
         assertEquals("/liveTemplates/Dafny.xml", extensions.nodes("defaultLiveTemplates").single().getAttribute("file"))
         val context = extensions.nodes("liveTemplateContext").single()
         assertEquals("DAFNY", context.getAttribute("contextId"))

@@ -47,6 +47,7 @@ For an installed SDK on macOS, append `-PplatformLocalPath="/Applications/Intell
 | Language edits | Quick fixes failing because Dafny drops their title, Rename missing a closed file or offered without dfyconfig.toml, broken formatting or attribute completion | LanguageEdits.kt |
 | Server | Stale diagnostics after Save, close and reopen, unresolved names, rapid incremental changes, cross-file references, manual verification and cancellation, an answer lost because it arrived before the editor opened, active icons for text that does not parse | DafnyServerTest, PublishedUpdatesTest |
 | Failed server | A crash, a wrong path or a server that exits at once leaves the editor silently without proofs, a banner that stays after a restart | ServerFailure.kt |
+| Colors | The scheme ignored by the stripe or ghost statements, italics missing in one theme, a color page without highlighting | Colors.kt |
 | Preferences | Flags leak across tools or projects, Reset changes settings, Apply and Restart leave duplicate listeners, ghost and stripe settings interfere | DafnyOptionsTest, Settings.kt |
 | Toolchain | Wrong platform SDK selected, aliases duplicated, partial installation left behind, concurrent installation overwritten, solver unavailable on empty PATH | DafnySdkTest, ProjectTools.kt |
 | Tests | A name that also selects other tests, printed text taken for a verdict, a crash shown as success, a missing link to the failed `expect`, an icon next to a method that is not a test | TestOutputTest, Tests.kt, ToolCommands.kt |

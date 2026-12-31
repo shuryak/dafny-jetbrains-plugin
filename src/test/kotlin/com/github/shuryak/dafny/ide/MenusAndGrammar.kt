@@ -1,9 +1,9 @@
 package com.github.shuryak.dafny.ide
 
+import com.github.shuryak.dafny.DafnyColors
 import com.github.shuryak.dafny.Verification
 import com.intellij.openapi.actionSystem.ActionGroup
 import com.intellij.openapi.actionSystem.ActionPlaces
-import com.intellij.openapi.editor.DefaultLanguageHighlighterColors
 import com.intellij.openapi.editor.Editor
 import com.intellij.openapi.editor.ex.EditorEx
 import org.jetbrains.plugins.textmate.language.syntax.lexer.TextMateElementType
@@ -54,7 +54,7 @@ internal suspend fun Scenario.checkMenusAndGrammar() {
     val chain = text.indexOf("p.peer.prefs.hidden", text.indexOf("ensures feed"))
     await("IDE field colors for the nested contract") {
         val spans = fields.allHighlighters.filter {
-            it.isValid && it.textAttributesKey == DefaultLanguageHighlighterColors.INSTANCE_FIELD
+            it.isValid && it.textAttributesKey == DafnyColors.FIELD
         }.map { it.startOffset until it.endOffset }
         listOf(chain + 2 until chain + 6, chain + 7 until chain + 12, chain + 13 until chain + 19).all { it in spans }
     }

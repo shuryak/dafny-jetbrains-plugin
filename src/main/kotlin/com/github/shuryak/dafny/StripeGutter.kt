@@ -10,6 +10,7 @@ import com.intellij.openapi.editor.markup.LineMarkerRendererEx
 import com.intellij.openapi.editor.markup.LineMarkerRendererEx.Position
 import com.intellij.openapi.editor.markup.RangeHighlighter
 import com.intellij.openapi.project.DumbAware
+import java.awt.Color
 import java.awt.Component
 import java.awt.Graphics
 import java.awt.Point
@@ -92,11 +93,12 @@ internal class StripeRenderer(
     override fun getAccessibleName() = "Dafny — ${range.stripe.label}"
     override fun getTooltipText() = "$accessibleName. Click to inspect"
 
-    override fun paint(editor: Editor, g: Graphics, r: Rectangle) = paintSegment(g, r)
+    override fun paint(editor: Editor, g: Graphics, r: Rectangle) =
+        paintSegment(g, r, editor.colorsScheme.getColor(range.stripe.key) ?: range.stripe.color)
 
-    internal fun paintSegment(g: Graphics, r: Rectangle) {
+    internal fun paintSegment(g: Graphics, r: Rectangle, color: Color = range.stripe.color) {
         bounds.setBounds(r)
-        range.stripe.paintStripe(g, r, hover.isHovered(r))
+        range.stripe.paintStripe(g, r, hover.isHovered(r), color)
     }
 
     // IntelliJ checks the vertical range. Restrict the horizontal hit area to our slot.

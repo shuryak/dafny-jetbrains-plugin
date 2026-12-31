@@ -10,12 +10,10 @@ import com.intellij.openapi.editor.Inlay
 import com.intellij.openapi.editor.markup.HighlighterLayer
 import com.intellij.openapi.editor.markup.HighlighterTargetArea
 import com.intellij.openapi.editor.markup.RangeHighlighter
-import com.intellij.openapi.editor.markup.TextAttributes
 import com.intellij.openapi.fileEditor.FileDocumentManager
 import com.intellij.openapi.util.Disposer
 import kotlinx.coroutines.CoroutineScope
 import org.eclipse.lsp4j.Position
-import java.awt.Font
 
 internal class DafnyEditorView(
     val source: DafnyDescriptor,
@@ -242,13 +240,12 @@ internal class DafnyEditorView(
         lastGhosts = update
         ghosts.forEach { it.dispose() }
         ghosts.clear()
-        val italic = TextAttributes().apply { fontType = Font.ITALIC }
         for (statement in update.diagnostics) {
             val start = document.offset(statement.range.start) ?: continue
             val end = document.offset(statement.range.end) ?: continue
             if (start >= end) continue
             ghosts += editor.markupModel.addRangeHighlighter(
-                start, end, HighlighterLayer.ADDITIONAL_SYNTAX, italic, HighlighterTargetArea.EXACT_RANGE
+                DafnyColors.GHOST, start, end, HighlighterLayer.ADDITIONAL_SYNTAX, HighlighterTargetArea.EXACT_RANGE
             )
         }
     }

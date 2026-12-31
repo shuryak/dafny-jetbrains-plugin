@@ -41,7 +41,7 @@ class DafnyGutterTest {
         val graphics = BufferedImage(24, 80, BufferedImage.TYPE_INT_ARGB).createGraphics()
         try {
             assertFalse(renderer.canDoAction(editor, gutter.event(6, 30)))
-            renderer.paint(editor, graphics, bounds)
+            renderer.paintSegment(graphics, bounds)
             val move = gutter.event(6, 30, MouseEvent.NOBUTTON, id = MouseEvent.MOUSE_MOVED)
             assertTrue(renderer.canDoAction(editor, move))
             renderer.doAction(editor, move)
@@ -62,7 +62,7 @@ class DafnyGutterTest {
                 assertTrue(event.isConsumed)
             }
             assertEquals(listOf(range to 2, range to 3, range to 4), clicks)
-            renderer.paint(editor, graphics, Rectangle(0, 0, 2, 10))
+            renderer.paintSegment(graphics, Rectangle(0, 0, 2, 10))
             assertFalse(renderer.canDoAction(editor, gutter.event(6, 30)))
         } finally {
             graphics.dispose()

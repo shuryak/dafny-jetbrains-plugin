@@ -3,7 +3,6 @@ package com.github.shuryak.dafny
 import com.intellij.lang.annotation.AnnotationHolder
 import com.intellij.lang.annotation.Annotator
 import com.intellij.lang.annotation.HighlightSeverity
-import com.intellij.openapi.editor.DefaultLanguageHighlighterColors
 import com.intellij.openapi.fileTypes.SyntaxHighlighterFactory
 import com.intellij.openapi.progress.ProgressManager
 import com.intellij.openapi.project.DumbAware
@@ -30,7 +29,7 @@ internal class DafnyFieldAnnotator : Annotator, DumbAware {
             if (token is TextMateElementType && "variable.other.property.dafny".contentEquals(token.scope.scopeName)) {
                 holder.newSilentAnnotation(HighlightSeverity.INFORMATION)
                     .range(TextRange(lexer.tokenStart, lexer.tokenEnd))
-                    .textAttributes(DefaultLanguageHighlighterColors.INSTANCE_FIELD)
+                    .textAttributes(DafnyColors.FIELD)
                     .create()
             }
             lexer.advance()

@@ -1,7 +1,9 @@
 package com.github.shuryak.dafny
 
+import com.intellij.openapi.editor.colors.ColorKey
 import com.intellij.ui.JBColor
 import com.intellij.util.ui.JBUI
+import java.awt.Color
 import java.awt.Graphics
 import java.awt.Rectangle
 
@@ -39,14 +41,17 @@ private fun stripeFor(code: Int): VerificationStripe? = when (code) {
     else -> null
 }
 
-internal enum class VerificationStripe(val label: String, private val color: JBColor) {
+internal enum class VerificationStripe(val label: String, val color: JBColor) {
     VERIFIED("Verified", JBColor(0x27965B, 0x59B96E)),
     CHECKING("Verification pending", JBColor(0x3574F0, 0x6AABFF)),
     CONTEXT("Failed verification context", JBColor(0xC77D00, 0xE8A342)),
     ERROR("Error", JBColor(0xD5393D, 0xF26666)),
     OUTDATED("Waiting for current results", JBColor(0xA8ADB5, 0x646973));
 
-    internal fun paintStripe(g: Graphics, bounds: Rectangle, hovered: Boolean = false) {
+    /** Lets the editor color scheme replace the default [color]. */
+    val key = ColorKey.createColorKey("DAFNY_STRIPE_$name", color)
+
+    internal fun paintStripe(g: Graphics, bounds: Rectangle, hovered: Boolean = false, color: Color = this.color) {
         if (bounds.isEmpty) return
         val width = minOf(bounds.width, JBUI.scale(if (hovered) 6 else 3))
         val previous = g.color

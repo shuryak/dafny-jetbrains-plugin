@@ -1,6 +1,5 @@
 package com.github.shuryak.dafny
 
-import com.intellij.openapi.editor.DefaultLanguageHighlighterColors
 import com.intellij.openapi.editor.Editor
 import com.intellij.openapi.editor.EditorCustomElementRenderer
 import com.intellij.openapi.editor.Inlay
@@ -70,7 +69,7 @@ internal class CounterexampleRenderer(text: String) : EditorCustomElementRendere
 
     override fun paint(inlay: Inlay<*>, g: Graphics, target: Rectangle, attributes: TextAttributes) {
         val editor = inlay.editor
-        val colors = editor.colorsScheme.getAttributes(DefaultLanguageHighlighterColors.INLAY_DEFAULT)
+        val colors = editor.colorsScheme.getAttributes(DafnyColors.COUNTEREXAMPLE)
         val graphics = g.create() as Graphics2D
         try {
             GraphicsUtil.setupAntialiasing(graphics)
