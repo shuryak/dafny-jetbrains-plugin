@@ -48,6 +48,15 @@ internal class DafnyRunOptions : LocatableRunConfigurationOptions() {
     var inheritEnvironment by property(true)
 }
 
+internal fun DafnyRunOptions.start(path: String, method: String?, test: Boolean) {
+    filePath = path
+    testing = test
+    if (test) testMethod = method else mainMethod = method
+}
+
+internal fun DafnyRunOptions.starts(path: String, method: String?, test: Boolean) =
+    filePath == path && testing == test && (if (test) testMethod else mainMethod).orEmpty() == method.orEmpty()
+
 internal class DafnyRunConfiguration(project: Project, factory: ConfigurationFactory, name: String) :
     LocatableConfigurationBase<DafnyRunOptions>(project, factory, name) {
     public override fun getOptions() = super.getOptions() as DafnyRunOptions

@@ -21,7 +21,7 @@ The plugin uses public JetBrains APIs and leaves standard behavior to the IDE wh
 | Editor markers | A project service tracks open editors, and each editor view owns its markers and navigation. An edit or a closed editor clears the highlight, cursor, mouse binding and pending request. |
 | Processes | Menu commands and saved configurations share one command-line state and the [standard Run workflow](https://plugins.jetbrains.com/docs/intellij/execution.html). The IDE handles saving, output, stopping and rerunning. Commands are prepared off the UI thread. |
 | Project setup | The [New Project Wizard API](https://plugins.jetbrains.com/docs/intellij/new-project-wizard.html), a project SDK and [file templates](https://plugins.jetbrains.com/docs/intellij/using-file-templates.html). A new `dfyconfig.toml` never replaces a file created by another process. |
-| Run icon | The gutter finds `Main` and test declarations lexically, so the icon works without a language server. |
+| Fields and run icons | Standard annotators on top of the plugin's own parser, so both work without a language server. TextMate gives fields and variables one color, and reading a file through its lexer again took 90 ms for 55 KB instead of 6 ms. |
 | Tests | A single test runs through `--methods-to-test`, which takes a regular expression. `TestOutput` reads the console, because `dafny test` has no structured report. A test can print PASSED itself, so a verdict counts only when the next line confirms it. |
 | SDK import | A downloaded or selected archive is always checked against its SHA-256 digest, even if that version is already installed. |
 

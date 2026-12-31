@@ -6,6 +6,7 @@ import com.intellij.openapi.components.service
 import com.intellij.openapi.editor.markup.GutterIconRenderer
 import com.intellij.openapi.fileEditor.FileDocumentManager
 import com.intellij.openapi.project.DumbAware
+import com.intellij.openapi.project.DumbAwareAction
 import com.intellij.platform.lsp.api.LspServerState
 import kotlinx.coroutines.launch
 import org.eclipse.lsp4j.Position
@@ -29,12 +30,12 @@ internal data class StatusIcon(
             if (pending) "Click to cancel and show results" else "Click to verify and show results"
     }
 
-    override fun getClickAction() = if (outdated) null else gutterAction { event ->
-        val project = event.project ?: return@gutterAction
-        val editor = event.getData(CommonDataKeys.EDITOR) ?: return@gutterAction
-        val file = FileDocumentManager.getInstance().getFile(editor.document) ?: return@gutterAction
-        val client = dafnyClients(project).firstOrNull { it.state == LspServerState.Running } ?: return@gutterAction
-        if (client.getDocumentVersion(editor.document) != version) return@gutterAction
+    override fun getClickAction() = if (outdated) null else DumbAwareAction.create { event ->
+        val project = event.project ?: return@create
+        val editor = event.getData(CommonDataKeys.EDITOR) ?: return@create
+        val file = FileDocumentManager.getInstance().getFile(editor.document) ?: return@create
+        val client = dafnyClients(project).firstOrNull { it.state == LspServerState.Running } ?: return@create
+        if (client.getDocumentVersion(editor.document) != version) return@create
         project.service<DafnyDecorations>().showResults(editor, file.path, line, column)
         val params = TextDocumentPositionParams(client.getDocumentIdentifier(file), Position(line, column))
         event.coroutineScope.launch {

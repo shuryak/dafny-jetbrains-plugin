@@ -15,11 +15,6 @@ import com.intellij.openapi.project.Project
 import com.intellij.openapi.ui.Messages
 import com.intellij.openapi.vfs.VirtualFile
 
-internal fun gutterAction(perform: (AnActionEvent) -> Unit): DumbAwareAction =
-    object : DumbAwareAction() {
-        override fun actionPerformed(e: AnActionEvent) = perform(e)
-    }
-
 internal abstract class DafnyAction : DumbAwareAction() {
     override fun getActionUpdateThread() = ActionUpdateThread.BGT
 

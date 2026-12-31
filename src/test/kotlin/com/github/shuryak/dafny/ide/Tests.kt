@@ -2,7 +2,6 @@ package com.github.shuryak.dafny.ide
 
 import com.github.shuryak.dafny.execution.DafnyConfigurationProducer
 import com.github.shuryak.dafny.execution.DafnyRunConfiguration
-import com.github.shuryak.dafny.execution.RunIcon
 import com.intellij.execution.actions.ConfigurationContext
 import com.intellij.execution.actions.RunConfigurationProducer
 import com.intellij.execution.testframework.TestsUIUtil
@@ -11,8 +10,7 @@ import com.intellij.openapi.actionSystem.ActionPlaces
 import com.intellij.openapi.application.readAction
 import com.intellij.openapi.editor.Editor
 
-private fun Editor.testIcons() = markupModel.allHighlighters.filter { it.isValid }
-    .mapNotNull { it.gutterIconRenderer as? RunIcon }.filter { it.test }.associateBy { it.method }
+private fun Editor.testIcons() = runIcons().filter { it.test }.associateBy { it.method }
 
 internal suspend fun Scenario.checkTests() {
     val editor = open("testing/Shop.dfy")

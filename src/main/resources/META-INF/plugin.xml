@@ -32,7 +32,6 @@
         <internalFileTemplate name="Dafny Lemma"/>
         <configurationType implementation="com.github.shuryak.dafny.execution.DafnyConfigurationType"/>
         <runConfigurationProducer implementation="com.github.shuryak.dafny.execution.DafnyConfigurationProducer"/>
-        <editorFactoryListener implementation="com.github.shuryak.dafny.execution.DafnyMainMarkers"/>
         <projectConfigurable parentId="language" id="com.github.shuryak.dafny.settings" displayName="Dafny"
                              instance="com.github.shuryak.dafny.DafnyConfigurable"/>
         <textmate.bundleProvider implementation="com.github.shuryak.dafny.DafnyBundleProvider"/>
@@ -47,6 +46,7 @@
                                 implementationClass="com.github.shuryak.dafny.ProjectOptionCompletion"/>
         <lookup.charFilter implementation="com.github.shuryak.dafny.ProjectOptionCharFilter"/>
         <annotator language="textmate" implementationClass="com.github.shuryak.dafny.DafnyFieldAnnotator"/>
+        <annotator language="textmate" implementationClass="com.github.shuryak.dafny.execution.RunAnnotator"/>
     </extensions>
 
     <projectListeners>

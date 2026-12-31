@@ -1,6 +1,7 @@
 package com.github.shuryak.dafny.ide
 
 import com.github.shuryak.dafny.*
+import com.github.shuryak.dafny.execution.RunIcon
 import com.intellij.ide.DataManager
 import com.intellij.ide.GeneralSettings
 import com.intellij.openapi.actionSystem.ActionManager
@@ -13,6 +14,7 @@ import com.intellij.openapi.actionSystem.impl.Utils
 import com.intellij.openapi.application.readAction
 import com.intellij.openapi.command.WriteCommandAction
 import com.intellij.openapi.editor.Editor
+import com.intellij.openapi.editor.ex.EditorEx
 import com.intellij.openapi.fileEditor.FileEditorManager
 import com.intellij.openapi.fileEditor.OpenFileDescriptor
 import com.intellij.openapi.project.DumbService
@@ -185,6 +187,9 @@ internal class Scenario(val project: Project, val root: String) {
 
 internal fun Editor.proofs() = markupModel.allHighlighters.filter { it.isValid }
     .mapNotNull { it.gutterIconRenderer as? StatusIcon }
+
+internal fun Editor.runIcons() = (this as EditorEx).filteredDocumentMarkupModel.allHighlighters.filter { it.isValid }
+    .mapNotNull { it.gutterIconRenderer as? RunIcon }
 
 internal fun Editor.proof(line: Int): StatusIcon? {
     val icons = proofs().filter { it.line == line }

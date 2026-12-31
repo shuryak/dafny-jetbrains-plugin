@@ -3,7 +3,7 @@ package com.github.shuryak.dafny
 import com.github.shuryak.dafny.execution.DafnyConfigurationProducer
 import com.github.shuryak.dafny.execution.DafnyConfigurationType
 import com.github.shuryak.dafny.execution.AuditDafnyAction
-import com.github.shuryak.dafny.execution.DafnyMainMarkers
+import com.github.shuryak.dafny.execution.RunAnnotator
 import com.github.shuryak.dafny.sdk.DafnySdkListener
 import com.github.shuryak.dafny.sdk.DafnySdkType
 import com.github.shuryak.dafny.wizard.DafnyProjectWizard
@@ -89,14 +89,12 @@ class PluginRegistrationTest {
             "newProjectWizard.languageGenerator" to DafnyProjectWizard::class.java,
             "configurationType" to DafnyConfigurationType::class.java,
             "runConfigurationProducer" to DafnyConfigurationProducer::class.java,
-            "editorFactoryListener" to DafnyMainMarkers::class.java,
             "fileIconProvider" to DafnyFileIconProvider::class.java,
             "colorSettingsPage" to DafnyColorPage::class.java,
             "textmate.bundleProvider" to DafnyBundleProvider::class.java,
         )) assertEquals(point, type.name, extensions.nodes(point).single().getAttribute("implementation"))
-        val annotator = extensions.nodes("annotator").single()
-        assertEquals("textmate", annotator.getAttribute("language"))
-        assertEquals(DafnyFieldAnnotator::class.java.name, annotator.getAttribute("implementationClass"))
+        assertEquals(listOf(DafnyFieldAnnotator::class.java, RunAnnotator::class.java).map { "textmate" to it.name },
+            extensions.nodes("annotator").map { it.getAttribute("language") to it.getAttribute("implementationClass") })
         // IDEs without a TOML plugin give dfyconfig.toml some other language.
         assertEquals(mapOf("textmate" to DafnyCompletion::class.java.name, "any" to ProjectOptionCompletion::class.java.name),
             extensions.nodes("completion.contributor")

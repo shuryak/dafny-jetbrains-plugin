@@ -3,7 +3,6 @@ package com.github.shuryak.dafny.ide
 import com.github.shuryak.dafny.execution.DafnyConfigurationType
 import com.github.shuryak.dafny.execution.DafnyRunConfiguration
 import com.github.shuryak.dafny.execution.DafnyRunEditor
-import com.github.shuryak.dafny.execution.RunIcon
 import com.github.shuryak.dafny.execution.start
 import com.github.shuryak.dafny.execution.starts
 import com.github.shuryak.dafny.sdk.DafnyInstallation
@@ -84,8 +83,7 @@ internal suspend fun Scenario.checkProjectTools() {
     }
 
     val editor = open("run/Hello.dfy")
-    fun mainIcons() = editor.markupModel.allHighlighters.filter { it.isValid }
-        .mapNotNull { it.gutterIconRenderer as? RunIcon }.filter { !it.test }
+    fun mainIcons() = editor.runIcons().filter { !it.test }
     await("Run Dafny gutter action") { mainIcons().singleOrNull()?.method == "Main" }
     val offset = editor.document.text.indexOf("Main()")
     edit { editor.document.insertString(offset, "Not") }
