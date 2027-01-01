@@ -15,7 +15,7 @@ Open **Settings → Languages & Frameworks → Dafny** or **Tools → Dafny → 
 
 Managed downloads and ZIP imports are pinned to **4.11.0** on macOS arm64/x64, Linux x64 and Windows x64. Use **Add…** with an unpacked SDK for other versions. The language server integration is tested with 4.11.0.
 
-**File → Project Structure → SDKs** manages the IDE's SDK list. Choose the project's version under **Project Structure → Project → SDK**. A selected Dafny SDK takes precedence over the fallback path. It is shared by the server, menu commands and run configurations. Changing it restarts active language services. Choosing a Dafny SDK replaces the project's SDK, so keep **Automatic** and set a fallback executable when another language needs the project SDK.
+In IntelliJ IDEA, **File → Project Structure → SDKs** manages the IDE's SDK list, and **Project Structure → Project → SDK** is the same choice as on the settings page. A selected Dafny SDK takes precedence over the fallback path. It is shared by the server, menu commands and run configurations. Changing it restarts active language services. Choosing a Dafny SDK replaces the project's SDK, so keep **Automatic** and set a fallback executable when another language needs the project SDK.
 
 ## Run configurations and project files
 
