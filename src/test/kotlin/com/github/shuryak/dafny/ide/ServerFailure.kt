@@ -14,7 +14,8 @@ internal suspend fun Scenario.checkServerFailure() {
     try {
         // Only this disposable IDE's own server, never another Dafny on this computer.
         val servers = ProcessHandle.current().descendants().filter { process ->
-            process.info().commandLine().orElse("").let { "dafny" in it.lowercase() && " server" in it }
+            // An emulated process has the name of the emulator, but keeps its arguments.
+            " server --verify-on:" in process.info().commandLine().orElse("")
         }.toList()
         check(servers.isNotEmpty()) { "No Dafny server among the IDE's processes" }
         servers.forEach { it.destroyForcibly() }
