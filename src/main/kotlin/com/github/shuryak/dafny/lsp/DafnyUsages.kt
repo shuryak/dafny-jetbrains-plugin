@@ -13,6 +13,7 @@ import com.intellij.openapi.application.ReadAction
 import com.intellij.openapi.editor.Editor
 import com.intellij.openapi.fileEditor.FileDocumentManager
 import com.intellij.openapi.util.TextRange
+import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiFile
 import com.intellij.psi.PsiManager
@@ -50,20 +51,20 @@ internal class DafnyUsages(private val target: DafnyTarget) : FindUsagesHandler(
     override fun processElementUsages(
         element: PsiElement, processor: Processor<in UsageInfo>, options: FindUsagesOptions,
     ): Boolean {
-        val seen = HashSet<Pair<String, Int>>()
+        val seen = HashSet<Pair<VirtualFile, Int>>()
         fun report(search: () -> List<Place>): Boolean {
-            val found = ReadAction.nonBlocking<List<UsageInfo>> {
+            val found = ReadAction.nonBlocking<List<Pair<Place, UsageInfo>>> {
                 val manager = PsiManager.getInstance(project)
                 search().filter { options.searchScope.contains(it.file) }.mapNotNull { place ->
-                    manager.findFile(place.file)?.let { UsageInfo(it, place.range.startOffset, place.range.endOffset) }
+                    val file = manager.findFile(place.file) ?: return@mapNotNull null
+                    place to UsageInfo(file, place.range.startOffset, place.range.endOffset)
                 }
             }.executeSynchronously()
-            return found.filter { seen.add(it.virtualFile!!.url to it.navigationOffset) }.all(processor::process)
+            return found.filter { (place) -> seen.add(place.file to place.range.startOffset) }
+                .all { (_, usage) -> processor.process(usage) }
         }
-        val place = target.place
-        if (!report { if (place.file.isValid) findUsages(project, place.file, place.range.startOffset) else emptyList() }) {
-            return false
-        }
+        val (file, range) = target.place.run { file to range }
+        if (!report { if (file.isValid) findUsages(project, file, range.startOffset) else emptyList() }) return false
         val locations = references()
         return report { locations.mapNotNull(::placeAt) }
     }
