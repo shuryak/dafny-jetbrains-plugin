@@ -513,7 +513,7 @@
 							<key>name</key>
 							<string>keyword.control.dafny</string>
 							<key>match</key>
-							<string>\brefines\b</string>
+							<string>\b(?:refines|replaces)\b</string>
 						</dict>
 						<dict>
 							<key>name</key>
@@ -825,7 +825,7 @@
 				<dict>
 					<key>match</key>
 			    <!-- Language keywords -->
-					<string>\b(abstract|allocated|as|assert|assume|break|by|calc|case|class|const|constructor|continue|downto|else|exists|expect|export|extends|false|for|forall|fresh|function|ghost|greatest|if|import|in|include|is|iterator|label|least|lemma|match|method|modify|module|nameonly|new|null|old|opaque|opened|predicate|print|refines|return|returns|reveal|static|then|to|trait|true|twostate|unchanged|var|while|witness|yield|yields)\b</string>
+					<string>\b(abstract|allocated|as|assert|assume|break|by|calc|case|class|const|constructor|continue|downto|else|exists|expect|export|extends|false|for|forall|fresh|function|ghost|greatest|hide|if|import|in|include|is|iterator|label|least|lemma|match|method|modify|module|nameonly|new|null|old|older|opaque|opened|predicate|print|refines|replaceable|replaces|return|returns|reveal|static|then|to|trait|true|twostate|unchanged|var|while|witness|yield|yields)\b</string>
 					<key>name</key>
 					<string>keyword.control.dafny</string>
 				</dict>

@@ -96,6 +96,11 @@ class DafnyGrammarTest {
         fun colored(source: String, scope: String) =
             tokenize(source).filter { it.second == "$scope.dafny" }.map { it.first }
         assertEquals(listOf("Guarantees", "Plan"), colored("module Guarantees refines Plan {", "storage.type"))
+        assertEquals(listOf("Fast", "Plan"), colored("module Fast replaces Plan {", "storage.type"))
+        for (line in listOf("replaceable module Plan {", "module Fast replaces Plan {", "hide *;", "predicate P(older x: C)")) {
+            val keyword = line.split(' ', '(').single { it in setOf("replaceable", "replaces", "hide", "older") }
+            assertTrue(line, keyword in colored(line, "keyword.control"))
+        }
         assertEquals(listOf("Facts"), colored("import opened Facts // Rules\n", "storage.type"))
         assertEquals(listOf("R", "Rules", "Deep"), colored("import R = Rules.Deep", "storage.type"))
         assertEquals(listOf("Late", "Lost", "Never"),

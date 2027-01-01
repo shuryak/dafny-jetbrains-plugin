@@ -44,6 +44,9 @@ class DafnyNamesTest {
         check(facts, "module Core { import opened Facts\n function After(f: set<<caret>Fact>): int }")
         check("module <1>Facts { }", "module Core { import opened <caret>Facts }")
         check("module Facts { function <1>Size(): int }", "module Core { import F = Facts\n const x := F.<caret>Size() }")
+        check("replaceable module <1>Plan { }", "module Core replaces <caret>Plan { }")
+        check("class C { var <1>f: int } predicate P(older c: C) { c.<caret>f > 0 }")
+        check("method M() { var <1>older := 1; print <caret>older; }")
         check("module Plan { function <1>Decide(): int }", "module Core refines Plan { const x := <caret>Decide() }")
     }
 

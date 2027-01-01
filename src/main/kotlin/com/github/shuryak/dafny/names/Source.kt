@@ -236,7 +236,7 @@ internal class Source(val id: String, private val content: CharSequence) {
     /** Whether the name at [index] starts the path of a module. */
     fun isModulePath(index: Int): Boolean {
         val before = text(index - 1)
-        if (before in setOf("refines", "import", "opened")) return true
+        if (before in setOf("refines", "replaces", "import", "opened")) return true
         return before == "=" && (text(index - 3) == "import" || text(index - 3) == "opened")
     }
 

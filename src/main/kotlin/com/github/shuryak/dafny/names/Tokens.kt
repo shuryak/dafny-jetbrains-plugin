@@ -11,14 +11,14 @@ internal class Token(val kind: TokenKind, val text: String, val start: Int) {
 internal val KEYWORDS = """
     abstract allocated as assert assume bool break by calc case char class codatatype const constructor continue
     datatype decreases else ensures exists expect export extends false for forall fp32 fp64 fresh function ghost
-    greatest if imap import in include int invariant is iset iterator label least lemma map match method modifies
-    modify module multiset nameonly nat new newtype null object old opaque opened ORDINAL predicate print provides
-    reads real refines requires return returns reveal reveals seq set static string then this trait true twostate
-    to type unchanged var while witness yield yields
+    greatest hide if imap import in include int invariant is iset iterator label least lemma map match method
+    modifies modify module multiset nameonly nat new newtype null object old older opaque opened ORDINAL predicate
+    print provides reads real refines replaceable replaces requires return returns reveal reveals seq set static
+    string then this trait true twostate to type unchanged var while witness yield yields
 """.split(Regex("\\s+")).filter(String::isNotEmpty).toSet()
 
 /** Keywords that Dafny also accepts as names. */
-private val NAMES = setOf("greatest", "least", "opaque", "reveal", "to")
+private val NAMES = setOf("greatest", "hide", "least", "older", "opaque", "reveal", "to")
 
 private val SYMBOLS = listOf("<==>", "==>", "<==", ":=", ":|", ":-", "::", "=>", "==", "!=", "<=", ">=", "<-", "->",
     "&&", "||", "..", "{:")
