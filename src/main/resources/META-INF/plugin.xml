@@ -54,6 +54,7 @@
         <lookup.charFilter implementation="com.github.shuryak.dafny.editor.ProjectOptionCharFilter"/>
         <fileIndentOptionsProvider implementation="com.github.shuryak.dafny.editor.DafnyIndent" order="last"/>
         <enterHandlerDelegate implementation="com.github.shuryak.dafny.editor.DafnyEnter" order="first"/>
+        <highlightUsagesHandlerFactory implementation="com.github.shuryak.dafny.editor.DafnyOccurrencesFactory"/>
         <annotator language="textmate" implementationClass="com.github.shuryak.dafny.editor.DafnyFieldAnnotator"/>
         <annotator language="textmate" implementationClass="com.github.shuryak.dafny.execution.RunAnnotator"/>
     </extensions>

@@ -59,6 +59,19 @@ internal fun findUsages(project: Project, file: VirtualFile, offset: Int): List<
     }
 }
 
+/** Everything in [file] that means the same as the name at [offset], with its declaration. Call it in a read action. */
+internal fun findOccurrences(project: Project, file: VirtualFile, offset: Int): List<TextRange> {
+    val source = parse(file)
+    if (!source.isName(source.indexAt(offset))) return emptyList()
+    val names = names(sources(project, file))
+    return names.find(source, offset).flatMap { symbol ->
+        val declaration = TextRange(symbol.start, symbol.end).takeIf { symbol.source === source }
+        listOfNotNull(declaration) + names.usages(symbol, listOf(source)).map { (_, token) ->
+            TextRange(token.start, token.end)
+        }
+    }.distinct()
+}
+
 /** Names that fit at [offset]. Call it in a read action. */
 internal fun suggest(project: Project, file: VirtualFile, offset: Int): List<Suggestion> {
     val files = sources(project, file)

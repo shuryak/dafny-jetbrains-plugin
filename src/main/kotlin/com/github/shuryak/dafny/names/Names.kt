@@ -23,11 +23,11 @@ internal class Names(
         return resolve(source, index).distinctBy { it.source.id to it.start }
     }
 
-    /** Occurrences of [symbol] except its declaration. */
-    fun usages(symbol: Symbol): List<Pair<Source, Token>> {
+    /** Occurrences of [symbol] in [places] except its declaration. */
+    fun usages(symbol: Symbol, places: List<Source> = sources): List<Pair<Source, Token>> {
         val local = symbol.kind == SymbolKind.LOCAL || symbol.kind == SymbolKind.LABEL
         val names = setOf(symbol.name, symbol.name + "?")
-        return (if (local) listOf(symbol.source) else sources).flatMap { source ->
+        return (if (local) listOf(symbol.source) else places).flatMap { source ->
             source.tokens.indices.filter { index ->
                 val token = source.tokens[index]
                 token.text in names && token.isName && !(source === symbol.source && index == symbol.at) &&
