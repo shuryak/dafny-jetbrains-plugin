@@ -61,7 +61,7 @@ Unit tests mirror the packages of the plugin. Each [IDE scenario](../src/test/ko
 
 The IDE scenarios use IntelliJ actions, Swing events, real editors and a second editor over the same document. The suite checks the action bound to the current keymap and invokes the stripe renderer at a painted coordinate. OS-level pointer appearance, perceived flicker, native file dialogs, downloading an SDK over the network, the interactive New Project wizard and an IDE without the LSP module still need a desktop check. The short cancellation test checks acknowledgement and successful verification of the next version. A proof can finish before cancellation reaches the solver.
 
-`ownNameSearchAgreesWithDafnyOnEveryIdentifier` asks both Dafny and the plugin about every name in [these sources](../src/test/resources/names). Add new syntax there. To compare on your own project, set `NAMES_CORPUS` to a directory that resolves with every `.dfy` file included.
+`NamesAgainstDafnyTest` asks both Dafny and the plugin about every name in [these sources](../src/test/resources/names). Add new syntax there. To compare on your own project, set `NAMES_CORPUS` to a directory that resolves with every `.dfy` file included.
 
 ## Diagnosing failures
 

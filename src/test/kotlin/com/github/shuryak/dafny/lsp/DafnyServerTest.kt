@@ -5,17 +5,8 @@ import com.github.shuryak.dafny.DafnyOptions
 import com.github.shuryak.dafny.VerifyOn
 import com.github.shuryak.dafny.dafnyProjectConfig
 import com.github.shuryak.dafny.editor.VerificationStripe
-import com.github.shuryak.dafny.names.Names
-import com.github.shuryak.dafny.names.Source
-import com.github.shuryak.dafny.names.SymbolKind
 import com.github.shuryak.dafny.names.identifierAt
-import com.github.shuryak.dafny.realDafny
-import com.github.shuryak.dafny.useVerifierLocale
-import com.intellij.execution.configurations.GeneralCommandLine
 import org.eclipse.lsp4j.*
-import org.eclipse.lsp4j.jsonrpc.Launcher
-import org.eclipse.lsp4j.services.LanguageClient
-import org.eclipse.lsp4j.services.TextDocumentService
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
@@ -23,12 +14,7 @@ import org.junit.rules.TemporaryFolder
 import org.junit.rules.Timeout
 import java.nio.file.Files
 import java.nio.file.Path
-import java.util.concurrent.CompletableFuture
-import java.util.concurrent.Executors
-import java.util.concurrent.LinkedBlockingQueue
-import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeUnit.SECONDS
-import kotlin.io.path.extension
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
 
@@ -270,18 +256,6 @@ class DafnyServerTest {
         assertFalse(probe.hasDecorationNotifications())
     }
 
-    private fun PublishDiagnosticsParams.hasErrors() = diagnostics.any { it.severity == DiagnosticSeverity.Error }
-
-    private fun TextDocumentService.open(
-        file: Path,
-        version: Int,
-        content: String = file.readText(),
-    ): TextDocumentIdentifier {
-        val id = TextDocumentIdentifier(file.toUri().toString())
-        didOpen(DidOpenTextDocumentParams(TextDocumentItem(id.uri, "dafny", version, content)))
-        return id
-    }
-
     @Test fun verificationRoundTrip() = roundTrip(VerifyOn.CHANGE)
     @Test fun manualVerification() = roundTrip(VerifyOn.NEVER)
 
@@ -333,69 +307,6 @@ class DafnyServerTest {
         probe.await<CompilationStatus>(id, 3) { it.status == "ResolutionSucceeded" }
         assertEquals(4, probe.awaitSymbol(id, 3, 14, Verification.VERIFIED).namedVerifiables.size)
         service.didClose(DidCloseTextDocumentParams(id))
-    }
-
-    // Dafny is the reference for our own search, which answers when Dafny cannot.
-    @Test fun ownNameSearchAgreesWithDafnyOnEveryIdentifier() = compareNames(Path.of(System.getenv("NAMES_CORPUS") ?: "src/test/resources/names"))
-
-    private fun compareNames(directory: Path) {
-        val root = temporary.newFolder("names").toPath().toRealPath()
-        val files = Files.walk(directory).use { paths -> paths.filter { it.extension == "dfy" }.toList() }.map {
-            val copy = root.resolve(directory.relativize(it).toString())
-            Files.createDirectories(copy.parent)
-            Files.copy(it, copy)
-        }
-        root.resolve(DAFNY_CONFIG).writeText("includes = [\"**/*.dfy\"]\n")
-        val sources = files.associateWith { Source(it.toUri().toString(), it.readText()) }
-        val names = Names(sources.values.toList())
-        val problems = mutableListOf<String>()
-        var agreed = 0
-        var added = 0
-        var refined = 0
-        val unknown = mutableListOf<String>()
-        withServer(files.first(), DafnyOptions(automaticVerification = VerifyOn.NEVER)) { _, server, probe ->
-            // Dafny resolves the project once and doesn't repeat the status for files opened later.
-            val opened = files.associateWith { server.textDocumentService.open(it, 1) }
-            probe.await<CompilationStatus>(opened.getValue(files.first()), 1) { it.status == "ResolutionSucceeded" }
-            for ((file, source) in sources) {
-                val text = file.readText()
-                val id = opened.getValue(file)
-                for ((index, token) in source.tokens.withIndex()) {
-                    if (!token.isName || source.text(index - 1) == "{:") continue
-                    val line = text.substring(0, token.start).count { it == '\n' }
-                    val position = Position(line, token.start - text.lastIndexOf('\n', token.start - 1) - 1)
-                    val expected = server.textDocumentService.definition(DefinitionParams(id, position)).get(10, SECONDS)
-                        .left.orEmpty().map { it.uri to it.range.start }.toSet()
-                    val symbols = names.find(source, token.start)
-                    // In a refining module Dafny jumps to the same parameter of the refined declaration.
-                    val nearer = symbols.singleOrNull()?.kind == SymbolKind.LOCAL && expected.singleOrNull()?.let { (uri, start) ->
-                        val target = sources.values.first { it.id == uri }
-                        val content = files.first { it.toUri().toString() == uri }.readText().lines()
-                        content[start.line].startsWith(token.text, start.character) &&
-                            (target !== source || start.line < symbols.single().let { s -> text.substring(0, s.start).count { it == '\n' } })
-                    } == true
-                    val found = symbols.map {
-                        val target = checkNotNull(sources.values.firstOrNull { s -> s === it.source })
-                        val content = files.first { f -> f.toUri().toString() == target.id }.readText()
-                        target.id to Position(content.substring(0, it.start).count { c -> c == '\n' },
-                            it.start - content.lastIndexOf('\n', it.start - 1) - 1)
-                    }.toSet()
-                    val place = "${file.fileName}:${line + 1}:${position.character + 1} $token"
-                    when {
-                        found.isEmpty() && expected.isEmpty() -> unknown += "$token"
-                        found.isEmpty() -> problems += "$place not found, Dafny: ${expected.map { it.second.line + 1 to it.second.character + 1 }}"
-                        expected.isEmpty() -> added++
-                        found == expected -> agreed++
-                        // Dafny opens the constructor from any part of `new Type.Constructor()`.
-                        source.text(index - 1) == "new" -> agreed++
-                        nearer -> refined++
-                        else -> problems += "$place is ${found.map { it.first.substringAfterLast('/') to it.second.line + 1 }}, Dafny: ${expected.map { it.first.substringAfterLast('/') to it.second.line + 1 }}"
-                    }
-                }
-            }
-        }
-        println("NAMES agreed=$agreed added=$added refined=$refined problems=${problems.size} unknown=$unknown")
-        assertTrue(problems.joinToString("\n"), problems.isEmpty())
     }
 
     private fun roundTrip(mode: VerifyOn) = withServer("Absolute.dfy", mode) { file, server, client ->
@@ -454,106 +365,4 @@ class DafnyServerTest {
         withServer(Path.of("examples", example).toAbsolutePath(), DafnyOptions(automaticVerification = mode), test)
     }
 
-    private fun withServer(file: Path, options: DafnyOptions, test: (Path, DafnyServer, Probe) -> Unit): Probe {
-        val cli = realDafny()
-        // Start it like the plugin does. With a comma as the decimal separator, Dafny on macOS
-        // cannot read the solver's model and reports no counterexample at all.
-        val command = options.copy(cliPath = cli).serverCommand()
-        val process = ProcessBuilder(command)
-            .apply { environment().putAll(GeneralCommandLine(command).useVerifierLocale().environment) }
-            .redirectError(ProcessBuilder.Redirect.INHERIT).start()
-        val executor = Executors.newCachedThreadPool()
-        try {
-            val client = Probe()
-            val launcher = Launcher.Builder<DafnyServer>()
-                .setRemoteInterface(DafnyServer::class.java).setLocalService(client)
-                .setExecutorService(executor)
-                .setInput(process.inputStream).setOutput(process.outputStream).create()
-            val listener = launcher.startListening()
-            val server = launcher.remoteProxy
-            server.initialize(InitializeParams().apply {
-                capabilities = ClientCapabilities()
-                workspaceFolders = listOf(
-                    WorkspaceFolder(file.parent.toUri().toString(), file.parent.fileName.toString())
-                )
-            }).get(30, SECONDS)
-            server.initialized(InitializedParams())
-            test(file, server, client)
-            server.shutdown().get(10, SECONDS)
-            server.exit()
-            assertTrue("Dafny did not exit after shutdown", process.waitFor(10, SECONDS))
-            listener.get(5, SECONDS)
-            return client
-        } finally {
-            if (process.isAlive) process.destroyForcibly()
-            executor.shutdownNow()
-        }
-    }
-}
-
-// A notification can arrive before its corresponding request returns, or after
-// the next edit. Match by type, URI, version and payload, retaining other events.
-private class Probe : LanguageClient, DafnyNotifications {
-    private data class Event(val uri: String, val version: Int?, val value: Any)
-    private val inbox = LinkedBlockingQueue<Event>()
-    private val received = mutableListOf<Event>()
-    private val resolved = ResolvedVersions()
-
-    inline fun <reified T> await(id: TextDocumentIdentifier, version: Int?, noinline match: (T) -> Boolean): T =
-        await(id, version, T::class.java, match)
-
-    private fun <T> await(id: TextDocumentIdentifier, version: Int?, type: Class<T>, match: (T) -> Boolean): T {
-        val until = System.nanoTime() + SECONDS.toNanos(30)
-        var index = 0
-        while (true) {
-            if (index == received.size) {
-                val event = inbox.poll(until - System.nanoTime(), TimeUnit.NANOSECONDS)
-                    ?: error("Timed out waiting for ${type.simpleName} on ${id.uri} v$version. " +
-                        "Most recent messages: ${received.takeLast(5)}")
-                received.add(event)
-            }
-            val event = received[index++]
-            if (event.uri != id.uri || event.version != version || !type.isInstance(event.value)) continue
-            val value = type.cast(event.value)
-            if (match(value)) return value
-        }
-    }
-
-    fun awaitSymbol(id: TextDocumentIdentifier, version: Int, line: Int, state: Verification) =
-        await<SymbolStatus>(id, version) { it.lines()[line]?.state == state }
-
-    fun hasLineStatus(id: TextDocumentIdentifier, version: Int): Boolean {
-        inbox.drainTo(received)
-        return received.any { it.uri == id.uri && it.version == version && it.value is LineVerificationStatus }
-    }
-
-    fun hasDecorationNotifications(): Boolean {
-        inbox.drainTo(received)
-        return received.any { it.value is LineVerificationStatus || it.value is GhostDiagnostics }
-    }
-
-    override fun started(version: String) = Unit
-    override fun versionReceived(version: String) = Unit
-    override fun compilation(params: CompilationStatus) {
-        resolved.update(params)
-        record(params)
-    }
-    override fun symbols(params: SymbolStatus) = record(params)
-    override fun lineStatus(params: LineVerificationStatus) {
-        inbox.add(Event(params.uri, params.version, params))
-    }
-    override fun ghosts(params: GhostDiagnostics) = record(resolved.bind(params))
-    override fun publishDiagnostics(params: PublishDiagnosticsParams) {
-        inbox.add(Event(params.uri, params.version, params))
-    }
-
-    private fun record(update: DafnyUpdate) {
-        inbox.add(Event(update.uri, update.version, update))
-    }
-
-    override fun telemetryEvent(data: Any?) = Unit
-    override fun showMessage(params: MessageParams) = Unit
-    override fun logMessage(params: MessageParams) = Unit
-    override fun showMessageRequest(params: ShowMessageRequestParams) =
-        CompletableFuture.completedFuture<MessageActionItem>(null)
 }

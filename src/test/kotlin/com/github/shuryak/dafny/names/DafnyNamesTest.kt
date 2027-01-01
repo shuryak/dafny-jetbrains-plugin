@@ -3,7 +3,7 @@ package com.github.shuryak.dafny.names
 import org.junit.Assert.*
 import org.junit.Test
 
-/** The server isn't involved here: see DafnyServerTest for the comparison with Dafny. */
+/** The server isn't involved here: see NamesAgainstDafnyTest for the comparison with Dafny. */
 class DafnyNamesTest {
     /** Text with one `<caret>` in the name to look up and `<1>`, `<2>`… before the expected declarations. */
     private fun check(vararg files: String) {
