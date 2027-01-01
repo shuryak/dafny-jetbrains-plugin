@@ -111,17 +111,12 @@ val ideTestPlugin = tasks.register<Jar>("ideTestPlugin") {
 val fixture = layout.buildDirectory.dir("ideTest/fixture")
 val prepareFixture = tasks.register<Sync>("prepareFixture") {
     into(fixture)
-    from("examples/Absolute.dfy", "examples/Usages.dfy", "examples/Contracts.dfy", "src/ideTest/fixture/plain.txt")
+    from("src/ideTest/fixture") { exclude("modules.xml") }
+    from("src/ideTest/fixture/modules.xml") { into(".idea") }
+    from("examples/Absolute.dfy", "examples/Usages.dfy", "examples/Contracts.dfy")
     from("examples/Absolute.dfy") { rename { "Interface.dfyi" } }
     from("examples/Absolute.dfy") { rename { "Manual.dfy" } }
-    from("src/ideTest/fixture/navigation") { into("navigation") }
-    from("src/ideTest/fixture/editing") { into("editing") }
-    from("src/ideTest/fixture/analysis") { into("analysis") }
-    from("src/ideTest/fixture/testing") { into("testing") }
-    from("src/ideTest/fixture/names") { into("names") }
-    into("run") { from("examples/Hello.dfy", "src/ideTest/fixture/dfyconfig.toml") }
-    from("src/ideTest/fixture/fixture.iml")
-    from("src/ideTest/fixture/modules.xml") { into(".idea") }
+    from("examples/Hello.dfy") { into("run") }
     outputs.upToDateWhen { false }
 }
 
