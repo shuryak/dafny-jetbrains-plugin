@@ -5,6 +5,12 @@ import com.github.shuryak.dafny.names.Place
 import com.github.shuryak.dafny.names.findPlaces
 import com.github.shuryak.dafny.names.identifierAt
 import com.intellij.codeInsight.navigation.actions.GotoDeclarationHandler
+import com.intellij.openapi.actionSystem.ActionManager
+import com.intellij.openapi.actionSystem.AnAction
+import com.intellij.openapi.actionSystem.AnActionEvent
+import com.intellij.openapi.actionSystem.AnActionResult
+import com.intellij.openapi.actionSystem.IdeActions
+import com.intellij.openapi.actionSystem.ex.AnActionListener
 import com.intellij.openapi.editor.Editor
 import com.intellij.openapi.fileEditor.FileDocumentManager
 import com.intellij.openapi.fileEditor.OpenFileDescriptor
@@ -29,6 +35,9 @@ import java.nio.file.Path
  */
 internal class DafnyDeclarationHandler : GotoDeclarationHandler {
     override fun getGotoDeclarationTargets(element: PsiElement?, offset: Int, editor: Editor): Array<PsiElement>? {
+        // A TextMate file is one element, so for a pointer over a name the IDE would underline the whole file.
+        // DafnyNavigation underlines the name. The LSP client of the IDE ignores the pointer too.
+        if (!GoToDeclarationListener.running) return null
         val project = editor.project ?: return null
         val document = editor.document
         val file = FileDocumentManager.getInstance().getFile(document)?.takeIf { it.isDafnySource } ?: return null
@@ -66,6 +75,26 @@ internal class DafnyDeclarationHandler : GotoDeclarationHandler {
     private companion object {
         /** Our own answer is better than a long wait for a server that is busy with a proof. */
         const val SERVER_TIMEOUT_MS = 2_000
+    }
+}
+
+/** Tells Go to Declaration from a pointer that only rests on a name with Cmd or Ctrl pressed. */
+internal class GoToDeclarationListener : AnActionListener {
+    override fun beforeActionPerformed(action: AnAction, event: AnActionEvent) {
+        if (action.isGoToDeclaration) running = true
+    }
+
+    override fun afterActionPerformed(action: AnAction, event: AnActionEvent, result: AnActionResult) {
+        if (action.isGoToDeclaration) running = false
+    }
+
+    private val AnAction.isGoToDeclaration
+        get() = ActionManager.getInstance().getId(this) in setOf(IdeActions.ACTION_GOTO_DECLARATION, "GotoDeclarationOnly")
+
+    companion object {
+        // The IDE searches in the background while the action waits on the UI thread.
+        @Volatile var running = false
+            private set
     }
 }
 

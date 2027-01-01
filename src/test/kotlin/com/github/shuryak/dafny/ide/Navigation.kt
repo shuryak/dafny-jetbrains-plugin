@@ -6,9 +6,10 @@ import com.intellij.openapi.actionSystem.IdeActions
 import com.intellij.openapi.actionSystem.MouseShortcut
 import com.intellij.openapi.actionSystem.ex.ActionUtil
 import com.intellij.openapi.editor.Editor
-import com.intellij.openapi.editor.colors.EditorColors
+import com.intellij.openapi.editor.markup.HighlighterLayer
 import com.intellij.openapi.keymap.KeymapManager
 import com.intellij.openapi.ui.popup.util.PopupUtil
+import kotlinx.coroutines.delay
 import java.awt.event.MouseEvent
 import javax.swing.JTable
 
@@ -18,9 +19,8 @@ internal fun Editor.move(offset: Int, modifiers: Int) {
         System.currentTimeMillis(), modifiers, point.x, point.y + lineHeight / 2, 0, false))
 }
 
-internal fun Editor.links() = markupModel.allHighlighters.filter {
-    it.isValid && it.textAttributesKey == EditorColors.REFERENCE_HYPERLINK_COLOR
-}
+/** Links of the plugin and of the IDE itself, which draws its own without a color key. */
+internal fun Editor.links() = markupModel.allHighlighters.filter { it.isValid && it.layer == HighlighterLayer.HYPERLINK }
 
 private fun Editor.bindings() = ActionUtil.getActions(contentComponent).toSet()
 
@@ -35,6 +35,10 @@ internal suspend fun Editor.hover(name: String, offset: Int, at: Int = offset + 
         move(at, navigationShortcut().modifiers)
         links().singleOrNull()?.let { it.startOffset == offset && it.endOffset == offset + name.length } == true
     }
+    // The IDE answers later than the plugin, and every move cancels its search.
+    delay(500)
+    val others = links().filter { it.startOffset != offset || it.endOffset != offset + name.length }
+    check(others.isEmpty()) { "Links around $name at $offset: ${others.map { it.startOffset to it.endOffset }}" }
 }
 
 internal suspend fun Scenario.checkNavigation() {
