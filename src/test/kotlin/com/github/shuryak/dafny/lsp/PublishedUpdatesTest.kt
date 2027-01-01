@@ -50,6 +50,27 @@ class PublishedUpdatesTest {
         assertEquals(listOf(resolved.copy(version = 6)), replay(6))
     }
 
+    @Test fun theStatusFollowsTheCheck() {
+        fun status() = updates.get("first", PATH)?.status
+        fun proofs(vararg states: Int) = updates.put("first", PATH,
+            SymbolStatus(URI, 5, states.map { Verifiable(Range(Position(it, 7), Position(it, 8)), it) }))
+        for ((step, text) in listOf("Parsing" to "parsing…", "ResolutionStarted" to "resolving…",
+            "ParsingFailed" to "syntax errors", "Unknown" to "checking…", "ResolutionSucceeded" to "nothing to verify")) {
+            updates.put("first", PATH, CompilationStatus(URI, 5, step))
+            assertEquals(step, text, status())
+        }
+        proofs(5, 2, 1)
+        assertEquals("verifying 2 of 3…", status())
+        proofs(5, 4, 5)
+        assertEquals("1 of 3 failed", status())
+        proofs(5, 0)
+        assertEquals("1 of 2 verified", status())
+        proofs(5, 5)
+        assertEquals("2 verified", status())
+        updates.invalidate(PATH)
+        assertEquals("parsing…", status())
+    }
+
     @Test fun lineStatusesSurviveEdits() {
         val lines = VerificationLines(LineVerificationStatus(URI, 5, intArrayOf(200, 200)))
         assertTrue(lines.stripes.isNotEmpty())

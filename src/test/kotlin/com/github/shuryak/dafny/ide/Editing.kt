@@ -4,6 +4,7 @@ import com.github.shuryak.dafny.editor.VerificationStripe
 import com.github.shuryak.dafny.lsp.CompilationStatus
 import com.github.shuryak.dafny.lsp.DafnyDecorations
 import com.github.shuryak.dafny.lsp.DafnyDescriptor
+import com.github.shuryak.dafny.lsp.STATUS_WIDGET
 import com.github.shuryak.dafny.lsp.StripeHover
 import com.github.shuryak.dafny.lsp.SymbolStatus
 import com.github.shuryak.dafny.lsp.Verifiable
@@ -13,6 +14,9 @@ import com.intellij.openapi.editor.Editor
 import com.intellij.openapi.editor.EditorFactory
 import com.intellij.openapi.editor.EditorKind
 import com.intellij.openapi.editor.markup.LineMarkerRendererEx
+import com.intellij.openapi.wm.CustomStatusBarWidget
+import com.intellij.openapi.wm.WindowManager
+import com.intellij.openapi.wm.impl.status.TextPanel
 import kotlinx.coroutines.yield
 import org.eclipse.lsp4j.Position
 import org.eclipse.lsp4j.Range
@@ -22,6 +26,12 @@ import java.awt.event.ComponentEvent
 
 private fun Editor.reservesStripe() = markupModel.allHighlighters.any {
     it.isValid && (it.lineMarkerRenderer as? LineMarkerRendererEx)?.position == LineMarkerRendererEx.Position.LEFT
+}
+
+/** Text of the widget in the status bar, or null while it is hidden. */
+internal fun Scenario.statusBar(): String? {
+    val widget = WindowManager.getInstance().getStatusBar(project)?.getWidget(STATUS_WIDGET) as? CustomStatusBarWidget
+    return widget?.component?.takeIf { it.isVisible }?.descendants()?.filterIsInstance<TextPanel>()?.firstOrNull()?.text
 }
 
 internal suspend fun Scenario.checkEditing() {
@@ -35,6 +45,7 @@ internal suspend fun Scenario.checkEditing() {
     val editor = open("Absolute.dfy")
     editor.awaitProof(6, Verification.VERIFIED)
     editor.awaitProof(0, Verification.VERIFIED)
+    await("proofs in the status bar") { statusBar() == "Dafny: 2 verified" }
     await("verified assertion") { editor.stripe(8)?.range?.stripe == VerificationStripe.VERIFIED }
     val initial = checkNotNull(editor.proof(6))
     check(initial.isNavigateAction && initial.clickAction != null && initial.tooltipText.contains("Click to verify"))
@@ -67,6 +78,7 @@ internal suspend fun Scenario.checkEditing() {
                     view.proof(6)?.outdated == true && view.proof(0)?.outdated == true
             }
         }
+        await("syntax error in the status bar") { statusBar() == "Dafny: syntax errors" }
         val server = checkNotNull(client)
         val source = server.descriptor as DafnyDescriptor
         val uri = server.getDocumentIdentifier(file("Absolute.dfy")).uri
@@ -99,6 +111,8 @@ internal suspend fun Scenario.checkEditing() {
                     view.stripe(6)?.range?.stripe == VerificationStripe.CONTEXT
             }
         }
+        await("failed proof in the status bar") { statusBar() == "Dafny: 1 of 2 failed" }
+        snapshot("status-bar")
         edit { document.setText(original) }
         // Without a marker in the left lane the gutter narrows and the text jumps.
         check(editors.all { it.reservesStripe() }) { "Gutter lost its stripe slot" }

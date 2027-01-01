@@ -14,6 +14,8 @@ internal class PublishedUpdates<S : Any> {
 
     fun get(server: S, path: String): PublishedFile? = servers[server]?.get(path)
 
+    fun find(path: String): PublishedFile? = servers.values.firstNotNullOfOrNull { it[path] }
+
     /** The text changed, so only the next compilation can tell whether older results still apply. */
     fun invalidate(path: String) {
         servers.values.forEach { it[path]?.invalidate() }
@@ -55,9 +57,33 @@ internal class PublishedFile {
         compilation = null
     }
 
+    /** What Dafny is doing with the file, in a few words. */
+    val status: String get() {
+        val compiled = compilation ?: return "parsing…"
+        if (!compiled.resolved) return STEPS[compiled.status] ?: "checking…"
+        val proofs = symbols?.namedVerifiables.orEmpty().mapNotNull { it.verification() }
+        fun count(state: Verification) = proofs.count { it == state }
+        val failed = count(Verification.FAILED)
+        val verified = count(Verification.VERIFIED)
+        return when {
+            proofs.isEmpty() -> "nothing to verify"
+            count(Verification.PENDING) > 0 -> "verifying ${failed + verified + 1} of ${proofs.size}…"
+            failed > 0 -> "$failed of ${proofs.size} failed"
+            verified == proofs.size -> "$verified verified"
+            else -> "$verified of ${proofs.size} verified"
+        }
+    }
+
     /** Updates to replay in an editor that shows [version]. Empty if the server has not compiled it. */
     fun replay(version: Int): List<DafnyUpdate> {
         val compiled = compilation?.takeIf { it.version == version && (it.resolved || it.failed) } ?: return emptyList()
         return listOfNotNull(compiled, symbols, ghosts).filter { it.version == version }
+    }
+
+    private companion object {
+        val STEPS = mapOf(
+            "Parsing" to "parsing…", "ResolutionStarted" to "resolving…",
+            "ParsingFailed" to "syntax errors", "ResolutionFailed" to "errors", "InternalException" to "internal error",
+        )
     }
 }

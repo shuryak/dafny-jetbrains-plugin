@@ -96,7 +96,12 @@ internal class DafnyDescriptor(project: Project) : ProjectWideLspClientDescripto
 
     private fun failed() {
         failed = true
+        announce()
+    }
+
+    private fun announce() {
         EditorNotifications.getInstance(project).updateAllNotifications()
+        project.messageBus.syncPublisher(DafnyStatusListener.TOPIC).statusChanged()
     }
 
     override val lspCustomization = DafnyCustomization()
@@ -111,7 +116,7 @@ internal class DafnyDescriptor(project: Project) : ProjectWideLspClientDescripto
     override val lspServerListener = object : LspServerListener {
         override fun serverInitialized(params: InitializeResult) {
             started = true
-            EditorNotifications.getInstance(project).updateAllNotifications()
+            announce()
         }
 
         override fun serverStopped(shutdownNormally: Boolean) {

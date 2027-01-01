@@ -15,9 +15,11 @@ import com.intellij.openapi.editor.EditorKind
 import com.intellij.openapi.editor.event.*
 import com.intellij.openapi.fileEditor.FileDocumentManager
 import com.intellij.openapi.project.Project
+import com.intellij.openapi.vfs.VirtualFile
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import java.util.concurrent.ConcurrentHashMap
 
 @Service(Service.Level.PROJECT)
 internal class DafnyDecorations(
@@ -29,6 +31,8 @@ internal class DafnyDecorations(
     // Confine editor references and markup changes to the EDT.
     private val views = mutableMapOf<Editor, DafnyEditorView>()
     private val published = PublishedUpdates<DafnyDescriptor>()
+    // Read by the status bar outside the EDT.
+    private val statuses = ConcurrentHashMap<String, String>()
     val counterexamples = CounterexampleSession(scope, views)
     private val factory get() = EditorFactory.getInstance()
 
@@ -59,6 +63,7 @@ internal class DafnyDecorations(
                     results()?.invalidate(file.path, event.document.modificationStamp)
                     log.debug { "${file.name}: edited" }
                     published.invalidate(file.path)
+                    published.find(file.path)?.let { report(file, it) }
                     views.values.forEach { if (it.document == event.document) it.edited() }
                     counterexamples.edited(event.document)
                 }
@@ -72,20 +77,21 @@ internal class DafnyDecorations(
             val client = source.client() ?: return@launch
             log.debug { "${file.name}: ${update.summary()}" }
             published.put(source, file.path, update)
+            published.get(source, file.path)?.let { report(file, it) }
             val version = update.version ?: return@launch
             val document = FileDocumentManager.getInstance().getCachedDocument(file) ?: return@launch
             if (!file.isValid || !file.isDafnySource) return@launch
             if (client.getDocumentVersion(document) != version) return@launch
-            var report = update as? SymbolStatus
+            var symbols = update as? SymbolStatus
             factory.editors(document, project).forEach { editor ->
                 if (editor.isDisposed || editor.editorKind != EditorKind.MAIN_EDITOR) return@forEach
                 val view = views[editor]?.takeIf { it.source === source }
                     ?: createView(source, editor, file.path, version)
                 view.accept(update, version)
-                if (update is CompilationStatus && update.resolved) report = view.lastSymbols
+                if (update is CompilationStatus && update.resolved) symbols = view.lastSymbols
             }
             counterexamples.refresh(document)
-            report?.let { results()?.refresh(file.path, document, it) }
+            symbols?.let { results()?.refresh(file.path, document, it) }
         }
     }
 
@@ -112,11 +118,22 @@ internal class DafnyDecorations(
         return view
     }
 
+    private fun report(file: VirtualFile, known: PublishedFile) {
+        if (statuses.put(file.path, known.status) != known.status) statusChanged()
+    }
+
+    private fun statusChanged() = project.messageBus.syncPublisher(DafnyStatusListener.TOPIC).statusChanged()
+
+    /** What Dafny is doing with [file], or null if it hasn't said anything yet. */
+    fun status(file: VirtualFile): String? = statuses[file.path]
+
     fun view(editor: Editor): DafnyEditorView? = views[editor]
 
     fun clear(source: DafnyDescriptor) {
         scope.launch(Dispatchers.EDT) {
             published.forget(source)
+            statuses.clear()
+            statusChanged()
             counterexamples.serverStopped(source)
             removeViews { it.source === source }
         }

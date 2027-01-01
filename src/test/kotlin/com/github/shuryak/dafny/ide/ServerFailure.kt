@@ -24,6 +24,7 @@ internal suspend fun Scenario.checkServerFailure() {
         check(servers.isNotEmpty()) { "No Dafny server among the IDE's processes" }
         servers.forEach { it.destroyForcibly() }
         await("banner about the crash") { editor.banner() == "The Dafny language server stopped unexpectedly" }
+        await("stopped server in the status bar") { statusBar() == "Dafny: stopped" }
         snapshot("server-banner")
         perform("Dafny.RestartServer", editor)
         editor.awaitProof(6, Verification.VERIFIED)
