@@ -124,4 +124,4 @@ It includes third-party work under its own terms:
 
 - The grammar and language configuration come from [dafny-lang/ide-vscode](https://github.com/dafny-lang/ide-vscode) 3.5.4 under the [MIT license](src/main/textmate/LICENSE.txt). The grammar has XML escaping and regex changes for the IDE's regex engine, and colors types, modules and constructors more consistently.
 - The plugin logo is original artwork. Its colors and seaside motif refer to the [Dafny logo](https://github.com/dafny-lang/dafny/blob/master/docs/images/dafny-logo.jpg). [generate.py](docs/logo/generate.py) draws the logo and the plugin icons.
-- The Dafny file icon adapts the frame and palette of the IntelliJ IDEA TOML icons. Copyright 2000–2022 JetBrains s.r.o. and contributors, [Apache License 2.0](src/main/resources/META-INF/licenses/jetbrains-toml-icon.txt).
+- The Dafny file icon is based on the IntelliJ Platform file type icons. Copyright 2000–2022 JetBrains s.r.o. and contributors, [Apache License 2.0](src/main/resources/META-INF/licenses/jetbrains-icons.txt).
