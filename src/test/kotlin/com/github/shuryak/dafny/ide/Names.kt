@@ -84,6 +84,9 @@ internal suspend fun Scenario.checkNames() {
             .distinctBy { it.virtualFile to it.navigationOffset }.size == 5
     }
     snapshot("names-find")
+    val titles = UsageViewManager.getInstance(project).selectedUsageView?.presentation
+        ?.run { listOf(tabText, searchString, targetsNodeText) }
+    check(titles == listOf("Fact in Project Files", "Usages of Fact", "Datatype")) { "Titles: $titles" }
 
     // Dafny knows the uses of a pattern variable but not its declaration.
     val library = open("names/Facts.dfy")

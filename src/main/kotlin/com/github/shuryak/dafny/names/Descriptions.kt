@@ -22,6 +22,15 @@ internal val Symbol.header: String
         }
     }
 
+/** What to call the declaration, such as `lemma` or `field`. */
+internal val Symbol.kindName: String
+    get() = when (kind) {
+        SymbolKind.TYPE -> if (isTypeParameter) "type parameter" else keyword
+        SymbolKind.CALLABLE -> keyword
+        SymbolKind.LOCAL -> "variable"
+        else -> kind.name.lowercase()
+    }
+
 /** Last token of the parameters and results. */
 private val Symbol.signatureEnd: Int
     get() {

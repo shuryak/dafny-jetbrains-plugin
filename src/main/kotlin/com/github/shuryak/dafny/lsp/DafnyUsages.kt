@@ -2,6 +2,7 @@ package com.github.shuryak.dafny.lsp
 
 import com.github.shuryak.dafny.isDafnySource
 import com.github.shuryak.dafny.names.Place
+import com.github.shuryak.dafny.names.findPlaces
 import com.github.shuryak.dafny.names.findUsages
 import com.github.shuryak.dafny.names.identifierAt
 import com.github.shuryak.dafny.names.isIdentifier
@@ -9,15 +10,19 @@ import com.intellij.find.findUsages.FindUsagesHandler
 import com.intellij.find.findUsages.FindUsagesHandlerFactory
 import com.intellij.find.findUsages.FindUsagesOptions
 import com.intellij.find.findUsages.PsiElement2UsageTargetAdapter
+import com.intellij.openapi.actionSystem.ex.ActionUtil
 import com.intellij.openapi.application.ReadAction
 import com.intellij.openapi.editor.Editor
 import com.intellij.openapi.fileEditor.FileDocumentManager
 import com.intellij.openapi.util.TextRange
 import com.intellij.openapi.vfs.VirtualFile
+import com.intellij.psi.ElementDescriptionLocation
+import com.intellij.psi.ElementDescriptionProvider
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiFile
 import com.intellij.psi.PsiManager
 import com.intellij.usageView.UsageInfo
+import com.intellij.usageView.UsageViewTypeLocation
 import com.intellij.usages.UsageTarget
 import com.intellij.usages.UsageTargetProvider
 import com.intellij.util.Processor
@@ -39,8 +44,28 @@ internal class DafnyUsageTargets : UsageTargetProvider {
 
 internal class DafnyUsagesFactory : FindUsagesHandlerFactory() {
     override fun canFindUsages(element: PsiElement) = element is DafnyTarget
-    override fun createFindUsagesHandler(element: PsiElement, forHighlightUsages: Boolean) =
-        DafnyUsages(element as DafnyTarget)
+    override fun createFindUsagesHandler(element: PsiElement, forHighlightUsages: Boolean): FindUsagesHandler {
+        val target = element as DafnyTarget
+        return DafnyUsages(if (forHighlightUsages) target else declaration(target) ?: target)
+    }
+
+    /** The IDE names the results after the target, so a search from a use has to start at the declaration. */
+    private fun declaration(target: DafnyTarget): DafnyTarget? {
+        val project = target.project
+        val (file, range) = target.place.run { file to range }
+        return ActionUtil.underModalProgress(project, "Looking for the Declaration") {
+            val place = findPlaces(project, file, range.startOffset).singleOrNull()
+            place?.let { PsiManager.getInstance(project).findFile(it.file) }?.let { DafnyTarget(it, place) }
+        }
+    }
+}
+
+/** Names the target in the titles of Show Usages and the Find window. */
+internal class DafnyTargetDescription : ElementDescriptionProvider {
+    override fun getElementDescription(element: PsiElement, location: ElementDescriptionLocation): String? {
+        val place = (element as? DafnyTarget)?.place ?: return null
+        return if (location is UsageViewTypeLocation) place.kind ?: "name" else place.name
+    }
 }
 
 /**

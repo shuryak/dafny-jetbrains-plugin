@@ -15,8 +15,8 @@ import com.intellij.psi.search.FilenameIndex
 import com.intellij.psi.search.GlobalSearchScope
 import java.lang.ref.SoftReference
 
-/** A name in a file of the project. */
-internal class Place(val file: VirtualFile, val range: TextRange, val name: String)
+/** A name in a file of the project. The [kind] is known for declarations. */
+internal class Place(val file: VirtualFile, val range: TextRange, val name: String, val kind: String? = null)
 
 private class Parsed(val stamp: Long, val source: Source)
 
@@ -43,7 +43,7 @@ private fun sources(project: Project, file: VirtualFile): Map<String, VirtualFil
 private fun files(project: Project, scope: GlobalSearchScope) =
     listOf("dfy", "dfyi").flatMap { FilenameIndex.getAllFilesByExt(project, it, scope) }
 
-private fun Symbol.placeIn(file: VirtualFile) = Place(file, TextRange(start, end), name)
+private fun Symbol.placeIn(file: VirtualFile) = Place(file, TextRange(start, end), name, kindName)
 
 /** Modules, types and their members in [scope]. Call it in a read action. */
 internal fun declarations(project: Project, scope: GlobalSearchScope): Sequence<Pair<Place, Symbol>> =

@@ -7,6 +7,7 @@
         <findUsagesHandlerFactory implementation="com.github.shuryak.dafny.lsp.DafnyUsagesFactory"/>
         <editorNotificationProvider implementation="com.github.shuryak.dafny.lsp.DafnyProjectBanner"/>
         <editorNotificationProvider implementation="com.github.shuryak.dafny.lsp.DafnyServerBanner"/>
+        <elementDescriptionProvider implementation="com.github.shuryak.dafny.lsp.DafnyTargetDescription"/>
         <platform.backend.documentation.targetProvider
                 implementation="com.github.shuryak.dafny.lsp.DafnyDocumentationProvider"/>
         <toolWindow id="Dafny" anchor="bottom" icon="AllIcons.Toolwindows.ToolWindowRun"
