@@ -49,11 +49,14 @@ docker run --rm --platform linux/amd64 --user root -v "$volume:/gradle" -v "$ver
   # Rosetta interrupts the native file watcher, and a single build does not need it.
   echo "org.gradle.vfs.watch=false" >> /gradle/gradle.properties
   chown runner /verifier /gradle /gradle/gradle.properties'
+# act can't read SHA-256 repositories, so tell it the branch and the name. It warns about the commit, which
+# nothing here uses. checkout asks the GitHub API for the hash format, which doesn't know this repository.
 act "${event[@]}" --workflows ".github/workflows/$workflow.yml" \
   --platform "ubuntu-latest=$image" --container-architecture linux/amd64 \
   --container-options "-v $volume:/home/runner/.gradle -v $verifier:/home/runner/.pluginVerifier -v $work/ci:/ci -v $work/ci/bin/gh:/usr/local/bin/gh:ro" \
   --env GIT_CONFIG_COUNT=2 --env GIT_CONFIG_KEY_0=safe.directory --env 'GIT_CONFIG_VALUE_0=*' \
   --env GIT_CONFIG_KEY_1=url./ci/origin.git.insteadOf --env "GIT_CONFIG_VALUE_1=$origin" \
+  --env GITHUB_REF=refs/heads/main --env GITHUB_REPOSITORY=example/dafny-plugin --env GIT_DEFAULT_HASH=sha256 \
   --artifact-server-path "$work/artifacts" --no-cache-server --pull=false --rm
 
 if [ "$workflow" = release ]; then
