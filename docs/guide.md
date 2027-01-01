@@ -48,6 +48,7 @@ Set **Command** to **Run tests** to run `dafny test` instead. Choose one test or
 - **Verify Declaration at Caret** does the same from the keyboard for the declaration around the caret. Between two declarations it takes the next one. Assign a shortcut under **Settings → Keymap → Plugins → Dafny Language**.
 - Choose **Tools → Dafny → Show Counterexamples** to see the values that break a proof at the end of each line. In [Usages.dfy](../examples/Usages.dfy), line 17 shows `value == 3`. An edit removes the values, and they return when the changed file fails again. With **Verify automatically → Never**, showing or copying a counterexample verifies the whole file.
 - **Copy Counterexample as Assumptions** puts the values for the declaration at the caret on the clipboard as `assume` statements. If that declaration has none, it copies all of them from the file. The source stays unchanged.
+- Blocks and comments fold. **Extend Selection** grows from a word to its argument, brackets, statement and declaration.
 - **Reformat Code** fixes the indentation of the whole file. Dafny leaves spacing inside a line as it is.
 - The tooltip of an error links to the places it refers to, such as the postcondition that couldn't be proved.
 - Press ⌥Enter on macOS or Alt+Enter on Windows/Linux for quick fixes, such as inserting the assertion behind a failed bounds check. Dafny offers them only for some errors.

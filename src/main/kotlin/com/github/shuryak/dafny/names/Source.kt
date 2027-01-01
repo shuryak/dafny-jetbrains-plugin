@@ -1,5 +1,7 @@
 package com.github.shuryak.dafny.names
 
+import com.intellij.openapi.util.TextRange
+
 private val MODIFIERS = setOf("abstract", "ghost", "static", "opaque", "twostate", "least", "greatest", "replaceable")
 
 internal enum class SymbolKind { MODULE, IMPORT, EXPORT, TYPE, CONSTRUCTOR, FIELD, CALLABLE, LOCAL, LABEL }
@@ -73,8 +75,14 @@ internal class Symbol(
 
 /** Declarations and scopes of one file. Never fails: unknown syntax is skipped. */
 internal class Source(val id: String, private val content: CharSequence) {
-    private val comments = mutableListOf<IntRange>()
-    val tokens = tokenize(content, comments)
+    val comments: List<IntRange>
+    val tokens: List<Token>
+    init {
+        val found = mutableListOf<IntRange>()
+        tokens = tokenize(content, found)
+        comments = found
+    }
+
     val pair = IntArray(tokens.size) { -1 }
     /** Index of the bracket around each token, or -1. */
     val outer = IntArray(tokens.size) { -1 }
@@ -145,7 +153,10 @@ internal class Source(val id: String, private val content: CharSequence) {
         return content.subSequence(next, end).toString()
     }
 
-    private fun closed(comment: IntRange) = content.startsWith("/*", comment.first) &&
+    fun slice(range: TextRange): CharSequence = range.subSequence(content)
+    fun isBlockComment(start: Int) = content.startsWith("/*", start)
+
+    private fun closed(comment: IntRange) = isBlockComment(comment.first) &&
         comment.last - comment.first >= 3 && content.startsWith("*/", comment.last - 1)
 
     fun indexAt(offset: Int): Int = tokens.binarySearch {

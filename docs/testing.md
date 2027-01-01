@@ -40,6 +40,7 @@ Unit tests mirror the packages of the plugin. Each [IDE scenario](../src/test/ko
 | Completion in dfyconfig.toml | An option or value that Dafny rejects, options offered in the wrong section, comments or lists, a dash closing the popup |
 | Related places | An error that hides which condition failed, a link in its tooltip that leads elsewhere |
 | Typing | A new line without an indent, a closing bracket left beside the caret, a comment that turns into code, four spaces instead of two |
+| Folding and selection | A block or a comment that doesn't fold, Extend Selection jumping from a word to the whole file |
 | Live templates | A template that Dafny rejects, broken indentation, Tab choosing the completion item instead, expansion in comments or strings |
 | Proof status | Incorrect symbol priority or stripe colors, stale clicks, unstable gutter width, invalidating both editors after a syntax error, late notifications erasing new proofs, stripe lost after reopening an unchanged file, ghost ranges dropped because of the server's own numbering |
 | Verification at the caret | The previous declaration checked instead of the next one, other declarations checked in manual mode |
