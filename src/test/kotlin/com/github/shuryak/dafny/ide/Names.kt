@@ -55,9 +55,8 @@ internal suspend fun Scenario.checkNames() {
         library.contentComponent.requestFocusInWindow()
         await("focus before Show Usages") { focus === library.contentComponent }
         library.awaitProof(3, Verification.VERIFIED)
-        val previous = library.bindings()
         library.hover("Fact", facts.indexOf("Fact ="))
-        perform((library.bindings() - previous).single { navigationShortcut() in it.shortcutSet.shortcuts }, library)
+        library.follow(facts.indexOf("Fact =") + 1)
         await("usages in both files") { (focus as? JTable)?.rowCount == 3 }
         val table = focus as JTable
         fun usage(row: Int) = (table.getValueAt(row, 0) as UsageNode).usage as UsageInfo2UsageAdapter

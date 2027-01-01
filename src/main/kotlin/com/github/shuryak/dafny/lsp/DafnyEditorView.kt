@@ -97,7 +97,7 @@ internal class DafnyEditorView(
     fun edited() {
         if (stamp == document.modificationStamp) return
         stamp = document.modificationStamp
-        navigation.invalidate()
+        navigation.clear()
         phase = Phase.EDITING
         receivedLines = false
         ghosts.forEach { it.dispose() }
@@ -130,7 +130,7 @@ internal class DafnyEditorView(
         when {
             update.failed -> {
                 phase = Phase.FAILED
-                navigation.invalidate()
+                navigation.clear()
                 // Dafny may announce pending proofs for the new text right before it fails to parse.
                 for (item in icons.values) {
                     val icon = item.marker.gutterIconRenderer as StatusIcon
@@ -225,7 +225,6 @@ internal class DafnyEditorView(
         if (phase == Phase.FAILED || update.namedVerifiables.isEmpty() && phase != Phase.RESOLVED) return
         val version = update.version ?: return
         val lines = update.lines()
-        navigation.declarations = lines
         val newStarts = lines.keys.sorted()
         if (newStarts != declarationLines) {
             declarationLines = newStarts

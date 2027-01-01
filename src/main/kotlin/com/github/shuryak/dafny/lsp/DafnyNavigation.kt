@@ -4,7 +4,7 @@ import com.github.shuryak.dafny.isDafnySource
 import com.github.shuryak.dafny.names.findPlaces
 import com.github.shuryak.dafny.names.identifierAt
 import com.intellij.openapi.Disposable
-import com.intellij.openapi.actionSystem.*
+import com.intellij.openapi.actionSystem.IdeActions
 import com.intellij.openapi.application.EDT
 import com.intellij.openapi.application.readAction
 import com.intellij.openapi.editor.Editor
@@ -25,31 +25,12 @@ import com.intellij.openapi.util.TextRange
 import com.intellij.openapi.vfs.VirtualFile
 import kotlinx.coroutines.*
 import org.eclipse.lsp4j.DefinitionParams
-import org.eclipse.lsp4j.Location
-import org.eclipse.lsp4j.LocationLink
 import org.eclipse.lsp4j.Position
-import org.eclipse.lsp4j.jsonrpc.messages.Either
 import java.awt.Cursor
 import java.awt.event.*
 
-internal enum class DefinitionKind { REFERENCE, DECLARATION }
-
-internal fun definitionKind(
-    response: Either<out List<Location>, out List<LocationLink>>,
-    uri: String,
-    start: Position,
-): DefinitionKind? {
-    val targets = response.left?.map { it.uri to it.range.start }
-        ?: response.right.map { it.targetUri to it.targetSelectionRange.start }
-    return when {
-        targets.isEmpty() -> null
-        targets.all { it.first == uri && it.second == start } -> DefinitionKind.DECLARATION
-        else -> DefinitionKind.REFERENCE
-    }
-}
-
-// The platform LSP client owns both navigation and usage search. TextMate does not
-// expose identifier leaves, so provide just the link feedback for the active keymap.
+// TextMate does not expose identifier leaves, so the IDE can't underline a name under the pointer.
+// A click runs Go to Declaration of the IDE, see DafnyDeclarationHandler.
 internal class DafnyNavigation(
     private val editor: Editor,
     private val source: DafnyDescriptor,
@@ -57,12 +38,10 @@ internal class DafnyNavigation(
 ) : EditorMouseListener, EditorMouseMotionListener, Disposable {
     private val component = editor.contentComponent
     private val document = editor.document
-    var declarations: Map<Int, LineStatus> = emptyMap()
     private var pointer: Int? = null
     private var request: Job? = null
     private var token: TextRange? = null
     private var link: RangeHighlighter? = null
-    private var declaration = false
 
     private val keys = object : KeyAdapter() {
         override fun keyPressed(e: KeyEvent) = update(e.modifiersEx)
@@ -100,71 +79,38 @@ internal class DafnyNavigation(
         val file = FileDocumentManager.getInstance().getFile(document) ?: return
         val start = document.position(range.startOffset)
         token = range
-        // Avoid a race with a quick click on a declaration already confirmed by Dafny.
-        if (declarations[start.line]?.column == start.character) {
-            highlight(range, DefinitionKind.DECLARATION)
-            return
-        }
         val stamp = document.modificationStamp
         request = scope.launch {
             delay(50)
-            val kind = definition(file, start) ?: readAction {
-                val known = file.isValid && stamp == document.modificationStamp && file.isDafnySource &&
+            val known = isDefined(file, start) || readAction {
+                file.isValid && stamp == document.modificationStamp && file.isDafnySource &&
                     findPlaces(project, file, range.startOffset).isNotEmpty()
-                // Go to Declaration opens these places itself, also from a declaration to its uses.
-                DefinitionKind.REFERENCE.takeIf { known }
-            } ?: return@launch
-            withContext(Dispatchers.EDT) {
-                if (editor.isDisposed || stamp != document.modificationStamp || token != range) return@withContext
-                highlight(range, kind)
+            }
+            if (known) withContext(Dispatchers.EDT) {
+                if (!editor.isDisposed && stamp == document.modificationStamp && token == range) highlight(range)
             }
         }
     }
 
-    private suspend fun definition(file: VirtualFile, start: Position): DefinitionKind? {
-        val client = source.runningClient() ?: return null
+    private suspend fun isDefined(file: VirtualFile, start: Position): Boolean {
+        val client = source.runningClient() ?: return false
         val params = DefinitionParams(client.getDocumentIdentifier(file), start)
-        val response = client.sendRequest { it.textDocumentService.definition(params) } ?: return null
-        return definitionKind(response, params.textDocument.uri, start)
+        val response = client.sendRequest { it.textDocumentService.definition(params) } ?: return false
+        return !(response.left ?: response.right).isNullOrEmpty()
     }
 
-    private fun highlight(range: TextRange, kind: DefinitionKind) {
+    private fun highlight(range: TextRange) {
         link = editor.markupModel.addRangeHighlighter(
             EditorColors.REFERENCE_HYPERLINK_COLOR, range.startOffset, range.endOffset,
             HighlighterLayer.HYPERLINK, HighlighterTargetArea.EXACT_RANGE
         )
         (editor as? EditorEx)?.setCustomCursor(this, Cursor.getPredefinedCursor(Cursor.HAND_CURSOR))
-        if (kind == DefinitionKind.DECLARATION) enableUsages()
-    }
-
-    // Only an already resolved declaration needs a local mouse action. Leave calls,
-    // standard keyboard shortcuts and all other editors to the IDE.
-    private val usages = object : DumbAwareAction() {
-        override fun actionPerformed(e: AnActionEvent) {
-            val range = token ?: return
-            if (link?.isValid != true || editor.isDisposed) return
-            val manager = ActionManager.getInstance()
-            val action = manager.getAction("ShowUsages") ?: return
-            editor.caretModel.moveToOffset(range.startOffset)
-            clear()
-            manager.tryToExecute(action, null, component, ActionPlaces.EDITOR_POPUP, true)
-        }
-    }
-
-    private fun enableUsages() {
-        val shortcuts = KeymapManager.getInstance().activeKeymap.getShortcuts(IdeActions.ACTION_GOTO_DECLARATION)
-            .filterIsInstance<MouseShortcut>().filter { it.button == MouseEvent.BUTTON1 && it.clickCount == 1 }
-        if (shortcuts.isEmpty()) return
-        usages.registerCustomShortcutSet(CustomShortcutSet(*shortcuts.toTypedArray()), component)
-        declaration = true
     }
 
     private fun resetLink() {
         request?.cancel()
         request = null
         token = null
-        if (declaration) usages.unregisterCustomShortcutSet(component)
-        declaration = false
         if (link != null) {
             link?.dispose()
             link = null
@@ -172,12 +118,7 @@ internal class DafnyNavigation(
         }
     }
 
-    fun invalidate() {
-        declarations = emptyMap()
-        clear()
-    }
-
-    private fun clear() {
+    fun clear() {
         pointer = null
         resetLink()
     }

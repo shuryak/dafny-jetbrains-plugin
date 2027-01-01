@@ -225,14 +225,13 @@ class DafnyServerTest {
             val call = Position(1, 9)
             val declaration = Position(0, 9)
             val result = service.definition(DefinitionParams(id, call)).get(10, SECONDS)
-            assertEquals(DefinitionKind.REFERENCE, definitionKind(result, id.uri, call))
             val location = result.left.single()
             assertEquals(library.toUri().toString(), location.uri)
             assertEquals(declaration, location.range.start)
 
             val source = service.open(library, 7)
             val definition = service.definition(DefinitionParams(source, declaration)).get(10, SECONDS)
-            assertEquals(DefinitionKind.DECLARATION, definitionKind(definition, source.uri, declaration))
+            assertEquals(source.uri to declaration, definition.left.single().let { it.uri to it.range.start })
             val request = ReferenceParams(source, declaration, ReferenceContext(false))
             val usages = service.references(request).get(10, SECONDS)
             assertEquals(3, usages.size)
@@ -315,9 +314,6 @@ class DafnyServerTest {
         assertTrue(references(14).isEmpty())
         for (position in calls + Position(1, 10)) {
             val response = service.definition(DefinitionParams(id, position)).get(10, SECONDS)
-            val expected = if (position.line == 1) DefinitionKind.DECLARATION else DefinitionKind.REFERENCE
-            val start = if (position.line == 1) Position(1, 7) else position
-            assertEquals(expected, definitionKind(response, uri, start))
             val target = response.left.single()
             assertEquals(uri, target.uri)
             assertEquals(Position(1, 7), target.range.start)

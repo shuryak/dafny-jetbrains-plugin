@@ -1,10 +1,9 @@
 package com.github.shuryak.dafny.ide
 
 import com.github.shuryak.dafny.lsp.Verification
-import com.intellij.openapi.actionSystem.AnAction
+import com.intellij.ide.IdeEventQueue
 import com.intellij.openapi.actionSystem.IdeActions
 import com.intellij.openapi.actionSystem.MouseShortcut
-import com.intellij.openapi.actionSystem.ex.ActionUtil
 import com.intellij.openapi.editor.Editor
 import com.intellij.openapi.editor.markup.HighlighterLayer
 import com.intellij.openapi.keymap.KeymapManager
@@ -22,7 +21,14 @@ internal fun Editor.move(offset: Int, modifiers: Int) {
 /** Links of the plugin and of the IDE itself, which draws its own without a color key. */
 internal fun Editor.links() = markupModel.allHighlighters.filter { it.isValid && it.layer == HighlighterLayer.HYPERLINK }
 
-internal fun Editor.bindings() = ActionUtil.getActions(contentComponent).toSet()
+/** Cmd/Ctrl-click that goes through the event queue and the keymap of the IDE. */
+internal fun Editor.follow(offset: Int) {
+    val point = logicalPositionToXY(offsetToLogicalPosition(offset))
+    for (id in listOf(MouseEvent.MOUSE_PRESSED, MouseEvent.MOUSE_RELEASED, MouseEvent.MOUSE_CLICKED)) {
+        IdeEventQueue.getInstance().postEvent(MouseEvent(contentComponent, id, System.currentTimeMillis(),
+            navigationShortcut().modifiers, point.x + 1, point.y + lineHeight / 2, 1, false, MouseEvent.BUTTON1))
+    }
+}
 
 internal fun navigationShortcut() = KeymapManager.getInstance().activeKeymap
     .getShortcuts(IdeActions.ACTION_GOTO_DECLARATION).filterIsInstance<MouseShortcut>()
@@ -46,22 +52,19 @@ internal suspend fun Scenario.checkNavigation() {
     editor.awaitProof(6, Verification.VERIFIED)
     val text = editor.document.text
     val origin = text.indexOf("Absolute(-3)")
-    val baseline = editor.bindings()
     editor.hover("Absolute", origin)
-    check(editor.bindings() == baseline) { "A reference intercepted Go to Declaration" }
     editor.move(origin, 0)
     await("release of navigation modifier") { editor.links().isEmpty() }
     editor.hover("Absolute", text.indexOf("Absolute"))
-    check(editor.bindings().size == baseline.size + 1)
     editor.move(origin, 0)
-    check(editor.bindings() == baseline) { "Stale Show Usages binding" }
+    check(editor.links().isEmpty())
 
     // Move away before the asynchronous definition lookup can paint its answer.
     editor.move(origin + 1, navigationShortcut().modifiers)
     editor.move(origin + "Absolute".length, navigationShortcut().modifiers)
     editor.hover("Check", text.indexOf("Check"))
     editor.move(origin, 0)
-    check(editor.links().isEmpty() && editor.bindings() == baseline)
+    check(editor.links().isEmpty())
 
     editor.caretModel.moveToOffset(origin + 2)
     perform(IdeActions.ACTION_GOTO_DECLARATION, editor)
@@ -96,12 +99,14 @@ internal suspend fun Scenario.checkUsagePopup() {
     for (caller in 0..1) {
         editor.contentComponent.requestFocusInWindow()
         await("editor focus before Show Usages") { focus === editor.contentComponent }
-        val previous = editor.bindings()
-        editor.hover("Increment", text.indexOf("method Increment") + "method ".length)
-        // Invoke the action actually bound under Cmd/Ctrl, not ShowUsages directly.
-        val action: AnAction = (editor.bindings() - previous)
-            .single { navigationShortcut() in it.shortcutSet.shortcuts }
-        perform(action, editor)
+        val declaration = text.indexOf("Increment(x")
+        if (caller == 0) {
+            editor.caretModel.moveToOffset(declaration + 2)
+            perform(IdeActions.ACTION_GOTO_DECLARATION, editor)
+        } else {
+            editor.hover("Increment", declaration)
+            editor.follow(declaration + 2)
+        }
         await("usage popup with two callers") { (focus as? JTable)?.rowCount in 2..3 }
         val table = focus as JTable
         val popup = checkNotNull(PopupUtil.getPopupContainerFor(table))
@@ -117,7 +122,6 @@ internal suspend fun Scenario.checkUsagePopup() {
                     editor.caretModel.logicalPosition.line in setOf(9, 16)
             }
             visited.add(editor.caretModel.logicalPosition.line)
-            check(editor.bindings() == previous)
         } finally {
             if (popup.isVisible) popup.cancel()
         }

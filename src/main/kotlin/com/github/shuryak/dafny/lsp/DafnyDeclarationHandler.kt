@@ -6,6 +6,7 @@ import com.github.shuryak.dafny.names.findPlaces
 import com.github.shuryak.dafny.names.identifierAt
 import com.intellij.codeInsight.navigation.actions.GotoDeclarationHandler
 import com.intellij.openapi.actionSystem.ActionManager
+import com.intellij.openapi.actionSystem.ActionPlaces
 import com.intellij.openapi.actionSystem.AnAction
 import com.intellij.openapi.actionSystem.AnActionEvent
 import com.intellij.openapi.actionSystem.AnActionResult
@@ -30,8 +31,9 @@ import java.net.URI
 import java.nio.file.Path
 
 /**
- * Answers Go to Declaration when Dafny can't. The IDE asks this handler before the server,
- * so it leaves every name that Dafny knows to the standard LSP navigation.
+ * Answers Go to Declaration when Dafny can't, and shows the uses of a declaration.
+ * The IDE asks this handler before the server, so it leaves every other name that Dafny knows
+ * to the standard LSP navigation.
  */
 internal class DafnyDeclarationHandler : GotoDeclarationHandler {
     override fun getGotoDeclarationTargets(element: PsiElement?, offset: Int, editor: Editor): Array<PsiElement>? {
@@ -42,25 +44,25 @@ internal class DafnyDeclarationHandler : GotoDeclarationHandler {
         val document = editor.document
         val file = FileDocumentManager.getInstance().getFile(document)?.takeIf { it.isDafnySource } ?: return null
         val range = identifierAt(document.immutableCharSequence, offset) ?: return null
-        val answer = definition(project, file, document.position(range.startOffset))
-        val places = when (answer?.first) {
-            null -> findPlaces(project, file, range.startOffset)
-            // The server doesn't recognize a name when the caret is right after it.
-            DefinitionKind.REFERENCE -> if (offset < range.endOffset) return null else answer.second.mapNotNull(::placeAt)
-            DefinitionKind.DECLARATION ->
-                if (offset < range.endOffset) return null else findPlaces(project, file, range.startOffset)
-        }
+        fun isHere(place: Place) = place.file == file && place.range.startOffset == range.startOffset
+
+        val known = definitions(project, file, document.position(range.startOffset)).mapNotNull(::placeAt)
+        // The server doesn't recognize a name when the caret is right after it.
+        if (offset < range.endOffset && known.any { !isHere(it) }) return null
+        val places = known.ifEmpty { findPlaces(project, file, range.startOffset) }
         val manager = PsiManager.getInstance(project)
+        if (places.isNotEmpty() && places.all(::isHere)) {
+            return manager.findFile(file)?.let { arrayOf(UsagesTarget(it, places.first(), editor)) }
+        }
         return places.mapNotNull { place -> manager.findFile(place.file)?.let { DafnyTarget(it, place) } }
             .toTypedArray<PsiElement>().takeIf { it.isNotEmpty() }
     }
 
-    private fun definition(project: Project, file: VirtualFile, start: Position): Pair<DefinitionKind, List<Location>>? {
-        val client = dafnyClients(project).firstOrNull { it.state == LspServerState.Running } ?: return null
+    private fun definitions(project: Project, file: VirtualFile, start: Position): List<Location> {
+        val client = dafnyClients(project).firstOrNull { it.state == LspServerState.Running } ?: return emptyList()
         val params = DefinitionParams(client.getDocumentIdentifier(file), start)
-        val response = client.sendRequestSync(SERVER_TIMEOUT_MS) { it.textDocumentService.definition(params) } ?: return null
-        val kind = definitionKind(response, params.textDocument.uri, start) ?: return null
-        return kind to (response.left ?: response.right.map { Location(it.targetUri, it.targetSelectionRange) })
+        val response = client.sendRequestSync(SERVER_TIMEOUT_MS) { it.textDocumentService.definition(params) }
+        return response?.left ?: response?.right?.map { Location(it.targetUri, it.targetSelectionRange) }.orEmpty()
     }
 
     private companion object {
@@ -103,7 +105,7 @@ private fun dafnyFile(uri: String): VirtualFile? = runCatching { Path.of(URI(uri
     ?.let { VirtualFileManager.getInstance().findFileByNioPath(it) }
 
 /** A name inside a TextMate file, which has no syntax tree of its own. */
-internal class DafnyTarget(private val file: PsiFile, val place: Place) : FakePsiElement() {
+internal open class DafnyTarget(private val file: PsiFile, val place: Place) : FakePsiElement() {
     private val line = file.viewProvider.document?.let { document ->
         val number = document.getLineNumber(place.range.startOffset)
         number + 1 to document.getText(TextRange(document.getLineStartOffset(number), document.getLineEndOffset(number)))
@@ -124,4 +126,15 @@ internal class DafnyTarget(private val file: PsiFile, val place: Place) : FakePs
     override fun equals(other: Any?) =
         other is DafnyTarget && other.place.file == place.file && other.place.range == place.range
     override fun hashCode() = 31 * place.file.hashCode() + place.range.hashCode()
+}
+
+/** The declaration itself. Like in other languages, going to it shows its uses. */
+private class UsagesTarget(file: PsiFile, place: Place, private val editor: Editor) : DafnyTarget(file, place) {
+    override fun navigate(requestFocus: Boolean) {
+        if (editor.isDisposed) return
+        editor.caretModel.moveToOffset(place.range.startOffset)
+        val manager = ActionManager.getInstance()
+        val action = manager.getAction("ShowUsages") ?: return
+        manager.tryToExecute(action, null, editor.contentComponent, ActionPlaces.EDITOR_POPUP, false)
+    }
 }
