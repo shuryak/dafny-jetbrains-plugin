@@ -151,6 +151,7 @@ internal class Scenario(val project: Project, val root: String) {
         scenario("live templates") { checkTemplates() }
         scenario("Show Usages, Enter and double click") { checkUsagePopup() }
         scenario("proof markers, parse errors, editor splits and recovery") { checkEditing() }
+        scenario("related places of an error") { checkRelatedPlaces() }
         scenario("stripe click, result selection, history and source navigation") { checkResults() }
         scenario("counterexamples beside code, refresh, split and copy") { checkCounterexamples() }
         scenario("rename, reformat, quick fix and completion") { checkLanguageEdits() }
