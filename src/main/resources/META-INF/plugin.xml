@@ -4,17 +4,21 @@
     <name>Dafny Language</name>
     <vendor>shuryak</vendor>
     <description><![CDATA[
-        Edit Dafny files with syntax highlighting, verification diagnostics, quick documentation
-        and Go to Declaration. Reformat code, apply quick fixes and rename declarations across a project.
-        Complete names, members and project options.
-        Follow verification results in the gutter stripe.
-        Click a gutter icon to verify one declaration or cancel its check.
-        See counterexamples beside the code, find contradictory assumptions, measure how stable proofs are
-        and list everything a program assumes without proof.
-        Create a Dafny project, choose a local or managed SDK and generate source files from templates.
-        Run a Main method or a single test from the gutter or save a run configuration with program arguments, environment
-        and a compilation target. Language services require the JetBrains LSP module.
-        This is an independent plugin. It is not affiliated with the Dafny project or JetBrains.
+        <p>Support for the <a href="https://dafny.org">Dafny</a> verification-aware language.</p>
+        <ul>
+          <li><b>Verification:</b> live results in the gutter, one-click checks of a single declaration,
+            counterexamples beside the code</li>
+          <li><b>Proof quality:</b> find contradictory assumptions, measure how stable proofs are,
+            list everything assumed without proof</li>
+          <li><b>Editing:</b> highlighting, completion, Go to Declaration, rename, reformatting, quick fixes,
+            live templates</li>
+          <li><b>Running:</b> run Main or a single test from the gutter, save run configurations with arguments
+            and a compilation target</li>
+          <li><b>Projects:</b> New Project wizard, local or downloaded SDK, file templates,
+            completion in dfyconfig.toml</li>
+        </ul>
+        <p>Live verification and other language services require the JetBrains LSP module.</p>
+        <p>This is an independent plugin. It is not affiliated with the Dafny project or JetBrains.</p>
     ]]></description>
     <depends>com.intellij.modules.platform</depends>
     <depends>com.intellij.modules.lang</depends>
