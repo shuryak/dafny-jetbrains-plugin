@@ -41,75 +41,34 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Check that the tag is available
+      - name: Update the plugin version
         run: |
-          if git show-ref --verify --quiet "refs/tags/$TAG"; then
-            echo "::error::Tag $TAG already exists."
+          current=$(sed -n 's/^version=//p' gradle.properties)
+          if [[ "$(printf '%s\n' "$current" "$VERSION" | sort -V | head -1)" != "$current" ]]; then
+            echo "::error::Version $VERSION is older than $current."
             exit 1
           fi
-
-      - name: Update the plugin version
-        shell: python
-        run: |
-          import os
-          import re
-          from pathlib import Path
-
-          version = os.environ["VERSION"]
-          properties = Path("gradle.properties")
-          text = properties.read_text()
-          prop = re.compile(r"^version=(.+)$", re.MULTILINE)
-          current = prop.search(text).group(1)
-          if tuple(map(int, version.split("."))) < tuple(map(int, current.split("."))):
-              raise SystemExit(f"Version {version} is older than {current}")
-          properties.write_text(prop.sub(f"version={version}", text))
+          sed -i "s/^version=.*/version=$VERSION/" gradle.properties
 
       - name: Generate release notes from commit subjects
         shell: bash
         run: |
           # Find the nearest release on main, ignoring tags on merged branches.
-          previous=$(git log --first-parent --format='%H %D' --decorate=full \
-            --decorate-refs='refs/tags/release-*' |
-            awk '!found && /refs\/tags\/release-[0-9]+\.[0-9]+\.[0-9]+(,|$)/ { print $1; found = 1 }')
-          range=HEAD
-          if [[ -n "$previous" ]]; then
-            range="$previous..HEAD"
-          fi
-
+          previous=$(git describe --tags --abbrev=0 --first-parent --match 'release-*' 2>/dev/null || true)
           notes="$RUNNER_TEMP/release-notes.md"
-          git log --reverse --format='%s' "$range" |
-            awk 'NF && !/^release-[0-9]+\.[0-9]+\.[0-9]+$/ && $0 != "Update Marketplace versions [skip ci]" { print "- " $0 }' > "$notes"
-          if [[ ! -s "$notes" ]]; then
+          git log --reverse --format='- %s' "${previous:+$previous..}HEAD" |
+            grep -vE '^- (release-[0-9.]+|Update Marketplace versions \[skip ci\])$' > "$notes" ||
             echo "No changes to list." > "$notes"
-          fi
 
       - name: Create local release commit and tag
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          # The initial release can already match the version in gradle.properties.
+          # The initial release can already match the version in gradle.properties. An existing tag fails here.
           git commit --allow-empty -m "$TAG" -- gradle.properties
           git tag -a "$TAG" -m "$TAG"
 
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: temurin
-          java-version: '25'
-          cache: gradle
-
       - uses: ./.github/actions/check
-      - name: Upload test failure details
-        if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: dafny-test-diagnostics
-          if-no-files-found: ignore
-          retention-days: 7
-          path: |
-            build/reports/tests/test/
-            build/test-results/test/*.xml
-            build/ideTest/failed.txt
-            build/ideTest/sandbox/**/idea.log
 
       - name: Push release commit and tag, then publish ZIP
         env:
