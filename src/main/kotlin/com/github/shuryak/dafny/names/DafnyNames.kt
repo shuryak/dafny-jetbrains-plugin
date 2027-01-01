@@ -35,11 +35,21 @@ internal fun parse(file: VirtualFile): Source {
 
 /** Project sources by URL. Only the current file is known until the project is indexed. */
 private fun sources(project: Project, file: VirtualFile): Map<String, VirtualFile> {
-    val files = if (DumbService.isDumb(project)) emptyList() else GlobalSearchScope.projectScope(project).let { scope ->
-        listOf("dfy", "dfyi").flatMap { FilenameIndex.getAllFilesByExt(project, it, scope) }
-    }
+    val files = if (DumbService.isDumb(project)) emptyList()
+        else files(project, GlobalSearchScope.projectScope(project))
     return (files + file).associateBy { it.url }
 }
+
+private fun files(project: Project, scope: GlobalSearchScope) =
+    listOf("dfy", "dfyi").flatMap { FilenameIndex.getAllFilesByExt(project, it, scope) }
+
+private fun Symbol.placeIn(file: VirtualFile) = Place(file, TextRange(start, end), name)
+
+/** Modules, types and their members in [scope]. Call it in a read action. */
+internal fun declarations(project: Project, scope: GlobalSearchScope): Sequence<Pair<Place, Symbol>> =
+    files(project, scope).asSequence().flatMap { file ->
+        parse(file).declarations.map { it.placeIn(file) to it }
+    }
 
 private fun names(files: Map<String, VirtualFile>) = Names(files.values.map(::parse), ProgressManager::checkCanceled)
 
@@ -47,7 +57,7 @@ private fun names(files: Map<String, VirtualFile>) = Names(files.values.map(::pa
 internal fun findPlaces(project: Project, file: VirtualFile, offset: Int): List<Place> {
     val files = sources(project, file)
     return names(files).find(parse(file), offset)
-        .map { Place(files.getValue(it.source.id), TextRange(it.start, it.end), it.name) }
+        .map { it.placeIn(files.getValue(it.source.id)) }
 }
 
 /** Uses of the name at [offset] in the whole project, without its declaration. Call it in a read action. */
@@ -79,8 +89,7 @@ internal class Description(val place: Place, val header: String, val documentati
 internal fun describe(project: Project, file: VirtualFile, offset: Int): Description? {
     val files = sources(project, file)
     val symbol = names(files).find(parse(file), offset).firstOrNull() ?: return null
-    val place = Place(files.getValue(symbol.source.id), TextRange(symbol.start, symbol.end), symbol.name)
-    return Description(place, symbol.header, symbol.documentation)
+    return Description(symbol.placeIn(files.getValue(symbol.source.id)), symbol.header, symbol.documentation)
 }
 
 /** The call around [offset]. Call it in a read action. */

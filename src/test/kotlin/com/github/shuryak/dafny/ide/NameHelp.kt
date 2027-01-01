@@ -3,12 +3,17 @@ package com.github.shuryak.dafny.ide
 import com.github.shuryak.dafny.lsp.Verification
 import com.github.shuryak.dafny.names.Signature
 import com.intellij.codeInsight.hint.ParameterInfoControllerBase
+import com.intellij.ide.util.gotoByName.ContributorsBasedGotoByModel
+import com.intellij.ide.util.gotoByName.GotoClassModel2
+import com.intellij.ide.util.gotoByName.GotoSymbolModel2
 import com.intellij.lang.documentation.DocumentationMarkup
 import com.intellij.lang.documentation.ide.IdeDocumentationTargetProvider
+import com.intellij.navigation.NavigationItem
 import com.intellij.openapi.actionSystem.IdeActions
 import com.intellij.openapi.application.readAction
 import com.intellij.openapi.editor.Editor
 import com.intellij.openapi.editor.colors.EditorColors
+import com.intellij.openapi.util.Disposer
 import com.intellij.psi.PsiDocumentManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -56,4 +61,30 @@ internal suspend fun Scenario.checkNameHelp() {
     facts.awaitProof(3, Verification.VERIFIED)
     val answers = documentation(facts, facts.document.text.indexOf("Weight") + 1)
     check(answers.size == 1 && DocumentationMarkup.DEFINITION_START !in answers.single()) { "From Dafny: $answers" }
+}
+
+/** Every declaration of the project is found once, whether the server knows its file or not. */
+internal suspend fun Scenario.checkGoToSymbol() {
+    open("names/Facts.dfy").awaitProof(3, Verification.VERIFIED)
+    suspend fun found(model: ContributorsBasedGotoByModel, name: String) = withContext(Dispatchers.Default) {
+        readAction {
+            check(name in model.getNames(false)) { "$name isn't offered" }
+            model.getElementsByName(name, false, name).map {
+                (it as NavigationItem).run { "${presentation?.presentableText} in ${presentation?.locationString}" }
+            }
+        }
+    }
+    val disposable = Disposer.newDisposable("Go to Symbol")
+    try {
+        val symbols = GotoSymbolModel2(project, disposable)
+        val classes = GotoClassModel2(project)
+        val results = listOf(found(symbols, "Weight"), found(symbols, "Fact"), found(symbols, "Discoverable"),
+            found(classes, "Fact"), found(classes, "Rules")).map { it.single() }
+        check(results == listOf("Weight in Facts · Facts.dfy", "Fact in Facts · Facts.dfy",
+            "Discoverable in Contracts.dfy", "Fact in Facts · Facts.dfy", "Rules in Rules.dfy")) { "Found $results" }
+        val offered = withContext(Dispatchers.Default) { readAction { classes.getNames(false) } }
+        check("Weight" !in offered) { "Go to Class offers a function" }
+    } finally {
+        Disposer.dispose(disposable)
+    }
 }

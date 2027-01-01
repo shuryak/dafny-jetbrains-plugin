@@ -8,6 +8,7 @@ import com.intellij.platform.lsp.api.customization.LspDiagnosticsSupport
 import com.intellij.platform.lsp.api.customization.LspFindReferencesDisabled
 import com.intellij.platform.lsp.api.customization.LspIntentionAction
 import com.intellij.platform.lsp.api.customization.LspRenameSupport
+import com.intellij.platform.lsp.api.customization.LspWorkspaceSymbolDisabled
 import com.intellij.psi.PsiFile
 import com.intellij.xml.util.XmlStringUtil
 import org.eclipse.lsp4j.CodeAction
@@ -32,6 +33,9 @@ internal class DafnyCustomization : LspCustomization() {
 
     // DafnyUsages asks the server too, and also finds uses in files that the server doesn't see.
     override val findReferencesCustomizer = LspFindReferencesDisabled
+
+    // DafnySymbols finds declarations in every file of the project.
+    override val workspaceSymbolCustomizer = LspWorkspaceSymbolDisabled
 
     // Dafny renames only inside a project and answers anything else with a stack trace.
     override val renameCustomizer = object : LspRenameSupport() {
