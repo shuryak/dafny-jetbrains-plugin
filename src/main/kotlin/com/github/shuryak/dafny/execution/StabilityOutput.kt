@@ -72,10 +72,11 @@ internal class StabilityOutput : ResultReader {
     }
 
     private fun summary(proofs: List<Pair<String, List<Run>>>) = buildString {
-        val unstable = proofs.filter { (_, runs) -> runs.any { it.result.failure == null } && runs.any { it.result.failure != null } }
+        val unstable = proofs.map { (name, runs) -> Triple(name, runs.count { it.result.failure == null }, runs.size) }
+            .filter { (_, verified, all) -> verified in 1 until all }
         if (unstable.isNotEmpty()) {
             append("\nUnstable proofs: ${unstable.size}\n")
-            for ((name, runs) in unstable) append("  $name: verified in ${runs.count { it.result.failure == null }} of ${runs.size} runs\n")
+            for ((name, verified, all) in unstable) append("  $name: verified in $verified of $all runs\n")
         }
         // Dafny proves the simplest declarations without the solver.
         val solved = proofs.filter { (_, runs) -> runs.any { it.result.resources > 0 } }

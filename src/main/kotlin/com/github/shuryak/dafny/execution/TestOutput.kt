@@ -70,7 +70,8 @@ internal class TestOutput : ResultReader {
         verdict = null
         log.clear()
         failure.clear()
-        return listOf(ResultEvent.Finished(finished, if (printed.isBlank()) "" else "${printed.trimEnd('\n')}\n", details, null))
+        val output = if (printed.isBlank()) "" else "${printed.trimEnd('\n')}\n"
+        return listOf(ResultEvent.Finished(finished, output, details, null))
     }
 
     private companion object {

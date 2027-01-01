@@ -20,7 +20,8 @@ internal class Declarations(private val source: Source) {
     private fun isStart(index: Int, inType: Boolean): Boolean {
         val keyword = source.skipModifiers(index)
         if (text(keyword) == "var") return inType
-        return text(keyword) in STARTS && text(index - 1) != "by" && text(keyword + 1) !in setOf(":", ":=", ".", ",", ")")
+        return text(keyword) in STARTS && text(index - 1) != "by" &&
+            text(keyword + 1) !in setOf(":", ":=", ".", ",", ")")
     }
 
     /** Whether `var` at [index] starts an expression rather than a field, for example after `ensures`. */
@@ -184,13 +185,13 @@ internal class Declarations(private val source: Source) {
         }
         if (text(at) == ":" && at < limit) {
             if (text(at + 1) == "(" && source.isName(at + 2) && text(at + 3) == ":") {
-                formals(callable, at + 1, SymbolKind.LOCAL, callable.extent, result = true)
+                formals(callable, at + 1, SymbolKind.LOCAL, callable.extent)
                 callable.type = at + 4
             } else callable.type = at + 1
             at = source.skipType(at + 1)
         }
         if (text(at) in setOf("returns", "yields") && text(at + 1) == "(") {
-            formals(callable, at + 1, SymbolKind.LOCAL, callable.extent, result = true)
+            formals(callable, at + 1, SymbolKind.LOCAL, callable.extent)
             at = source.skip(at + 1)
         }
         locals(callable, at, limit)
@@ -212,15 +213,12 @@ internal class Declarations(private val source: Source) {
         return end
     }
 
-    private fun formals(owner: Symbol, open: Int, kind: SymbolKind, extent: IntRange, result: Boolean = false) {
+    private fun formals(owner: Symbol, open: Int, kind: SymbolKind, extent: IntRange) {
         val close = source.skip(open) - 1
         var at = open + 1
         while (at < close) {
             if (source.isName(at) && text(at + 1) == ":") {
-                declare(kind, at, owner, extent).apply {
-                    type = at + 2
-                    opened = result
-                }
+                declare(kind, at, owner, extent).type = at + 2
                 at = source.skipType(at + 2)
                 val value = at
                 while (at < close && text(at) != ",") at = source.skip(at)
@@ -320,7 +318,8 @@ internal class Declarations(private val source: Source) {
         var at = source.skip(open)
         while (text(at) in setOf("requires", "reads")) {
             at++
-            while (at < source.tokens.size && text(at) !in setOf("requires", "reads", "=>", ";", ")", "}")) at = source.skip(at)
+            val stops = setOf("requires", "reads", "=>", ";", ")", "}")
+            while (at < source.tokens.size && text(at) !in stops) at = source.skip(at)
         }
         return text(at) == "=>"
     }
@@ -386,7 +385,8 @@ internal class Declarations(private val source: Source) {
             if (text(at) == ":") at = source.skipType(at + 1)
             if (text(at) == "<-") {
                 collection = ++at
-                while (at < limit && text(at) !in setOf(",", "|", "::", ")", "}", ";", "{", "ensures")) at = source.skip(at)
+                val stops = setOf(",", "|", "::", ")", "}", ";", "{", "ensures")
+                while (at < limit && text(at) !in stops) at = source.skip(at)
             }
             names += name to collection
             if (text(at) != "," || !source.isName(at + 1)) break
@@ -399,7 +399,8 @@ internal class Declarations(private val source: Source) {
                 .let { if (it < limit && text(it) == "{") source.skip(it) else minOf(it, limit) }
         } else scopeEnd(at, limit, CLAUSES + setOf(",", ";", "then", "else", "{", "by"))
         for ((name, collection) in names) {
-            local(owner, name, from until maxOf(end, at), Origin.ELEMENT, if (collection >= 0) collection else elementOf(name, at, end))
+            val value = if (collection >= 0) collection else elementOf(name, at, end)
+            local(owner, name, from until maxOf(end, at), Origin.ELEMENT, value)
         }
         return at
     }

@@ -18,7 +18,9 @@ private const val HIDDEN = "dafny.project.file.banner.hidden"
 
 /** Explains why Dafny can't resolve modules from other files, and offers the project file that fixes it. */
 internal class DafnyProjectBanner : EditorNotificationProvider {
-    override fun collectNotificationData(project: Project, file: VirtualFile): Function<in FileEditor, out JComponent?>? {
+    override fun collectNotificationData(
+        project: Project, file: VirtualFile,
+    ): Function<in FileEditor, out JComponent?>? {
         if (!file.isDafnySource || !file.isInLocalFileSystem) return null
         if (PropertiesComponent.getInstance(project).getBoolean(HIDDEN)) return null
         // The IDE can be late to notice a new or deleted project file, while the server reads the disk.

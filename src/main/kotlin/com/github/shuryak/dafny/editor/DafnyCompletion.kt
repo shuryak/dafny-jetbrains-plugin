@@ -44,10 +44,11 @@ internal class DafnyCompletion : CompletionContributor(), DumbAware {
 
     private fun element(suggestion: Suggestion, bare: Boolean): LookupElement {
         val symbol = suggestion.symbol
-        val parameters = symbol?.parameters?.takeIf { suggestion.role != Suggestion.Role.ARGUMENT && !suggestion.text.endsWith('?') }
         val argument = suggestion.role == Suggestion.Role.ARGUMENT
+        val parameters = symbol?.parameters?.takeIf { !argument && !suggestion.text.endsWith('?') }
+        val icon = symbol?.let { icon(it.kind, it.keyword) }
         val element = LookupElementBuilder.create(suggestion, suggestion.text)
-            .withIcon(symbol?.let { icon(it.kind, it.keyword) } ?: AllIcons.Nodes.Property.takeIf { suggestion.type != null })
+            .withIcon(icon ?: AllIcons.Nodes.Property.takeIf { suggestion.type != null })
             .withBoldness(suggestion.role == Suggestion.Role.KEYWORD)
             .withTailText(if (argument) " :=" else parameters, true)
             .withTypeText(suggestion.type ?: if (suggestion.text.endsWith('?')) "bool" else symbol?.typeText)
@@ -64,7 +65,8 @@ internal class DafnyCompletion : CompletionContributor(), DumbAware {
         SymbolKind.TYPE -> if (keyword == "trait") AllIcons.Nodes.Interface else AllIcons.Nodes.Class
         SymbolKind.CONSTRUCTOR -> AllIcons.Nodes.Enum
         SymbolKind.FIELD -> AllIcons.Nodes.Field
-        SymbolKind.CALLABLE -> if (keyword == "function" || keyword == "predicate") AllIcons.Nodes.Function else AllIcons.Nodes.Method
+        SymbolKind.CALLABLE ->
+            if (keyword == "function" || keyword == "predicate") AllIcons.Nodes.Function else AllIcons.Nodes.Method
         SymbolKind.LOCAL, SymbolKind.LABEL -> AllIcons.Nodes.Variable
     }
 }

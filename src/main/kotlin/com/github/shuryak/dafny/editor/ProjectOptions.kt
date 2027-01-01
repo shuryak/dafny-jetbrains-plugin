@@ -38,7 +38,8 @@ internal val PROJECT_OPTIONS = buildList {
     flag("isolate-assertions", "verify each assertion on its own")
     flag("disable-nonlinear-arithmetic", "know less about *, / and %")
     flag("manual-lemma-induction", "no automatic induction for lemmas")
-    choice("default-function-opacity", "what proofs know about functions", "Transparent", "AutoRevealDependencies", "Opaque")
+    choice("default-function-opacity", "what proofs know about functions",
+        "Transparent", "AutoRevealDependencies", "Opaque")
     flag("verify-included-files", "also verify included files")
     flag("dont-verify-dependencies", "accept unverified dependencies")
     text("solver-path", "Z3 executable")

@@ -10,8 +10,12 @@ internal fun isIdentifierPart(char: Char) =
 /** Whether Dafny accepts [text] as the name of a new declaration. */
 internal fun isIdentifier(text: String) = tokenize(text).singleOrNull()?.isName == true && !text.startsWith('_')
 
-/** The name at [offset], or the one that ends there: the IDE reports this offset for the right half of the last letter. */
-internal fun identifierAt(text: CharSequence, offset: Int): TextRange? = wordAt(text, offset) ?: wordAt(text, offset - 1)
+/**
+ * The name at [offset], or the one that ends there: the IDE reports this offset
+ * for the right half of the last letter.
+ */
+internal fun identifierAt(text: CharSequence, offset: Int): TextRange? =
+    wordAt(text, offset) ?: wordAt(text, offset - 1)
 
 private fun wordAt(text: CharSequence, offset: Int): TextRange? {
     if (offset !in text.indices || !isIdentifierPart(text[offset])) return null

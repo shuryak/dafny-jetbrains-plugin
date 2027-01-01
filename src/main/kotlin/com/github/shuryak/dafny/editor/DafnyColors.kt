@@ -22,9 +22,11 @@ import com.intellij.ui.JBColor
 internal object DafnyColors {
     /** Italic by default, see colorSchemes/Dafny.xml. */
     val GHOST = TextAttributesKey.createTextAttributesKey("DAFNY_GHOST")
-    val FIELD = TextAttributesKey.createTextAttributesKey("DAFNY_FIELD", DefaultLanguageHighlighterColors.INSTANCE_FIELD)
-    val COUNTEREXAMPLE =
-        TextAttributesKey.createTextAttributesKey("DAFNY_COUNTEREXAMPLE", DefaultLanguageHighlighterColors.INLAY_DEFAULT)
+    val FIELD =
+        TextAttributesKey.createTextAttributesKey("DAFNY_FIELD", DefaultLanguageHighlighterColors.INSTANCE_FIELD)
+    val COUNTEREXAMPLE = TextAttributesKey.createTextAttributesKey(
+        "DAFNY_COUNTEREXAMPLE", DefaultLanguageHighlighterColors.INLAY_DEFAULT
+    )
 }
 
 /** States of the stripe beside the line numbers. */
@@ -42,7 +44,8 @@ internal enum class VerificationStripe(val label: String, val color: JBColor) {
 internal class DafnyColorPage : ColorSettingsPage, EditorHighlightingProvidingColorSettingsPage {
     // TextMate picks the grammar by the file name.
     private val demo by lazy {
-        LightVirtualFile("demo.dfy", Language.findLanguageByID("textmate")?.associatedFileType ?: PlainTextFileType.INSTANCE, "")
+        val type = Language.findLanguageByID("textmate")?.associatedFileType ?: PlainTextFileType.INSTANCE
+        LightVirtualFile("demo.dfy", type, "")
     }
 
     override fun getDisplayName() = "Dafny"

@@ -11,9 +11,12 @@ import javax.swing.JComponent
 
 /** The IDE doesn't restart a failed server, and without one the editor silently loses proofs and errors. */
 internal class DafnyServerBanner : EditorNotificationProvider {
-    override fun collectNotificationData(project: Project, file: VirtualFile): Function<in FileEditor, out JComponent?>? {
+    override fun collectNotificationData(
+        project: Project, file: VirtualFile,
+    ): Function<in FileEditor, out JComponent?>? {
         if (!file.isInLocalFileSystem || !isDafnyFile(file.name)) return null
-        val failed = dafnyClients(project).mapNotNull { it.descriptor as? DafnyDescriptor }.firstOrNull { it.failed } ?: return null
+        val failed = dafnyClients(project).mapNotNull { it.descriptor as? DafnyDescriptor }
+            .firstOrNull { it.failed } ?: return null
         return Function { editor ->
             EditorNotificationPanel(editor, EditorNotificationPanel.Status.Error).apply {
                 text = if (failed.started) "The Dafny language server stopped unexpectedly"

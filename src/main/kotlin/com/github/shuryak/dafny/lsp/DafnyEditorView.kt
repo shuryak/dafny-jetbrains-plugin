@@ -170,7 +170,8 @@ internal class DafnyEditorView(
         if (source.runningClient()?.getDocumentVersion(document) != icon.version) return
         val start = Position(icon.line, icon.column)
         showResults(start)
-        request(start, if (icon.state == Verification.PENDING) DafnyServer::cancelVerifySymbol else DafnyServer::verifySymbol)
+        val pending = icon.state == Verification.PENDING
+        request(start, if (pending) DafnyServer::cancelVerifySymbol else DafnyServer::verifySymbol)
     }
 
     /** Does the same for the declaration at the caret, but lets a running check go on. */
@@ -187,7 +188,9 @@ internal class DafnyEditorView(
         source.project.service<DafnyResults>().show(file.path, document, symbols, start.line, start.character)
     }
 
-    private fun request(start: Position, command: DafnyServer.(TextDocumentPositionParams) -> CompletableFuture<Boolean>) {
+    private fun request(
+        start: Position, command: DafnyServer.(TextDocumentPositionParams) -> CompletableFuture<Boolean>,
+    ) {
         val client = source.runningClient() ?: return
         val file = FileDocumentManager.getInstance().getFile(document) ?: return
         val params = TextDocumentPositionParams(client.getDocumentIdentifier(file), start)

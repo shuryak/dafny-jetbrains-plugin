@@ -15,8 +15,8 @@ import com.intellij.openapi.project.DumbAwareToggleAction
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.VirtualFile
 
-/** The keyboard counterpart of the icon next to a declaration. */
-internal class VerifyDeclarationAction : DumbAwareAction() {
+/** Works on the caret in a Dafny source. */
+internal abstract class DafnyEditorAction : DumbAwareAction() {
     override fun getActionUpdateThread() = ActionUpdateThread.BGT
 
     override fun update(e: AnActionEvent) {
@@ -24,8 +24,16 @@ internal class VerifyDeclarationAction : DumbAwareAction() {
     }
 
     override fun actionPerformed(e: AnActionEvent) {
-        val editor = e.sourceEditor() ?: return
-        val view = e.project?.service<DafnyDecorations>()?.view(editor)?.takeIf { it.resolved }
+        perform(e.sourceEditor() ?: return, e.project?.service<DafnyDecorations>() ?: return)
+    }
+
+    protected abstract fun perform(editor: Editor, decorations: DafnyDecorations)
+}
+
+/** The keyboard counterpart of the icon next to a declaration. */
+internal class VerifyDeclarationAction : DafnyEditorAction() {
+    override fun perform(editor: Editor, decorations: DafnyDecorations) {
+        val view = decorations.view(editor)?.takeIf { it.resolved }
         if (view != null) view.verify() else editor.information("Dafny has no results for the current text yet")
     }
 }
@@ -50,17 +58,8 @@ internal class ShowCounterexampleAction : DumbAwareToggleAction() {
     }
 }
 
-internal class CopyCounterexampleAction : DumbAwareAction() {
-    override fun getActionUpdateThread() = ActionUpdateThread.BGT
-
-    override fun update(e: AnActionEvent) {
-        e.presentation.isEnabledAndVisible = e.sourceEditor() != null
-    }
-
-    override fun actionPerformed(e: AnActionEvent) {
-        val editor = e.sourceEditor() ?: return
-        e.project?.service<DafnyDecorations>()?.counterexamples?.copy(editor)
-    }
+internal class CopyCounterexampleAction : DafnyEditorAction() {
+    override fun perform(editor: Editor, decorations: DafnyDecorations) = decorations.counterexamples.copy(editor)
 }
 
 internal class RestartDafnyServerAction : DafnyAction() {

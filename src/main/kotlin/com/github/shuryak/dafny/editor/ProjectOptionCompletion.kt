@@ -30,7 +30,9 @@ internal class ProjectOptionCompletion : CompletionContributor(), DumbAware {
                 // Keep the order of the list, where the common options come first.
                 PrioritizedLookupElement.withPriority(key(option), -index.toDouble())
             } + listOfNotNull(section().takeIf { place.section.isEmpty() && OPTIONS !in text })
-            is ConfigPlace.Value -> options.flatMap { option -> option.values.mapNotNull { value(option, it, place.quoted) } }
+            is ConfigPlace.Value -> options.flatMap { option ->
+                option.values.mapNotNull { value(option, it, place.quoted) }
+            }
         }
         if (elements.isEmpty()) return
         elements.forEach(matching::addElement)
@@ -44,8 +46,8 @@ internal class ProjectOptionCompletion : CompletionContributor(), DumbAware {
         .withTailText("  options of the dafny command", true)
         .withInsertHandler { context, _ ->
             // The editor may have closed the bracket already.
-            val tail = context.tailOffset
-            if (context.document.immutableCharSequence.startsWith("]", tail)) context.document.deleteString(tail, tail + 1)
+            val (document, tail) = context.run { document to tailOffset }
+            if (document.immutableCharSequence.startsWith("]", tail)) document.deleteString(tail, tail + 1)
         }
 
     private fun value(option: ProjectOption, value: String, quoted: Boolean): LookupElement? {
@@ -60,7 +62,8 @@ private class KeyHandler(private val option: ProjectOption) : InsertHandler<Look
     override fun handleInsert(context: InsertionContext, item: LookupElement) {
         val document = context.document
         val tail = context.tailOffset
-        val rest = document.immutableCharSequence.subSequence(tail, document.getLineEndOffset(document.getLineNumber(tail)))
+        val end = document.getLineEndOffset(document.getLineNumber(tail))
+        val rest = document.immutableCharSequence.subSequence(tail, end)
         if ('=' in rest) return
         if (context.completionChar == '=') context.setAddCompletionChar(false)
         val (before, after) = when (option.kind) {
@@ -70,7 +73,8 @@ private class KeyHandler(private val option: ProjectOption) : InsertHandler<Look
         }
         document.insertString(tail, " = $before$after")
         context.editor.caretModel.moveToOffset(tail + 3 + before.length)
-        if (option.values.isNotEmpty()) AutoPopupController.getInstance(context.project).scheduleAutoPopup(context.editor)
+        if (option.values.isEmpty()) return
+        AutoPopupController.getInstance(context.project).scheduleAutoPopup(context.editor)
     }
 }
 

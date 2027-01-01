@@ -81,9 +81,11 @@ internal class GoToDeclarationListener : AnActionListener {
     }
 
     private val AnAction.isGoToDeclaration
-        get() = ActionManager.getInstance().getId(this) in setOf(IdeActions.ACTION_GOTO_DECLARATION, "GotoDeclarationOnly")
+        get() = ActionManager.getInstance().getId(this) in GO_TO_DECLARATION
 
     companion object {
+        private val GO_TO_DECLARATION = setOf(IdeActions.ACTION_GOTO_DECLARATION, "GotoDeclarationOnly")
+
         // The IDE searches in the background while the action waits on the UI thread.
         @Volatile var running = false
             private set
@@ -107,7 +109,8 @@ private fun dafnyFile(uri: String): VirtualFile? = runCatching { Path.of(URI(uri
 internal open class DafnyTarget(private val file: PsiFile, val place: Place) : FakePsiElement() {
     private val line = file.viewProvider.document?.let { document ->
         val number = document.getLineNumber(place.range.startOffset)
-        number + 1 to document.getText(TextRange(document.getLineStartOffset(number), document.getLineEndOffset(number)))
+        val range = TextRange(document.getLineStartOffset(number), document.getLineEndOffset(number))
+        number + 1 to document.getText(range)
     }
 
     override fun getParent(): PsiElement = file

@@ -22,7 +22,8 @@ internal class DafnyConfigurationProducer : LazyRunConfigurationProducer<DafnyRu
     /** Inside a test the context means that test, as in other languages. Anywhere else it means the program. */
     private fun test(context: ConfigurationContext): String? {
         val editor = CommonDataKeys.EDITOR.getData(context.dataContext) ?: return null
-        val file = FileDocumentManager.getInstance().getFile(editor.document)?.takeIf { it == file(context) } ?: return null
+        val file = FileDocumentManager.getInstance().getFile(editor.document) ?: return null
+        if (file != file(context)) return null
         return parse(file).testAt(editor.caretModel.offset)?.name
     }
 

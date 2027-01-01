@@ -47,8 +47,11 @@ internal class ProofOutput : ResultReader {
     override fun end(exitCode: Int): List<ResultEvent> = if (current == SOURCE_CHECK) finish() else emptyList()
 
     // Findings do not fail a proof, so without a list at the end nobody would notice them.
-    private fun findings(): List<ResultEvent> = if (findings.isEmpty()) emptyList()
-        else listOf(ResultEvent.Text(findings.joinToString("\n", "\nParts of proofs to review: ${findings.size}\n", "\n")))
+    private fun findings(): List<ResultEvent> {
+        if (findings.isEmpty()) return emptyList()
+        val title = "\nParts of proofs to review: ${findings.size}\n"
+        return listOf(ResultEvent.Text(findings.joinToString("\n", title, "\n")))
+    }
 
     private fun start(name: String): ResultEvent {
         current = name

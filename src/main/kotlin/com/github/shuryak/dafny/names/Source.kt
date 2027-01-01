@@ -4,7 +4,7 @@ private val MODIFIERS = setOf("abstract", "ghost", "static", "opaque", "twostate
 
 internal enum class SymbolKind { MODULE, IMPORT, EXPORT, TYPE, CONSTRUCTOR, FIELD, CALLABLE, LOCAL, LABEL }
 
-/** Token indices where a declaration keeps its type, and where a local variable gets its value. */
+/** How a local without a written type gets its value: as a whole, as an element of a collection or from a pattern. */
 internal enum class Origin { VALUE, ELEMENT, PATTERN }
 
 internal class Symbol(
@@ -14,7 +14,7 @@ internal class Symbol(
     val at: Int,
     val parent: Symbol?,
     /** Tokens of a declaration with its attributes and modifiers, or tokens that can see a local name. */
-    var extent: IntRange,
+    val extent: IntRange,
 ) {
     /** Dafny calls a constructor without a name `_ctor`. */
     val name = if (at < 0) "" else source.tokens[at].text.let { if (it == "constructor") "_ctor" else it }
@@ -53,6 +53,7 @@ internal class Symbol(
                 .any { source.text(it + 1) == name }
     }
 
+    // The rest are indices of tokens, or -1.
     /** First token of the declared type, the result type or the right side of a type synonym. */
     var type = -1
     /** First token of the module path after `import`, `=` or `refines`. */
@@ -96,7 +97,8 @@ internal class Source(val id: String, private val content: CharSequence) {
     /** Modules, types and their members in the order of the file. */
     val declarations: List<Symbol> get() = declarations(root)
 
-    private fun declarations(owner: Symbol): List<Symbol> = owner.children.filter { it.kind in DECLARED && !it.isTypeParameter }
+    private fun declarations(owner: Symbol): List<Symbol> = owner.children
+        .filter { it.kind in DECLARED && !it.isTypeParameter }
         .flatMap { listOf(it) + if (it.kind in SCOPES) declarations(it) else emptyList() }
 
     /** Paths in `include "…"` directives. */
@@ -125,7 +127,9 @@ internal class Source(val id: String, private val content: CharSequence) {
     private fun closed(comment: IntRange) = content.startsWith("/*", comment.first) &&
         comment.last - comment.first >= 3 && content.startsWith("*/", comment.last - 1)
 
-    fun indexAt(offset: Int): Int = tokens.binarySearch { if (it.end <= offset) -1 else if (it.start > offset) 1 else 0 }
+    fun indexAt(offset: Int): Int = tokens.binarySearch {
+        if (it.end <= offset) -1 else if (it.start > offset) 1 else 0
+    }
 
     /** Index after a balanced group or a single token. */
     fun skip(index: Int) = (pair[index].takeIf { it > index } ?: index) + 1
