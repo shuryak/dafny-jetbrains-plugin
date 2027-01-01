@@ -8,7 +8,7 @@
         <editorNotificationProvider implementation="com.github.shuryak.dafny.lsp.DafnyProjectBanner"/>
         <editorNotificationProvider implementation="com.github.shuryak.dafny.lsp.DafnyServerBanner"/>
         <elementDescriptionProvider implementation="com.github.shuryak.dafny.lsp.DafnyTargetDescription"/>
-        <platform.backend.documentation.targetProvider
+        <platform.backend.documentation.targetProvider order="first"
                 implementation="com.github.shuryak.dafny.lsp.DafnyDocumentationProvider"/>
         <statusBarWidgetFactory id="Dafny.Status" order="before encodingWidget"
                                 implementation="com.github.shuryak.dafny.lsp.DafnyStatusWidgetFactory"/>

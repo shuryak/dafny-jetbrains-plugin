@@ -8,19 +8,31 @@ import com.intellij.model.Pointer
 import com.intellij.openapi.fileEditor.OpenFileDescriptor
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.util.text.StringUtil
+import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.platform.backend.documentation.DocumentationResult
 import com.intellij.platform.backend.documentation.DocumentationTarget
 import com.intellij.platform.backend.documentation.DocumentationTargetProvider
 import com.intellij.platform.backend.presentation.TargetPresentation
 import com.intellij.psi.PsiFile
+import org.eclipse.lsp4j.HoverParams
 
-/** Describes names in files that Dafny can't resolve. For the rest the server answers, and the IDE would show both. */
+/** What Dafny says about every name in a file with an error. Sometimes it still describes the name. */
+private const val NO_ANSWER = "No hover information available"
+
+/** Describes names that Dafny can't. The IDE offers the answers of all providers, so this one asks the server first. */
 internal class DafnyDocumentationProvider : DocumentationTargetProvider {
     override fun documentationTargets(file: PsiFile, offset: Int): List<DocumentationTarget> {
         val source = file.virtualFile?.takeIf { it.isDafnySource } ?: return emptyList()
-        val server = runningClient(file.project)?.descriptor as? DafnyDescriptor
-        if (server != null && server.getFileUri(source) in server.resolved) return emptyList()
+        if (isKnownToServer(file, source, offset)) return emptyList()
         return listOfNotNull(describe(file.project, source, offset)).map { DafnyDocumentation(file.project, it) }
+    }
+
+    private fun isKnownToServer(file: PsiFile, source: VirtualFile, offset: Int): Boolean {
+        val client = runningClient(file.project) ?: return false
+        val position = file.viewProvider.document?.position(offset) ?: return false
+        val params = HoverParams(client.getDocumentIdentifier(source), position)
+        val hover = client.sendRequestSync(ANSWER_TIMEOUT_MS) { it.textDocumentService.hover(params) } ?: return false
+        return !hover.contents.toString().contains(NO_ANSWER)
     }
 }
 

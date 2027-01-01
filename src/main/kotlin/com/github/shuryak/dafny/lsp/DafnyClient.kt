@@ -60,9 +60,6 @@ internal class ResolvedVersions {
         else versions.remove(status.uri)
     }
 
-    /** Whether the last check of the file could resolve its names. */
-    operator fun contains(uri: String) = versions.containsKey(uri)
-
     // A null version marks a snapshot that belongs to no current document text.
     fun bind(ghosts: GhostDiagnostics) = ghosts.copy(version = versions[ghosts.uri])
 }

@@ -43,29 +43,40 @@ internal suspend fun Scenario.checkNameHelp() {
     }
     snapshot("parameter-info")
 
-    suspend fun documentation(editor: Editor, offset: Int) = withContext(Dispatchers.Default) {
-        readAction {
+    suspend fun documentation(editor: Editor, offset: Int): List<String> {
+        // Actions of the IDE do this first.
+        PsiDocumentManager.getInstance(project).commitAllDocuments()
+        return withContext(Dispatchers.Default) { readAction {
             val file = checkNotNull(PsiDocumentManager.getInstance(project).getPsiFile(editor.document))
             IdeDocumentationTargetProvider.getInstance(project).documentationTargets(editor, file, offset)
                 .map { it.computeDocumentationHint().orEmpty() }
-        }
+        } }
     }
-    val weight = documentation(editor, text.indexOf("Weight(") + 1)
-    check("function Weight(fact: Fact): nat" in weight.single()) { "Documentation of Weight: $weight" }
-    editor.caretModel.moveToOffset(text.indexOf("Weight(") + 1)
-    perform(IdeActions.ACTION_QUICK_JAVADOC, editor)
-    snapshot("documentation")
+    // Dafny may add that it has no information.
+    edit { editor.document.insertString(text.length, "const broken := Facts.Weight(\n") }
+    try {
+        await("syntax error from Dafny") { statusBar() == "Dafny: syntax errors" }
+        val use = editor.document.text.lastIndexOf("Weight") + 1
+        val weight = documentation(editor, use)
+        check("function Weight(fact: Fact): nat" in weight.first()) { "Documentation of Weight: $weight" }
+        editor.caretModel.moveToOffset(use)
+        perform(IdeActions.ACTION_QUICK_JAVADOC, editor)
+        snapshot("documentation")
+    } finally {
+        edit { editor.document.setText(text) }
+    }
 
-    // In a file that Dafny resolves, its own answer is the only one.
-    val facts = open("names/Facts.dfy")
-    facts.awaitProof(3, Verification.VERIFIED)
-    val answers = documentation(facts, facts.document.text.indexOf("Weight") + 1)
+    // In a file that Dafny resolves, its own answer is the only one. The file has no project: Dafny sends
+    // no results for a file of a project that opens after another one.
+    val valid = open("Absolute.dfy")
+    valid.awaitProof(0, Verification.VERIFIED)
+    val answers = documentation(valid, valid.document.text.indexOf("Absolute") + 1)
     check(answers.size == 1 && DocumentationMarkup.DEFINITION_START !in answers.single()) { "From Dafny: $answers" }
 }
 
 /** Every declaration of the project is found once, whether the server knows its file or not. */
 internal suspend fun Scenario.checkGoToSymbol() {
-    open("names/Facts.dfy").awaitProof(3, Verification.VERIFIED)
+    open("Absolute.dfy").awaitProof(0, Verification.VERIFIED)
     suspend fun found(model: ContributorsBasedGotoByModel, name: String) = withContext(Dispatchers.Default) {
         readAction {
             check(name in model.getNames(false)) { "$name isn't offered" }

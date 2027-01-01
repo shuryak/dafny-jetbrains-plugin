@@ -37,6 +37,9 @@ internal class DafnyTrustListener : TrustedProjectsListener {
 internal fun dafnyClients(project: Project) =
     LspClientManager.getInstance(project).getClients(DafnyLspProvider::class.java)
 
+/** Our own answer is better than a long wait for a server that is busy with a proof. */
+internal const val ANSWER_TIMEOUT_MS = 2_000
+
 internal fun runningClient(project: Project) = dafnyClients(project).firstOrNull { it.state == LspServerState.Running }
 
 private fun supports(file: VirtualFile) = file.isInLocalFileSystem && !file.isDirectory && isDafnyFile(file.name)
@@ -62,7 +65,7 @@ internal class DafnyDescriptor(project: Project) : ProjectWideLspClientDescripto
         private set
 
     /** Files whose names the server knows. */
-    val resolved = ResolvedVersions()
+    private val resolved = ResolvedVersions()
 
     /** The client that runs this very server, not one started after a restart. */
     fun client() = dafnyClients(project).firstOrNull { it.descriptor === this }

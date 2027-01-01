@@ -60,13 +60,8 @@ internal class DafnyDeclarationHandler : GotoDeclarationHandler {
     private fun definitions(project: Project, file: VirtualFile, start: Position): List<Location> {
         val client = runningClient(project) ?: return emptyList()
         val params = DefinitionParams(client.getDocumentIdentifier(file), start)
-        val response = client.sendRequestSync(SERVER_TIMEOUT_MS) { it.textDocumentService.definition(params) }
+        val response = client.sendRequestSync(ANSWER_TIMEOUT_MS) { it.textDocumentService.definition(params) }
         return response?.left ?: response?.right?.map { Location(it.targetUri, it.targetSelectionRange) }.orEmpty()
-    }
-
-    private companion object {
-        /** Our own answer is better than a long wait for a server that is busy with a proof. */
-        const val SERVER_TIMEOUT_MS = 2_000
     }
 }
 
