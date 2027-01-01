@@ -4,7 +4,7 @@ import com.github.shuryak.dafny.isDafnySource
 import com.github.shuryak.dafny.names.Suggestion
 import com.github.shuryak.dafny.names.SymbolKind
 import com.github.shuryak.dafny.names.isIdentifierPart
-import com.github.shuryak.dafny.names.parameters
+import com.github.shuryak.dafny.names.parameterText
 import com.github.shuryak.dafny.names.suggest
 import com.github.shuryak.dafny.names.typeText
 import com.intellij.codeInsight.AutoPopupController
@@ -45,7 +45,7 @@ internal class DafnyCompletion : CompletionContributor(), DumbAware {
     private fun element(suggestion: Suggestion, bare: Boolean): LookupElement {
         val symbol = suggestion.symbol
         val argument = suggestion.role == Suggestion.Role.ARGUMENT
-        val parameters = symbol?.parameters?.takeIf { !argument && !suggestion.text.endsWith('?') }
+        val parameters = symbol?.parameterText?.takeIf { !argument && !suggestion.text.endsWith('?') }
         val icon = symbol?.let { icon(it.kind, it.keyword) }
         val element = LookupElementBuilder.create(suggestion, suggestion.text)
             .withIcon(icon ?: AllIcons.Nodes.Property.takeIf { suggestion.type != null })

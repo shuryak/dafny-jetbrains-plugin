@@ -92,7 +92,7 @@ class DafnySuggestionsTest {
 
     @Test fun describesDeclarations() {
         fun describe(text: String, name: String) = suggest("$text method Caret() { print <caret>; }").single { it.text == name }
-            .symbol!!.let { it.parameters to it.typeText }
+            .symbol!!.let { it.parameterText to it.typeText }
         assertEquals("(x: int, all: seq<int>)" to "int", describe("function F(x: int, // note\n   all: seq<int>): int", "F"))
         assertEquals("(x: int)" to "(r: int)", describe("method Go<T>(x: int) returns (r: int) { }", "Go"))
         assertEquals("()" to "lemma", describe("lemma Fact() { }", "Fact"))

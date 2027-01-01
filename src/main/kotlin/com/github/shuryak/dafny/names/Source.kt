@@ -228,6 +228,9 @@ internal class Source(val id: String, private val content: CharSequence) {
         return close
     }
 
+    /** Index of the name before [index], which a dot, arguments or type arguments can follow. */
+    fun calleeAt(index: Int) = if (text(index - 1) == ">") argumentsStart(index - 1) - 1 else index - 1
+
     /** Index after a name or a literal at [from] with its calls, selections and indices. */
     fun primaryEnd(from: Int): Int {
         var at = from

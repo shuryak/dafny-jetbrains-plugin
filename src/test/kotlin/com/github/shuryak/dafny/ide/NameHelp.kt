@@ -1,5 +1,7 @@
 package com.github.shuryak.dafny.ide
 
+import com.github.shuryak.dafny.names.Signature
+import com.intellij.codeInsight.hint.ParameterInfoControllerBase
 import com.intellij.openapi.editor.Editor
 import com.intellij.openapi.editor.colors.EditorColors
 
@@ -18,4 +20,13 @@ internal suspend fun Scenario.checkNameHelp() {
     editor.caretModel.moveToOffset(text.indexOf("Fact>") + 1)
     await("uses of a type from another file") { editor.occurrences() == all("Fact") }
     snapshot("occurrences")
+
+    editor.caretModel.moveToOffset(text.indexOf("seen + "))
+    perform("ParameterInfo", editor)
+    await("parameters of a function") {
+        val hint = ParameterInfoControllerBase.findControllerAtOffset(editor, text.indexOf("(steps["))
+        hint?.isHintShown(true) == true &&
+            (hint.objects.single() as Signature).parameters == listOf("steps: seq<Fact>", "seen: set<Fact>")
+    }
+    snapshot("parameter-info")
 }

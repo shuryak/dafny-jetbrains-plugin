@@ -50,8 +50,7 @@ internal class Suggestions(
         if (before != "(" && before != ",") return false
         val open = if (before == "(") index - 1 else source.outer[index - 1]
         if (open < 1 || source.text(open) != "(") return false
-        var owner = open - 1
-        if (source.text(owner) == ">") owner = source.argumentsStart(owner) - 1
+        val owner = source.calleeAt(open)
         return source.text(owner) in setOf("returns", "yields", "constructor") ||
             source.declared[owner]?.kind in setOf(SymbolKind.CALLABLE, SymbolKind.CONSTRUCTOR, SymbolKind.TYPE)
     }
@@ -126,8 +125,7 @@ internal class Suggestions(
     private fun arguments(source: Source, index: Int): List<Suggestion> {
         val open = argumentsAround(source, index) ?: return emptyList()
         return Found().apply {
-            names.callee(source, open).filter { it.kind == SymbolKind.CALLABLE || it.kind == SymbolKind.CONSTRUCTOR }
-                .flatMap(::parameters).forEach(::add)
+            names.called(source, open).flatMap { it.parameters }.forEach(::add)
         }.suggest(Suggestion.Role.ARGUMENT)
     }
 
@@ -140,16 +138,9 @@ internal class Suggestions(
         return open.takeIf { it > 0 && source.text(it) == "(" }
     }
 
-    private fun parameters(callable: Symbol): List<Symbol> {
-        val source = callable.source
-        val open = source.parametersOf(callable) ?: return emptyList()
-        return callable.children.filter { source.outer[it.at] == open }
-    }
-
     private fun members(source: Source, dot: Int): List<Suggestion> {
         val found = Found()
-        var left = dot - 1
-        if (source.text(left) == ">") left = source.argumentsStart(left) - 1
+        val left = source.calleeAt(dot)
         val exported = isExport(source, left)
         for (qualifier in names.resolve(source, left)) {
             when (qualifier.kind) {
@@ -237,17 +228,10 @@ internal class Suggestions(
     }
 }
 
-/** Index of the bracket that opens the parameters of [callable], or null if it has none. */
-internal fun Source.parametersOf(callable: Symbol): Int? {
-    var at = skipArguments(callable.at + 1)
-    if (text(at) == "[") at = skip(at)
-    return at.takeIf { text(it) == "(" && pair[it] > it }
-}
-
 /** Parameters as written in the source, such as `(x: int)`. */
-internal val Symbol.parameters: String?
+internal val Symbol.parameterText: String?
     get() = if (kind != SymbolKind.CALLABLE && kind != SymbolKind.CONSTRUCTOR) null
-        else source.parametersOf(this)?.let { source.text(it..source.pair[it]) }
+        else parametersAt?.let { source.text(it..source.pair[it]) }
 
 /** The declared type or results, or the word that declares a symbol without them. */
 internal val Symbol.typeText: String?
@@ -256,7 +240,7 @@ internal val Symbol.typeText: String?
         return when (kind) {
             SymbolKind.CONSTRUCTOR -> parent?.name
             SymbolKind.CALLABLE -> {
-                val returns = source.parametersOf(this)?.let { source.pair[it] + 1 }
+                val returns = parametersAt?.let { source.pair[it] + 1 }
                     ?.takeIf { source.text(it) == "returns" && source.text(it + 1) == "(" }
                 if (returns == null) keyword else source.text(returns + 1..source.pair[returns + 1])
             }

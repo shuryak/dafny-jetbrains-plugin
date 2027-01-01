@@ -72,6 +72,10 @@ internal fun findOccurrences(project: Project, file: VirtualFile, offset: Int): 
     }.distinct()
 }
 
+/** The call around [offset]. Call it in a read action. */
+internal fun findCall(project: Project, file: VirtualFile, offset: Int, start: Int?): Call? =
+    names(sources(project, file)).callAround(parse(file), offset, start)
+
 /** Names that fit at [offset]. Call it in a read action. */
 internal fun suggest(project: Project, file: VirtualFile, offset: Int): List<Suggestion> {
     val files = sources(project, file)

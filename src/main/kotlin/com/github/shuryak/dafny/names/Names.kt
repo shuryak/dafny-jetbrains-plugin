@@ -206,16 +206,11 @@ internal class Names(
         return callee(source, open, depth + 1).flatMap { it.children }.filter { it.name == name }.take(1)
     }
 
-    fun callee(source: Source, open: Int, depth: Int = 0): List<Symbol> {
-        var at = open - 1
-        if (source.text(at) == ">") at = source.argumentsStart(at) - 1
-        return resolve(source, at, depth)
-    }
+    fun callee(source: Source, open: Int, depth: Int = 0) = resolve(source, source.calleeAt(open), depth)
 
     private fun member(source: Source, index: Int, name: String, depth: Int): List<Symbol> {
         val dot = index - 1
-        var left = dot - 1
-        if (source.text(left) == ">") left = source.argumentsStart(left) - 1
+        val left = source.calleeAt(dot)
         if (source.isName(left)) {
             val qualifiers = resolve(source, left, depth + 1)
             for (qualifier in qualifiers) {
