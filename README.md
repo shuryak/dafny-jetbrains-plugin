@@ -2,10 +2,10 @@
   <img src="docs/logo.svg" alt="" width="144" height="144">
 </p>
 
-<h1 align="center">Dafny Language</h1>
+<h1 align="center">Dafny Language for JetBrains IDEs</h1>
 
 <p align="center">
-  Write a proof, see where it breaks and run the verified program without leaving the IDE.
+  Write a proof, see where it breaks and run the verified program without leaving IntelliJ IDEA, GoLand or another JetBrains IDE.
 </p>
 
 <p align="center">
