@@ -41,6 +41,14 @@ intellijPlatform {
             sinceBuild = providers.gradleProperty("pluginSinceBuild")
             untilBuild = provider { null }
         }
+        // The release workflow passes the file with its notes. Other builds have nothing to announce.
+        val notes = providers.gradleProperty("releaseNotes").map(layout.projectDirectory::file)
+        changeNotes = providers.fileContents(notes).asText.map { text ->
+            val items = text.lines().filter(String::isNotBlank).map {
+                it.removePrefix("- ").replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+            }
+            items.joinToString("\n", "<ul>\n", "\n</ul>") { "<li>$it</li>" }
+        }
     }
     pluginVerification {
         failureLevel = listOf(

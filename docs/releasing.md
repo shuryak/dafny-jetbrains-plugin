@@ -12,7 +12,7 @@ The workflows are based on those of [Changelist Behavior](https://github.com/shu
 
 Open **Actions → Release → Run workflow**, select `main` and enter a version such as `0.0.1`. It must have three numeric components and be at least as high as the one in `gradle.properties`. GitHub Actions needs permission to push to `main` and create release tags.
 
-Nothing is pushed until all checks pass. The release notes list the commit subjects since the previous `release-X.Y.Z` tag. Existing tags are never overwritten. If publication fails after the push, finish the release from the existing tag using the ZIP built from that commit.
+Nothing is pushed until all checks pass. The release notes list the commit subjects since the previous `release-X.Y.Z` tag, and the plugin shows the same list as **What's New** in the IDE and on Marketplace. Existing tags are never overwritten. If publication fails after the push, finish the release from the existing tag using the ZIP built from that commit.
 
 ## Submitting to JetBrains Marketplace
 

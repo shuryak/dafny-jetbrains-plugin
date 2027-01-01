@@ -59,6 +59,8 @@ jobs:
           git log --reverse --format='- %s' "${previous:+$previous..}HEAD" |
             grep -vE '^- (release-[0-9.]+|Update Marketplace versions \[skip ci\])$' > "$notes" ||
             echo "No changes to list." > "$notes"
+          # Gradle shows the same notes as What's New in the plugin.
+          echo "ORG_GRADLE_PROJECT_releaseNotes=$notes" >> "$GITHUB_ENV"
 
       - name: Create local release commit and tag
         run: |
