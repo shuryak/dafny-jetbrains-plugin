@@ -86,6 +86,8 @@ tasks.runIde {
 }
 
 tasks.test {
+    // Most of the time goes to waiting for Dafny.
+    maxParallelForks = (Runtime.getRuntime().availableProcessors() / 2).coerceAtLeast(1)
     systemProperty("java.awt.headless", "true")
     inputs.file("gradle.properties")
     inputs.dir("examples")
