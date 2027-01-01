@@ -46,7 +46,7 @@ internal class DafnyDeclarationHandler : GotoDeclarationHandler {
         val places = when (answer?.first) {
             null -> findPlaces(project, file, range.startOffset)
             // The server doesn't recognize a name when the caret is right after it.
-            DefinitionKind.REFERENCE -> if (offset < range.endOffset) return null else answer.second.mapNotNull(::place)
+            DefinitionKind.REFERENCE -> if (offset < range.endOffset) return null else answer.second.mapNotNull(::placeAt)
             DefinitionKind.DECLARATION ->
                 if (offset < range.endOffset) return null else findPlaces(project, file, range.startOffset)
         }
@@ -61,15 +61,6 @@ internal class DafnyDeclarationHandler : GotoDeclarationHandler {
         val response = client.sendRequestSync(SERVER_TIMEOUT_MS) { it.textDocumentService.definition(params) } ?: return null
         val kind = definitionKind(response, params.textDocument.uri, start) ?: return null
         return kind to (response.left ?: response.right.map { Location(it.targetUri, it.targetSelectionRange) })
-    }
-
-    private fun place(location: Location): Place? {
-        val file = dafnyFile(location.uri) ?: return null
-        val document = FileDocumentManager.getInstance().getDocument(file) ?: return null
-        val start = document.offset(location.range.start) ?: return null
-        val end = document.offset(location.range.end)?.takeIf { it >= start } ?: return null
-        val range = TextRange(start, end)
-        return Place(file, range, document.getText(range))
     }
 
     private companion object {
@@ -98,11 +89,21 @@ internal class GoToDeclarationListener : AnActionListener {
     }
 }
 
+/** Call it in a read action. */
+internal fun placeAt(location: Location): Place? {
+    val file = dafnyFile(location.uri) ?: return null
+    val document = FileDocumentManager.getInstance().getDocument(file) ?: return null
+    val start = document.offset(location.range.start) ?: return null
+    val end = document.offset(location.range.end)?.takeIf { it >= start } ?: return null
+    val range = TextRange(start, end)
+    return Place(file, range, document.getText(range))
+}
+
 private fun dafnyFile(uri: String): VirtualFile? = runCatching { Path.of(URI(uri)) }.getOrNull()
     ?.let { VirtualFileManager.getInstance().findFileByNioPath(it) }
 
 /** A name inside a TextMate file, which has no syntax tree of its own. */
-private class DafnyTarget(private val file: PsiFile, private val place: Place) : FakePsiElement() {
+internal class DafnyTarget(private val file: PsiFile, val place: Place) : FakePsiElement() {
     private val line = file.viewProvider.document?.let { document ->
         val number = document.getLineNumber(place.range.startOffset)
         number + 1 to document.getText(TextRange(document.getLineStartOffset(number), document.getLineEndOffset(number)))

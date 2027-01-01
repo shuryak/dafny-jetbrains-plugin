@@ -53,13 +53,21 @@ internal fun findPlaces(project: Project, file: VirtualFile, offset: Int): List<
     val names = names(files)
     val symbols = names.find(current, offset)
     val self = symbols.singleOrNull()?.takeIf { it.source === current && offset in it.start until it.end }
-    if (self != null) {
-        return names.usages(self).map { (source, token) ->
-            Place(files.getValue(source.id), TextRange(token.start, token.end), token.text)
-        }
-    }
+    if (self != null) return usages(names, files, self)
     return symbols.map { Place(files.getValue(it.source.id), TextRange(it.start, it.end), it.name) }
 }
+
+/** Uses of the name at [offset] in the whole project, without its declaration. Call it in a read action. */
+internal fun findUsages(project: Project, file: VirtualFile, offset: Int): List<Place> {
+    val files = sources(project, file)
+    val names = names(files)
+    return names.find(parse(file), offset).flatMap { usages(names, files, it) }
+}
+
+private fun usages(names: Names, files: Map<String, VirtualFile>, symbol: Symbol) =
+    names.usages(symbol).map { (source, token) ->
+        Place(files.getValue(source.id), TextRange(token.start, token.end), token.text)
+    }
 
 /** Names that fit at [offset]. Call it in a read action. */
 internal fun suggest(project: Project, file: VirtualFile, offset: Int): List<Suggestion> {

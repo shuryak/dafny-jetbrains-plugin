@@ -4,6 +4,7 @@ import com.github.shuryak.dafny.DAFNY_CONFIG
 import com.intellij.platform.lsp.api.LspClient
 import com.intellij.platform.lsp.api.customization.LspCodeActionsSupport
 import com.intellij.platform.lsp.api.customization.LspCustomization
+import com.intellij.platform.lsp.api.customization.LspFindReferencesDisabled
 import com.intellij.platform.lsp.api.customization.LspIntentionAction
 import com.intellij.platform.lsp.api.customization.LspRenameSupport
 import com.intellij.psi.PsiFile
@@ -16,6 +17,9 @@ internal class DafnyCustomization : LspCustomization() {
         override fun createIntentionAction(lspClient: LspClient, codeAction: CodeAction) =
             DafnyFix(lspClient, codeAction)
     }
+
+    // DafnyUsages asks the server too, and also finds uses in files that the server doesn't see.
+    override val findReferencesCustomizer = LspFindReferencesDisabled
 
     // Dafny renames only inside a project and answers anything else with a stack trace.
     override val renameCustomizer = object : LspRenameSupport() {

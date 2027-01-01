@@ -11,7 +11,11 @@ import com.intellij.openapi.actionSystem.IdeActions
 import com.intellij.openapi.editor.Editor
 import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.ui.EditorNotificationPanel
+import com.intellij.usages.UsageInfo2UsageAdapter
+import com.intellij.usages.UsageViewManager
+import com.intellij.usages.impl.UsageNode
 import java.nio.file.Path
+import javax.swing.JTable
 import javax.swing.SwingUtilities
 
 internal fun Editor.banner() = SwingUtilities.getWindowAncestor(contentComponent).descendants()
@@ -45,6 +49,42 @@ internal suspend fun Scenario.checkNames() {
     follow("Weight", text.indexOf("Weight"), "Facts.dfy", facts.indexOf("Weight"))
     follow("Known?", text.indexOf("Known?"), "Facts.dfy", facts.indexOf("Known"))
 
+    // `Fact` is used once in its own file and four times in the other one. The popup joins uses on one line.
+    suspend fun usagesOfFact() {
+        val library = open("names/Facts.dfy")
+        library.contentComponent.requestFocusInWindow()
+        await("focus before Show Usages") { focus === library.contentComponent }
+        library.awaitProof(3, Verification.VERIFIED)
+        val previous = library.bindings()
+        library.hover("Fact", facts.indexOf("Fact ="))
+        perform((library.bindings() - previous).single { navigationShortcut() in it.shortcutSet.shortcuts }, library)
+        await("usages in both files") { (focus as? JTable)?.rowCount == 3 }
+        val table = focus as JTable
+        fun usage(row: Int) = (table.getValueAt(row, 0) as UsageNode).usage as UsageInfo2UsageAdapter
+        val files = (0 until table.rowCount).flatMap { usage(it).mergedInfos.toList() }
+            .groupingBy { it.virtualFile?.name }.eachCount()
+        check(files == mapOf("Facts.dfy" to 1, "Rules.dfy" to 4)) { "Usages: $files" }
+        snapshot("names-usages", table)
+        val row = (0 until table.rowCount).first { usage(it).file.name == "Rules.dfy" }
+        val target = usage(row).navigationOffset
+        table.setRowSelectionInterval(row, row)
+        await("usage selected") { table.selectedRow == row && focus === table }
+        table.enter()
+        await("usage in the other file") {
+            manager.selectedEditor?.file == file("names/Rules.dfy") && manager.selectedTextEditor?.caretModel?.offset == target
+        }
+    }
+    usagesOfFact()
+    val rulesEditor = open("names/Rules.dfy")
+    rulesEditor.caretModel.moveToOffset(text.indexOf("Fact>"))
+    perform(IdeActions.ACTION_FIND_USAGES, rulesEditor)
+    await("usages in the Find window, also from a use") {
+        UsageViewManager.getInstance(project).selectedUsageView?.usages.orEmpty()
+            .flatMap { (it as UsageInfo2UsageAdapter).mergedInfos.toList() }
+            .distinctBy { it.virtualFile to it.navigationOffset }.size == 5
+    }
+    snapshot("names-find")
+
     // Dafny knows the uses of a pattern variable but not its declaration.
     val library = open("names/Facts.dfy")
     library.awaitProof(3, Verification.VERIFIED)
@@ -70,6 +110,7 @@ internal suspend fun Scenario.checkNames() {
     // Dafny may recheck only one of the open files, but it reports declarations in all of them.
     await("declarations from the restarted server") { rules.proof(3)?.outdated == false }
     follow("Weight", text.indexOf("Weight"), "Facts.dfy", facts.indexOf("Weight"))
+    usagesOfFact()
 }
 
 /** Dafny offers nothing for datatypes, modules and plain names, so these come from the plugin. */

@@ -32,7 +32,7 @@ Unit tests mirror the packages of the plugin. Each [IDE scenario](../src/test/ko
 | --- | --- |
 | Registrations | Wrong IDE range, mandatory LSP, code outside the LSP part that needs it, wrong project listener, missing template or class |
 | Highlighting | Comparisons parsed as types, member chains losing the field color, calls and constructors confused, strings or comments treated as code, a type colored differently in a result, field or parameter |
-| Navigation | Broken hover ranges, lingering declaration shortcuts, wrong file or caret after Back, Show Usages failing on Increment |
+| Navigation | Broken hover ranges, lingering declaration shortcuts, wrong file or caret after Back, Show Usages failing on Increment or missing files that Dafny doesn't see |
 | Names without Dafny | A name that leads elsewhere than Dafny's own answer, no link in a project without dfyconfig.toml or right after a word, a missing or stale banner, broken code or cyclic imports stopping the search, a long search that ignores cancellation |
 | Completion | A name that the sources use is missing, a suggestion that leads elsewhere, members of the wrong type, a popup in comments or new names, duplicates from Dafny, an unfinished line hiding the next declaration |
 | Completion in dfyconfig.toml | An option or value that Dafny rejects, options offered in the wrong section, comments or lists, a dash closing the popup |

@@ -22,9 +22,9 @@ internal fun Editor.move(offset: Int, modifiers: Int) {
 /** Links of the plugin and of the IDE itself, which draws its own without a color key. */
 internal fun Editor.links() = markupModel.allHighlighters.filter { it.isValid && it.layer == HighlighterLayer.HYPERLINK }
 
-private fun Editor.bindings() = ActionUtil.getActions(contentComponent).toSet()
+internal fun Editor.bindings() = ActionUtil.getActions(contentComponent).toSet()
 
-private fun navigationShortcut() = KeymapManager.getInstance().activeKeymap
+internal fun navigationShortcut() = KeymapManager.getInstance().activeKeymap
     .getShortcuts(IdeActions.ACTION_GOTO_DECLARATION).filterIsInstance<MouseShortcut>()
     .first { it.button == MouseEvent.BUTTON1 && it.clickCount == 1 }
 
