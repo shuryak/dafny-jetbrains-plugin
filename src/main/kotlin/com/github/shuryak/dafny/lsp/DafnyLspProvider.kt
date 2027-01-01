@@ -11,6 +11,7 @@ import com.intellij.execution.process.BaseProcessHandler
 import com.intellij.execution.process.ProcessEvent
 import com.intellij.execution.process.ProcessListener
 import com.intellij.ide.trustedProjects.TrustedProjects
+import com.intellij.ide.trustedProjects.TrustedProjectsListener
 import com.intellij.openapi.components.service
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.VirtualFile
@@ -25,6 +26,12 @@ internal class DafnyServerController(private val project: Project) : DafnyServer
         // The project file may have appeared or disappeared.
         EditorNotifications.getInstance(project).updateAllNotifications()
     }
+}
+
+/** The IDE asks for a server only when a file opens, which an untrusted project has already done. */
+internal class DafnyTrustListener : TrustedProjectsListener {
+    override fun onProjectTrusted(project: Project) =
+        LspClientManager.getInstance(project).startClientsIfNeeded(DafnyLspProvider::class.java)
 }
 
 internal fun dafnyClients(project: Project) =

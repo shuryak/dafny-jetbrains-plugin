@@ -3,7 +3,9 @@ package com.github.shuryak.dafny.ide
 import com.github.shuryak.dafny.DafnyServerControl
 import com.github.shuryak.dafny.DafnySettings
 import com.github.shuryak.dafny.lsp.Verification
+import com.intellij.ide.trustedProjects.TrustedProjects
 import com.intellij.openapi.components.service
+import kotlinx.coroutines.delay
 
 internal suspend fun Scenario.checkServerFailure() {
     val editor = open("Absolute.dfy")
@@ -47,5 +49,23 @@ internal suspend fun Scenario.checkServerFailure() {
             settings.replace(original)
             project.messageBus.syncPublisher(DafnyServerControl.TOPIC).restart()
         }
+    }
+}
+
+/** Opens a file in safe mode and trusts the project without touching the editor. */
+internal suspend fun Scenario.checkTrust() {
+    val everything = "idea.trust.all.projects"
+    val original = System.clearProperty(everything)
+    try {
+        TrustedProjects.setProjectTrusted(project, false)
+        project.messageBus.syncPublisher(DafnyServerControl.TOPIC).restart()
+        val editor = open("Absolute.dfy")
+        delay(1_000)
+        check(client == null) { "A server runs in safe mode" }
+        TrustedProjects.setProjectTrusted(project, true)
+        editor.awaitProof(6, Verification.VERIFIED)
+    } finally {
+        TrustedProjects.setProjectTrusted(project, true)
+        original?.let { System.setProperty(everything, it) }
     }
 }
