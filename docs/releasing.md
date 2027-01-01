@@ -4,8 +4,8 @@ The workflows are based on those of [Changelist Behavior](https://github.com/shu
 
 | Workflow | Runs | What it does |
 | --- | --- | --- |
-| [Build](../.github/workflows/build.yml) | On pushes to `main` and on pull requests. A newer push cancels the running check. | Tests the workflow scripts, installs Dafny, then runs JUnit, Plugin Verifier and the IDE scenarios. |
-| [Release](../.github/workflows/release.yml) | Manually on `main` | Sets the version, repeats all checks, pushes the release commit and tag together and publishes a GitHub release with the ZIP. |
+| [Build](../.github/workflows/build.yml) | On pushes to `main` and on pull requests. A newer push cancels the running check. | Tests the workflow scripts, installs Dafny, then runs JUnit, Plugin Verifier and the IDE scenarios on Linux. JUnit also runs on Windows. |
+| [Release](../.github/workflows/release.yml) | Manually on `main` | Sets the version, repeats the Linux checks, pushes the release commit and tag together and publishes a GitHub release with the ZIP. |
 | [Marketplace](../.github/workflows/marketplace.yml) | Manually on `main` | Checks a published ZIP, or submits it to JetBrains Marketplace with **Submit** on. |
 
 ## Publishing a GitHub release
@@ -37,7 +37,7 @@ Add two repository secrets under **Settings → Secrets and variables → Action
 
 ## Running the workflows locally
 
-With Docker and [act](https://nektosact.com) installed, run the same workflow files in an x64 Ubuntu 26.04 container, which is what `ubuntu-latest` uses.
+With Docker and [act](https://nektosact.com) installed, run the same workflow files in an x64 Ubuntu 26.04 container, which is what `ubuntu-latest` uses. The Windows job is skipped there.
 
 ```sh
 .github/local/run.sh build

@@ -2,12 +2,14 @@ package com.github.shuryak.dafny.sdk
 
 import com.github.shuryak.dafny.output
 import org.junit.Assert.*
+import org.junit.Assume.assumeNoException
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
 import java.io.IOException
+import java.nio.file.FileSystemException
 import java.nio.file.Files
 import java.nio.file.Path
 import java.security.MessageDigest
@@ -106,12 +108,15 @@ class DafnySdkTest {
     }
 
     @Test fun executableAliasesAreDeduplicatedButIndependentCopiesOfTheSameVersionRemain() {
-        assumeTrue("Creating symbolic links may require special privileges on Windows", File.separatorChar == '/')
         val home = sdk(root.resolve("real SDK"))
         addSolver(home)
         val alias = Files.createDirectory(root.resolve("on PATH"))
         val cli = DafnyInstallation.executable
-        Files.createSymbolicLink(alias.resolve(cli), home.resolve(cli))
+        try {
+            Files.createSymbolicLink(alias.resolve(cli), home.resolve(cli))
+        } catch (error: FileSystemException) {
+            assumeNoException("Windows needs the developer mode or an administrator to create links", error)
+        }
         val copy = sdk(root.resolve("second SDK"))
         val env = mapOf("PATH" to listOf(alias, home, alias, copy).joinToString(File.pathSeparator))
         val found = DafnyInstallation.detect(env, root.resolve("sdks"), root).filter { it.home.startsWith(root) }

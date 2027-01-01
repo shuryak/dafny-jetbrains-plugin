@@ -212,19 +212,18 @@ class DafnyServerTest {
             val declaration = Position(0, 9)
             val result = service.definition(DefinitionParams(id, call)).get(10, SECONDS)
             val location = result.left.single()
-            assertEquals(library.toUri().toString(), location.uri)
+            assertEquals(library, location.uri.asPath)
             assertEquals(declaration, location.range.start)
 
             val source = service.open(library, 7)
             val definition = service.definition(DefinitionParams(source, declaration)).get(10, SECONDS)
-            assertEquals(source.uri to declaration, definition.left.single().let { it.uri to it.range.start })
+            assertEquals(library to declaration, definition.left.single().let { it.uri.asPath to it.range.start })
             val request = ReferenceParams(source, declaration, ReferenceContext(false))
             val usages = service.references(request).get(10, SECONDS)
             assertEquals(3, usages.size)
             assertEquals(
-                setOf(id.uri to call, other.toUri().toString() to Position(0, 24),
-                    other.toUri().toString() to Position(0, 28)),
-                usages.map { it.uri to it.range.start }.toSet()
+                setOf(caller to call, other to Position(0, 24), other to Position(0, 28)),
+                usages.map { it.uri.asPath to it.range.start }.toSet()
             )
             service.didClose(DidCloseTextDocumentParams(source))
             service.didClose(DidCloseTextDocumentParams(id))
@@ -289,7 +288,7 @@ class DafnyServerTest {
         for (position in calls + Position(1, 10)) {
             val response = service.definition(DefinitionParams(id, position)).get(10, SECONDS)
             val target = response.left.single()
-            assertEquals(uri, target.uri)
+            assertEquals(file, target.uri.asPath)
             assertEquals(Position(1, 7), target.range.start)
         }
         val invalid = text.replace("var value := Increment(2);", "// var value := Increment(2);\n  var value = 4;")

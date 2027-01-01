@@ -22,3 +22,41 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/check
+
+  # The IDE scenarios and the verifier run on Linux. Paths, processes and the SDK differ here.
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Install Dafny and its bundled solver
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl --fail --location --retry 3 --silent --show-error -o dafny.zip \
+            https://github.com/dafny-lang/dafny/releases/download/v4.11.0/dafny-4.11.0-x64-windows-2022.zip
+          echo "3653f05a111ca21e234709ea7b25ce96083fd6c6f10484256ba54110dbc0654d  dafny.zip" | sha256sum --check
+          unzip -q dafny.zip
+          ./dafny/dafny.exe --version
+          echo "DAFNY_TEST_CLI=$RUNNER_TEMP\\dafny\\dafny.exe" >> "$GITHUB_ENV"
+          echo "DAFNY_TEST_ARCHIVE=$RUNNER_TEMP\\dafny.zip" >> "$GITHUB_ENV"
+      - name: Run unit tests
+        run: ./gradlew test
+      - name: Upload test failure details
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dafny-windows-test-diagnostics
+          if-no-files-found: ignore
+          retention-days: 7
+          path: |
+            build/reports/tests/test/
+            build/test-results/test/*.xml

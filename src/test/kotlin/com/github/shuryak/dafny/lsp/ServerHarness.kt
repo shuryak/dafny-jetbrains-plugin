@@ -9,6 +9,7 @@ import org.eclipse.lsp4j.jsonrpc.Launcher
 import org.eclipse.lsp4j.services.LanguageClient
 import org.eclipse.lsp4j.services.TextDocumentService
 import org.junit.Assert.assertTrue
+import java.net.URI
 import java.nio.file.Path
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.Executors
@@ -54,6 +55,9 @@ internal fun withServer(file: Path, options: DafnyOptions, test: (Path, DafnySer
     }
 }
 
+/** On Windows the server writes the same URI in another way, such as `c%3A` for `C:`. */
+internal val String.asPath: Path get() = Path.of(URI(this))
+
 internal fun TextDocumentService.open(
     file: Path,
     version: Int,
@@ -88,7 +92,8 @@ internal class Probe : LanguageClient, DafnyNotifications {
                 received.add(event)
             }
             val event = received[index++]
-            if (event.uri != id.uri || event.version != version || !type.isInstance(event.value)) continue
+            if (event.version != version || !type.isInstance(event.value)) continue
+            if (event.uri.asPath != id.uri.asPath) continue
             val value = type.cast(event.value)
             if (match(value)) return value
         }
@@ -99,7 +104,7 @@ internal class Probe : LanguageClient, DafnyNotifications {
 
     fun hasLineStatus(id: TextDocumentIdentifier, version: Int): Boolean {
         inbox.drainTo(received)
-        return received.any { it.uri == id.uri && it.version == version && it.value is LineVerificationStatus }
+        return received.any { it.uri.asPath == id.uri.asPath && it.version == version && it.value is LineVerificationStatus }
     }
 
     fun hasDecorationNotifications(): Boolean {

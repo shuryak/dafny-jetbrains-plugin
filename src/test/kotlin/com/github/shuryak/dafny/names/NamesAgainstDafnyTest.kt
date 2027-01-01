@@ -4,6 +4,7 @@ import com.github.shuryak.dafny.DAFNY_CONFIG
 import com.github.shuryak.dafny.DafnyOptions
 import com.github.shuryak.dafny.VerifyOn
 import com.github.shuryak.dafny.lsp.CompilationStatus
+import com.github.shuryak.dafny.lsp.asPath
 import com.github.shuryak.dafny.lsp.open
 import com.github.shuryak.dafny.lsp.withServer
 import org.eclipse.lsp4j.DefinitionParams
@@ -26,9 +27,8 @@ class NamesAgainstDafnyTest {
     @get:Rule val deadline = Timeout.seconds(90)
 
     private class Sample(val path: Path) {
-        val uri = path.toUri().toString()
         val text = path.readText()
-        val source = Source(uri, text)
+        val source = Source(path.toUri().toString(), text)
 
         fun position(offset: Int): Position {
             val before = text.substring(0, offset)
@@ -36,8 +36,8 @@ class NamesAgainstDafnyTest {
         }
     }
 
-    private data class Target(val uri: String, val position: Position) {
-        override fun toString() = "${uri.substringAfterLast('/')}:${position.line + 1}:${position.character + 1}"
+    private data class Target(val path: Path, val position: Position) {
+        override fun toString() = "${path.fileName}:${position.line + 1}:${position.character + 1}"
     }
 
     @Test fun everyIdentifierLeadsWhereDafnySays() {
@@ -53,14 +53,15 @@ class NamesAgainstDafnyTest {
                 val source = sample.source
                 for ((index, token) in source.tokens.withIndex()) {
                     if (!token.isName || source.text(index - 1) == "{:") continue
-                    val place = Target(sample.uri, sample.position(token.start))
-                    val expected = service.definition(DefinitionParams(id, place.position)).get(10, SECONDS).left.orEmpty()
-                        .map { Target(it.uri, it.range.start) }.toSet()
+                    val place = Target(sample.path, sample.position(token.start))
+                    val answer = service.definition(DefinitionParams(id, place.position)).get(10, SECONDS)
+                    val expected = answer.left.orEmpty().map { Target(it.uri.asPath, it.range.start) }.toSet()
                     // Our search may know more than Dafny, but not less.
                     if (expected.isEmpty()) continue
                     val symbols = names.find(source, token.start)
                     val found = symbols.map { symbol ->
-                        Target(symbol.source.id, samples.single { it.source === symbol.source }.position(symbol.start))
+                        val target = samples.single { it.source === symbol.source }
+                        Target(target.path, target.position(symbol.start))
                     }.toSet()
                     // Dafny opens the constructor from any part of `new Type.Constructor()`.
                     val agrees = found == expected || found.isNotEmpty() && source.text(index - 1) == "new" ||
@@ -76,8 +77,8 @@ class NamesAgainstDafnyTest {
     /** In a refining module Dafny jumps to the same parameter of the refined declaration. */
     private fun Sample.isRefinedParameter(name: String, place: Target, found: Target, expected: Set<Target>): Boolean {
         val (target, position) = expected.singleOrNull() ?: return false
-        return target == uri && text.lines()[position.line].startsWith(name, position.character) &&
-            (target != place.uri || position.line < found.position.line)
+        return target == path && text.lines()[position.line].startsWith(name, position.character) &&
+            (target != place.path || position.line < found.position.line)
     }
 
     private fun copy(directory: Path): List<Sample> {
