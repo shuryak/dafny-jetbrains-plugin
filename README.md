@@ -53,13 +53,13 @@ To see a failing proof, open [Usages.dfy](examples/Usages.dfy) and turn on **Too
 
 | Feature | What it does |
 | --- | --- |
-| **Live verification** | Icons and a colored gutter stripe show what is proved, what is being checked and which line fails. Click an icon, or use **Verify Declaration at Caret**, to verify a single declaration. |
+| **Live verification** | Icons and a colored gutter stripe show what is proved, what is being checked and which line fails. Click an icon, or use **Verify Declaration at Caret**, to verify a single declaration. The status bar sums up the file. |
 | **Counterexamples** | See the values that break a proof beside the code, or copy them as `assume` statements. |
 | **Proof analysis** | Find `requires` clauses and assertions that a proof doesn't need, and proofs that pass only because their assumptions contradict each other. |
 | **Proof stability** | Repeat proofs with different random seeds to find the unstable and the most expensive ones. |
 | **Assumption audit** | List every `assume`, axiom and skipped proof that the program relies on. |
-| **Navigation** | Go to Declaration, Show Usages and Quick Documentation from the Dafny language server. The plugin also finds declarations and usages itself, in the whole project and in files that Dafny can't resolve. |
-| **Editing** | Completion knows scopes, imports, datatypes and members. Live templates insert methods, lemmas, loops and quantifiers. Completion also covers the options in `dfyconfig.toml`. Reformat Code fixes indentation, quick fixes insert missing assertions, and Rename updates every file of a project with `dfyconfig.toml`. |
+| **Navigation** | Go to Declaration, Go to Symbol, Show Usages, Parameter Info and Quick Documentation. Errors link to the conditions they refer to. Names work in the whole project, even in files that Dafny can't resolve. |
+| **Editing** | Completion knows scopes, imports, datatypes and members. Live templates insert methods, lemmas, loops and quantifiers. Blocks fold, and Extend Selection follows the syntax. Completion also covers the options in `dfyconfig.toml`. Reformat Code fixes indentation, quick fixes insert missing assertions, and Rename updates every file of a project with `dfyconfig.toml`. |
 | **Projects and SDKs** | Create projects and files from templates. Choose a Dafny version for each project. |
 | **Build, run and test** | Start a program or a single `{:test}` from the gutter or save a run configuration with a target, arguments and environment. |
 
