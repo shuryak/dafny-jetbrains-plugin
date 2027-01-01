@@ -4,7 +4,7 @@ This guide covers SDKs, run configurations, the editor and commands. For install
 
 ## SDK management
 
-Open **Settings → Languages & Frameworks → Dafny** or **Tools → Dafny → Manage Dafny SDKs…**. The same SDK chooser is available in the new-project wizard.
+Open **Settings → Languages & Frameworks → Dafny** or **Tools → Dafny → Manage Dafny SDKs…**. The same SDK chooser is available under **File → New → Project… → Dafny**.
 
 | Choice | Behavior |
 | --- | --- |

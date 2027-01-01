@@ -32,6 +32,7 @@
         <fileIconProvider implementation="com.github.shuryak.dafny.editor.DafnyFileIconProvider"/>
         <sdkType implementation="com.github.shuryak.dafny.sdk.DafnySdkType"/>
         <newProjectWizard.languageGenerator implementation="com.github.shuryak.dafny.wizard.DafnyProjectWizard"/>
+        <directoryProjectGenerator implementation="com.github.shuryak.dafny.wizard.DafnyProjectGenerator"/>
         <internalFileTemplate name="Dafny File"/>
         <internalFileTemplate name="Dafny Module"/>
         <internalFileTemplate name="Dafny Class"/>

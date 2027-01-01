@@ -1,5 +1,7 @@
 package com.github.shuryak.dafny.ide
 
+import com.github.shuryak.dafny.DAFNY_CONFIG
+import com.github.shuryak.dafny.DafnyBackend
 import com.github.shuryak.dafny.execution.DafnyConfigurationType
 import com.github.shuryak.dafny.execution.DafnyRunConfiguration
 import com.github.shuryak.dafny.execution.DafnyRunEditor
@@ -8,6 +10,7 @@ import com.github.shuryak.dafny.execution.starts
 import com.github.shuryak.dafny.sdk.DafnyInstallation
 import com.github.shuryak.dafny.sdk.DafnySdkType
 import com.github.shuryak.dafny.sdk.DafnySdks
+import com.github.shuryak.dafny.wizard.DafnyProjectGenerator
 import com.github.shuryak.dafny.wizard.DafnyProjectWizard
 import com.github.shuryak.dafny.wizard.openWhenReady
 import com.intellij.execution.RunManager
@@ -17,15 +20,22 @@ import com.intellij.execution.runners.ProgramRunner
 import com.intellij.ide.fileTemplates.FileTemplateManager
 import com.intellij.ide.wizard.language.LanguageGeneratorNewProjectWizard
 import com.intellij.openapi.application.ModalityState
+import com.intellij.openapi.application.WriteAction
 import com.intellij.openapi.application.asContextElement
+import com.intellij.openapi.extensions.ExtensionPointName
+import com.intellij.openapi.module.ModuleManager
 import com.intellij.openapi.projectRoots.SdkType
 import com.intellij.openapi.ui.DialogWrapper
+import com.intellij.openapi.ui.TextFieldWithBrowseButton
 import com.intellij.openapi.util.Disposer
+import com.intellij.openapi.vfs.VirtualFile
+import com.intellij.platform.DirectoryProjectGenerator
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.jdom.Element
+import java.io.IOException
 import java.nio.file.Path
 import javax.swing.JComboBox
 import javax.swing.JComponent
@@ -47,6 +57,26 @@ private suspend fun Scenario.inDialog(content: JComponent, check: suspend () -> 
     dialog.show()
 }
 
+/** GoLand creates projects this way. The dialog itself needs another IDE, so this drives its parts. */
+private suspend fun Scenario.checkProjectGenerator() {
+    val generators = ExtensionPointName<DirectoryProjectGenerator<*>>("com.intellij.directoryProjectGenerator")
+    val generator = generators.extensionList.filterIsInstance<DafnyProjectGenerator>().single()
+    val peer = generator.createPeer()
+    val form = peer.getComponent(TextFieldWithBrowseButton()) {}
+    form.descendants().filterIsInstance<JComboBox<*>>().single { DafnyBackend.GO in List(it.itemCount, it::getItemAt) }
+        .selectedItem = DafnyBackend.GO
+    val root = WriteAction.compute<VirtualFile, IOException> { file("run").parent.createChildDirectory(this, "created") }
+    try {
+        generator.generateProject(project, root, peer.settings, ModuleManager.getInstance(project).modules.first())
+        await("sample of the new project") { manager.selectedEditor?.file == root.findChild("Main.dfy") }
+        val config = String(checkNotNull(root.findChild(DAFNY_CONFIG)).contentsToByteArray())
+        check("target = \"go\"" in config) { "Created $config" }
+    } finally {
+        root.findChild("Main.dfy")?.let(manager::closeFile)
+        WriteAction.run<IOException> { root.delete(this) }
+    }
+}
+
 // The test project contains one independently runnable subproject with a Python target.
 internal suspend fun Scenario.checkProjectTools() {
     // The project wizard shows the first file this way.
@@ -55,6 +85,7 @@ internal suspend fun Scenario.checkProjectTools() {
         manager.selectedEditor?.file == file("Usages.dfy") && focus === manager.selectedTextEditor?.contentComponent
     }
     check(LanguageGeneratorNewProjectWizard.EP_NAME.extensionList.any { it is DafnyProjectWizard })
+    checkProjectGenerator()
     check(SdkType.findInstance(DafnySdkType::class.java).presentableName == "Dafny SDK")
     val installation = withContext(Dispatchers.IO) {
         val cli = System.getenv("DAFNY_TEST_CLI")?.let(Path::of)?.takeIf(Path::isAbsolute)
