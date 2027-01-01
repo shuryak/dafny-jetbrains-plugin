@@ -4,7 +4,6 @@ import com.github.shuryak.dafny.execution.DafnyConfigurationProducer
 import com.github.shuryak.dafny.execution.DafnyRunConfiguration
 import com.intellij.execution.actions.ConfigurationContext
 import com.intellij.execution.actions.RunConfigurationProducer
-import com.intellij.execution.testframework.TestsUIUtil
 import com.intellij.ide.DataManager
 import com.intellij.openapi.actionSystem.ActionPlaces
 import com.intellij.openapi.application.readAction
@@ -29,13 +28,13 @@ internal suspend fun Scenario.checkTests() {
     click("Shop.AddsPrices", 0)
     val passed = proofTree().allTests.single { it.isLeaf }
     check(passed.isPassed)
-    checkNotNull(TestsUIUtil.getOpenFileDescriptor(passed, proofConsole().properties)).navigate(true)
+    openResult(passed)
     await("declaration of the test") { editor.caretModel.offset == text.indexOf("AddsPrices") }
 
     click("Shop.IsFree?", 3)
     val failed = proofTree().allTests.single { it.isLeaf }
     check(failed.isDefect && failed.errorMessage == "not free") { "Failure: ${failed.errorMessage}" }
-    checkNotNull(TestsUIUtil.getOpenFileDescriptor(failed, proofConsole().properties)).navigate(true)
+    openResult(failed)
     await("failed expectation") { editor.caretModel.offset == text.indexOf("expect sum == 0") }
     snapshot("test-failed")
 

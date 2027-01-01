@@ -125,11 +125,12 @@ private class DeclarationLocator(private val source: VirtualFile) : SMTestLocato
         protocol: String, path: String, project: Project, scope: GlobalSearchScope,
     ): List<Location<*>> {
         if (protocol != PROTOCOL || !source.isValid) return emptyList()
-        val directory = source.parent
-        val others = if (DumbService.isDumb(project)) emptyList() else FilenameIndex.getAllFilesByExt(project, "dfy")
-            .filter { it != source && VfsUtilCore.isAncestor(directory, it, true) }
-        return (sequenceOf(source) + others).filter { it.extension == "dfy" }
-            .mapNotNull { locate(project, it, path) }.take(1).toList()
+        val files = sequence {
+            yield(source)
+            if (!DumbService.isDumb(project)) yieldAll(FilenameIndex.getAllFilesByExt(project, "dfy")
+                .filter { it != source && VfsUtilCore.isAncestor(source.parent, it, true) })
+        }
+        return listOfNotNull(files.filter { it.extension == "dfy" }.firstNotNullOfOrNull { locate(project, it, path) })
     }
 
     private fun locate(project: Project, file: VirtualFile, name: String): Location<*>? {

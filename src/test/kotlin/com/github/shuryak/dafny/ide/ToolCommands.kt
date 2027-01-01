@@ -7,14 +7,16 @@ import com.intellij.execution.ExecutionManager
 import com.intellij.execution.configurations.RunProfile
 import com.intellij.execution.process.ProcessHandler
 import com.intellij.execution.runners.ExecutionEnvironment
-import com.intellij.execution.testframework.TestsUIUtil
+import com.intellij.execution.testframework.TestConsoleProperties
 import com.intellij.execution.testframework.sm.runner.SMTestProxy
 import com.intellij.execution.testframework.sm.runner.ui.SMTRunnerConsoleView
+import com.intellij.execution.testframework.sm.runner.ui.SMTestRunnerResultsForm
 import com.intellij.execution.ui.RunContentManager
 import com.intellij.openapi.fileEditor.FileDocumentManager
 import com.intellij.openapi.progress.ProgressIndicator
 import com.intellij.openapi.project.DumbModeTask
 import com.intellij.openapi.project.DumbService
+import com.intellij.util.ui.tree.TreeUtil
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -50,6 +52,18 @@ internal suspend fun Scenario.proofTree(): SMTestProxy {
     val root = proofConsole().resultsViewer.testsRootNode as SMTestProxy
     await("finished proof tree") { root.isFinal && root.allTests.any { it.isLeaf && it !== root } }
     return root
+}
+
+internal suspend fun Scenario.openResult(test: SMTestProxy) {
+    val console = proofConsole()
+    TestConsoleProperties.HIDE_PASSED_TESTS.set(console.properties, false)
+    val tree = checkNotNull((console.resultsViewer as SMTestRunnerResultsForm).treeView)
+    await("${test.name} in the test tree") {
+        tree.selectionPath = TreeUtil.treePathTraverser(tree).firstOrNull { tree.getSelectedTest(it) === test }
+        tree.isShowing && tree.selectionPath?.let(tree::getPathBounds) != null
+    }
+    tree.scrollPathToVisible(tree.selectionPath)
+    tree.doubleClick(checkNotNull(tree.getPathBounds(tree.selectionPath)))
 }
 
 private suspend fun Scenario.whileIndexing(block: suspend () -> Unit) {
@@ -90,10 +104,10 @@ internal suspend fun Scenario.checkToolCommands() {
         check(failed.name == "Main" && failed.errorMessage.orEmpty().contains("assertion might not hold")) {
             "Unexpected failure ${failed.name}: ${failed.errorMessage}"
         }
-        // F4 on a failure opens the assertion rather than the declaration.
+        // A failure opens the assertion rather than the declaration.
         val assertion = editor.document.text.indexOf("assert false")
         editor.caretModel.moveToOffset(0)
-        checkNotNull(TestsUIUtil.getOpenFileDescriptor(failed, proofConsole().properties)).navigate(true)
+        openResult(failed)
         await("failing assertion") { editor.caretModel.offset == assertion }
         snapshot("proof-failed")
     } finally {
@@ -105,7 +119,7 @@ internal suspend fun Scenario.checkToolCommands() {
     check(proofs.all { it.isPassed && it.duration != null })
     val proof = proofs.single { it.name == "CheckAnswer" }
     whileIndexing {
-        checkNotNull(TestsUIUtil.getOpenFileDescriptor(proof, proofConsole().properties)).navigate(true)
+        openResult(proof)
         await("declaration of CheckAnswer") { editor.caretModel.offset == original.indexOf("CheckAnswer") }
     }
     snapshot("proof-verified")
