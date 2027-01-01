@@ -25,6 +25,12 @@ The plugin uses public JetBrains APIs and leaves standard behavior to the IDE wh
 | Tests | A single test runs through `--methods-to-test`, which takes a regular expression. `TestOutput` reads the console, because `dafny test` has no structured report. A test can print PASSED itself, so a verdict counts only when the next line confirms it. |
 | SDK import | A downloaded or selected archive is always checked against its SHA-256 digest, even if that version is already installed. |
 
+## Packages
+
+`names` is the plugin's own parser, `sdk` finds and installs Dafny, `editor` has what works without a server, and `lsp` has everything that needs one. `execution`, `wizard` and `settings` hold the commands, the project wizard and the settings page. Shared options and file kinds are in the root package.
+
+An IDE without the LSP module can't load the classes of `lsp`, so no other package may use them. `PackagesTest` checks this and the other allowed dependencies in the compiled classes.
+
 ## API policy
 
 `verifyPlugin` runs in every build. It fails on compatibility problems, missing dependencies, internal or experimental API and violations of extend-only or override-only rules.

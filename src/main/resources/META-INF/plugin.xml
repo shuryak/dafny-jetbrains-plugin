@@ -6,8 +6,11 @@
     <description><![CDATA[
         Edit Dafny files with syntax highlighting, verification diagnostics, quick documentation
         and Go to Declaration. Reformat code, apply quick fixes and rename declarations across a project.
+        Complete names, members and project options.
         Follow verification results in the gutter stripe.
         Click a gutter icon to verify one declaration or cancel its check.
+        See counterexamples beside the code, find contradictory assumptions, measure how stable proofs are
+        and list everything a program assumes without proof.
         Create a Dafny project, choose a local or managed SDK and generate source files from templates.
         Run a Main method or a single test from the gutter or save a run configuration with program arguments, environment
         and a compilation target. Language services require the JetBrains LSP module.
