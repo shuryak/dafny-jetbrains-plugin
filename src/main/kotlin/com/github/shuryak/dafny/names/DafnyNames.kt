@@ -72,6 +72,17 @@ internal fun findOccurrences(project: Project, file: VirtualFile, offset: Int): 
     }.distinct()
 }
 
+/** What Quick Documentation shows about a declaration. */
+internal class Description(val place: Place, val header: String, val documentation: String)
+
+/** The first declaration of the name at [offset]. Call it in a read action. */
+internal fun describe(project: Project, file: VirtualFile, offset: Int): Description? {
+    val files = sources(project, file)
+    val symbol = names(files).find(parse(file), offset).firstOrNull() ?: return null
+    val place = Place(files.getValue(symbol.source.id), TextRange(symbol.start, symbol.end), symbol.name)
+    return Description(place, symbol.header, symbol.documentation)
+}
+
 /** The call around [offset]. Call it in a read action. */
 internal fun findCall(project: Project, file: VirtualFile, offset: Int, start: Int?): Call? =
     names(sources(project, file)).callAround(parse(file), offset, start)

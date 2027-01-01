@@ -50,7 +50,7 @@ internal data class GhostStatement(val range: Range)
 
 // Dafny numbers ghost diagnostics with an internal counter that starts at one and
 // ignores the document version. They always follow the successful resolution of the
-// same file, so take the version from there. The LSP reader calls this sequentially.
+// same file, so take the version from there. The LSP reader updates this sequentially.
 internal class ResolvedVersions {
     private val versions = ConcurrentHashMap<String, Int>()
 
@@ -59,6 +59,9 @@ internal class ResolvedVersions {
         if (status.resolved && version != null) versions[status.uri] = version
         else versions.remove(status.uri)
     }
+
+    /** Whether the last check of the file could resolve its names. */
+    operator fun contains(uri: String) = versions.containsKey(uri)
 
     // A null version marks a snapshot that belongs to no current document text.
     fun bind(ghosts: GhostDiagnostics) = ghosts.copy(version = versions[ghosts.uri])
@@ -131,10 +134,9 @@ internal interface DafnyNotifications {
 
 internal class DafnyClient(
     handler: LspServerNotificationsHandler,
+    private val resolved: ResolvedVersions,
     private val receive: (DafnyUpdate) -> Unit,
 ) : Lsp4jClient(handler), DafnyNotifications {
-    private val resolved = ResolvedVersions()
-
     override fun started(version: String) = Unit
     override fun versionReceived(version: String) = Unit
     override fun compilation(params: CompilationStatus) {

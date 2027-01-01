@@ -129,6 +129,22 @@ internal class Source(val id: String, private val content: CharSequence) {
         offset > it.first && (offset <= it.last || offset == it.last + 1 && !closed(it))
     }
 
+    /** Comments that end on the line above the token at [index] or on its own line. */
+    fun commentAbove(index: Int): String {
+        var next = tokens.getOrNull(index)?.start ?: return ""
+        val previous = tokens.getOrNull(index - 1)?.end ?: 0
+        val end = next
+        for (comment in comments.asReversed()) {
+            if (comment.first >= next) continue
+            val between = content.subSequence(comment.last + 1, next)
+            // A comment beside the previous declaration belongs to that one.
+            val beside = previous > 0 && '\n' !in content.subSequence(previous, maxOf(previous, comment.first))
+            if (comment.first < previous || beside || between.count { it == '\n' } > 1) break
+            next = comment.first
+        }
+        return content.subSequence(next, end).toString()
+    }
+
     private fun closed(comment: IntRange) = content.startsWith("/*", comment.first) &&
         comment.last - comment.first >= 3 && content.startsWith("*/", comment.last - 1)
 

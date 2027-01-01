@@ -61,6 +61,9 @@ internal class DafnyDescriptor(project: Project) : ProjectWideLspClientDescripto
     @Volatile var failed = false
         private set
 
+    /** Files whose names the server knows. */
+    val resolved = ResolvedVersions()
+
     /** The client that runs this very server, not one started after a restart. */
     fun client() = dafnyClients(project).firstOrNull { it.descriptor === this }
     fun runningClient() = client()?.takeIf { it.state == LspServerState.Running }
@@ -102,7 +105,7 @@ internal class DafnyDescriptor(project: Project) : ProjectWideLspClientDescripto
 
     override fun createLsp4jClient(handler: LspServerNotificationsHandler): Lsp4jClient {
         val decorations = project.service<DafnyDecorations>()
-        return DafnyClient(handler) { update -> decorations.receive(this, update) }
+        return DafnyClient(handler, resolved) { update -> decorations.receive(this, update) }
     }
 
     override val lspServerListener = object : LspServerListener {
