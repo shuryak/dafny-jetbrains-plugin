@@ -119,8 +119,8 @@ internal class Source(val id: String, private val content: CharSequence) {
         return line.toString()
     }
 
-    /** Whether typing at [offset] continues a comment. */
-    fun inComment(offset: Int) = comments.any {
+    /** The comment that typing at [offset] continues. */
+    fun commentAt(offset: Int) = comments.firstOrNull {
         offset > it.first && (offset <= it.last || offset == it.last + 1 && !closed(it))
     }
 

@@ -22,7 +22,7 @@ internal class Suggestions(
 
     /** Suggestions for the word that ends at [offset]. An empty list means that the place is unknown. */
     fun at(source: Source, offset: Int): List<Suggestion> {
-        if (source.inComment(offset)) return emptyList()
+        if (source.commentAt(offset) != null) return emptyList()
         val touched = source.indexAt(offset - 1)
         val token = source.tokens.getOrNull(touched)
         if (token?.kind == TokenKind.LITERAL) return emptyList()

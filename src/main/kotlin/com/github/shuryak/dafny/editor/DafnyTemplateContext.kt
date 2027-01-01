@@ -17,7 +17,7 @@ internal class DafnyTemplateContext : TemplateContextType("Dafny") {
 
 internal fun isCode(text: CharSequence, offset: Int): Boolean {
     val source = Source("", text)
-    if (source.inComment(offset)) return false
+    if (source.commentAt(offset) != null) return false
     val token = source.tokens.getOrNull(source.indexAt(offset - 1)) ?: return true
     return token.kind != TokenKind.LITERAL || offset >= token.end
 }

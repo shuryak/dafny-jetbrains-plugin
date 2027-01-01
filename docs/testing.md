@@ -36,6 +36,7 @@ Unit tests mirror the packages of the plugin. Each [IDE scenario](../src/test/ko
 | Names without Dafny | A name that leads elsewhere than Dafny's own answer, no link in a project without dfyconfig.toml or right after a word, a missing or stale banner, broken code or cyclic imports stopping the search, a long search that ignores cancellation |
 | Completion | A name that the sources use is missing, a suggestion that leads elsewhere, members of the wrong type, a popup in comments or new names, duplicates from Dafny, an unfinished line hiding the next declaration |
 | Completion in dfyconfig.toml | An option or value that Dafny rejects, options offered in the wrong section, comments or lists, a dash closing the popup |
+| Typing | A new line without an indent, a closing bracket left beside the caret, a comment that turns into code, four spaces instead of two |
 | Live templates | A template that Dafny rejects, broken indentation, Tab choosing the completion item instead, expansion in comments or strings |
 | Proof status | Incorrect symbol priority or stripe colors, stale clicks, unstable gutter width, invalidating both editors after a syntax error, late notifications erasing new proofs, stripe lost after reopening an unchanged file, ghost ranges dropped because of the server's own numbering |
 | Verification at the caret | The previous declaration checked instead of the next one, other declarations checked in manual mode |

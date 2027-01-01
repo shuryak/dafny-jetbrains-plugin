@@ -147,6 +147,7 @@ internal class Scenario(val project: Project, val root: String) {
         scenario("names without a project file") { checkNames() }
         scenario("completion of names and members") { checkCompletion() }
         scenario("completion in dfyconfig.toml") { checkProjectOptions() }
+        scenario("typing with indents and comments") { checkTyping() }
         scenario("live templates") { checkTemplates() }
         scenario("Show Usages, Enter and double click") { checkUsagePopup() }
         scenario("proof markers, parse errors, editor splits and recovery") { checkEditing() }
