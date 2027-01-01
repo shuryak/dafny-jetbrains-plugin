@@ -65,7 +65,9 @@ internal class DafnyRunConfiguration(project: Project, factory: ConfigurationFac
 
     override fun suggestedName(): String? {
         val file = options.filePath?.substringAfterLast('/')?.substringAfterLast('\\') ?: return null
-        if (options.testing) return options.testMethod?.takeIf { it.isNotBlank() }?.let { "$file · $it" } ?: "Tests in $file"
+        if (options.testing) {
+            return options.testMethod?.takeIf { it.isNotBlank() }?.let { "$file · $it" } ?: "Tests in $file"
+        }
         val main = options.mainMethod?.takeIf { it.isNotBlank() } ?: return file
         return "$file · $main"
     }
@@ -104,7 +106,8 @@ internal fun DafnyRunOptions.commandLine(toolchain: DafnyOptions, root: Path?): 
     val directory = workingDirectory?.takeIf { it.isNotBlank() }?.let { resolvePath(it, root) } ?: root ?: input.parent
     if (!Files.isDirectory(directory)) throw ExecutionException("Working directory not found: $directory")
 
-    val flags = (argumentLines(toolchain.dafnyRunArguments) + ParametersListUtil.parse(dafnyArguments.orEmpty())).toMutableList()
+    val flags = argumentLines(toolchain.dafnyRunArguments).toMutableList()
+    flags += ParametersListUtil.parse(dafnyArguments.orEmpty())
     if ("--" in flags) throw ExecutionException("Use Program arguments for values after --")
     flags.override(target, "--target", "-t")
     if (testing) flags.override(testMethod?.takeIf { it.isNotBlank() }?.let(::exactly), "--methods-to-test")
@@ -124,11 +127,8 @@ internal fun DafnyRunOptions.commandLine(toolchain: DafnyOptions, root: Path?): 
 /** Dafny selects tests by a regular expression. A name can contain `.` and `?`. */
 internal fun exactly(name: String) = "^" + name.replace(".", "\\.").replace("?", "\\?") + "$"
 
-private fun resolvePath(value: String, root: Path?): Path {
-    val path = Path.of(value)
-    if (path.isAbsolute) return path.normalize()
-    return root?.resolve(path)?.normalize() ?: throw ExecutionException("Specify an absolute path for $value")
-}
+private fun resolvePath(value: String, root: Path?) = pathIn(root, value)?.takeIf { it.isAbsolute }
+    ?: throw ExecutionException("Specify an absolute path for $value")
 
 // Dedicated fields override project defaults in either --option:value or --option value form.
 private fun MutableList<String>.override(value: String?, vararg keys: String) {

@@ -17,7 +17,6 @@ import com.intellij.ui.components.JBTextField
 import com.intellij.ui.dsl.builder.AlignX
 import com.intellij.ui.dsl.builder.panel
 import com.intellij.util.concurrency.AppExecutorUtil
-import java.nio.file.InvalidPathException
 import java.nio.file.Path
 import javax.swing.DefaultComboBoxModel
 import javax.swing.event.DocumentEvent
@@ -65,13 +64,8 @@ internal class DafnyRunEditor(private val project: Project) : SettingsEditor<Daf
 
     private fun file(input: String): VirtualFile? {
         if (!input.endsWith(".dfy")) return null
-        val selected = try {
-            Path.of(input)
-        } catch (_: InvalidPathException) {
-            return null
-        }
-        val path = if (selected.isAbsolute) selected else Path.of(project.basePath ?: return null).resolve(selected)
-        return LocalFileSystem.getInstance().findFileByNioFile(path.normalize())?.takeUnless { it.isDirectory }
+        val path = pathIn(project.basePath?.let(Path::of), input)?.takeIf { it.isAbsolute } ?: return null
+        return LocalFileSystem.getInstance().findFileByNioFile(path)?.takeUnless { it.isDirectory }
     }
 
     override fun createEditor() = panel {
@@ -84,9 +78,12 @@ internal class DafnyRunEditor(private val project: Project) : SettingsEditor<Daf
             )
         }
         row("Target") { cell(backend) }
-        row("Dafny options") { cell(dafnyArgs).align(AlignX.FILL).comment("Additional options for dafny run or dafny test") }
+        row("Dafny options") {
+            cell(dafnyArgs).align(AlignX.FILL).comment("Additional options for dafny run or dafny test")
+        }
         row("Program arguments") {
-            cell(args).align(AlignX.FILL).comment("Use double quotes around arguments containing spaces. Tests take no arguments.")
+            cell(args).align(AlignX.FILL)
+                .comment("Use double quotes around arguments containing spaces. Tests take no arguments.")
         }
         row("Working directory") { cell(directory).align(AlignX.FILL).comment("Defaults to the project directory.") }
         row("Environment variables") { cell(environment).align(AlignX.FILL) }

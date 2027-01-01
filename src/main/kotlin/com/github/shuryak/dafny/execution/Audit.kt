@@ -75,7 +75,7 @@ private class AuditTask(project: Project, private val file: VirtualFile) :
     }
 
     private fun usage(assumption: Assumption, directory: Path?, reason: UsageType): Usage? {
-        val path = Path.of(assumption.link.path).let { directory?.resolve(it) ?: it }.normalize()
+        val path = pathIn(directory, assumption.link.path) ?: return null
         val source = LocalFileSystem.getInstance().findFileByNioFile(path) ?: return null
         val psi = PsiManager.getInstance(project).findFile(source) ?: return null
         val document = FileDocumentManager.getInstance().getDocument(source) ?: return null

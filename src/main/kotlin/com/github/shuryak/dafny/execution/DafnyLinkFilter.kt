@@ -4,7 +4,6 @@ import com.intellij.execution.filters.Filter
 import com.intellij.execution.filters.OpenFileHyperlinkInfo
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.LocalFileSystem
-import java.nio.file.InvalidPathException
 import java.nio.file.Path
 
 internal data class SourceLink(val path: String, val line: Int, val column: Int, val range: IntRange)
@@ -22,12 +21,8 @@ internal fun sourceLink(line: String): SourceLink? {
 internal class DafnyLinkFilter(private val project: Project, private val directory: Path?) : Filter {
     override fun applyFilter(line: String, entireLength: Int): Filter.Result? {
         val link = sourceLink(line) ?: return null
-        val path = try {
-            directory?.resolve(link.path) ?: Path.of(link.path)
-        } catch (_: InvalidPathException) {
-            return null
-        }
-        val file = LocalFileSystem.getInstance().findFileByNioFile(path.normalize()) ?: return null
+        val path = pathIn(directory, link.path) ?: return null
+        val file = LocalFileSystem.getInstance().findFileByNioFile(path) ?: return null
         val start = entireLength - line.length
         return Filter.Result(start + link.range.first, start + link.range.last + 1,
             OpenFileHyperlinkInfo(project, file, link.line - 1, link.column))
