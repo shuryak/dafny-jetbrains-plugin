@@ -9,6 +9,8 @@ internal suspend fun Scenario.checkServerFailure() {
     val editor = open("Absolute.dfy")
     editor.awaitProof(6, Verification.VERIFIED)
     check(editor.banner() == null) { "Unexpected banner: ${editor.banner()}" }
+    val text = editor.document.text
+    val use = text.indexOf("Absolute(-3)")
     val settings = project.service<DafnySettings>()
     val original = settings.state
     try {
@@ -31,6 +33,10 @@ internal suspend fun Scenario.checkServerFailure() {
             settings.replace(broken)
             perform("Dafny.RestartServer", editor)
             await("banner about a failed start") { editor.banner() == "The Dafny language server could not start" }
+            // The plugin finds names itself.
+            editor.hover("Absolute", use)
+            editor.follow(use + 1)
+            await("declaration without a server") { editor.caretModel.offset == text.indexOf("Absolute") }
             settings.replace(original)
             perform("Dafny.RestartServer", editor)
             editor.awaitProof(6, Verification.VERIFIED)

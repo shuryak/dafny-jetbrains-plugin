@@ -1,6 +1,7 @@
 <idea-plugin>
     <extensions defaultExtensionNs="com.intellij">
         <platform.lsp.integrationProvider implementation="com.github.shuryak.dafny.lsp.DafnyLspProvider"/>
+        <editorFactoryListener implementation="com.github.shuryak.dafny.lsp.DafnyLinks"/>
         <gotoDeclarationHandler implementation="com.github.shuryak.dafny.lsp.DafnyDeclarationHandler"/>
         <usageTargetProvider implementation="com.github.shuryak.dafny.lsp.DafnyUsageTargets"/>
         <findUsagesHandlerFactory implementation="com.github.shuryak.dafny.lsp.DafnyUsagesFactory"/>

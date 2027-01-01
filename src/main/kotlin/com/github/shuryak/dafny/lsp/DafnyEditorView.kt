@@ -47,7 +47,6 @@ internal class DafnyEditorView(
     private var receivedLines = false
     private var counterexample = emptyList<CounterexampleState>()
 
-    private val navigation = DafnyNavigation(editor, source, scope)
     private val gutter = if (options.displayVerificationStripe) StripeGutter(editor, ::inspect) else null
     private val icons = mutableMapOf<Int, TrackedIcon>()
     private val ghosts = mutableListOf<RangeHighlighter>()
@@ -97,7 +96,6 @@ internal class DafnyEditorView(
     fun edited() {
         if (stamp == document.modificationStamp) return
         stamp = document.modificationStamp
-        navigation.clear()
         phase = Phase.EDITING
         receivedLines = false
         ghosts.forEach { it.dispose() }
@@ -130,7 +128,6 @@ internal class DafnyEditorView(
         when {
             update.failed -> {
                 phase = Phase.FAILED
-                navigation.clear()
                 // Dafny may announce pending proofs for the new text right before it fails to parse.
                 for (item in icons.values) {
                     val icon = item.marker.gutterIconRenderer as StatusIcon
@@ -279,7 +276,6 @@ internal class DafnyEditorView(
     }
 
     fun dispose() {
-        Disposer.dispose(navigation)
         gutter?.dispose()
         explanations.forEach { Disposer.dispose(it) }
         icons.values.forEach { it.marker.dispose() }

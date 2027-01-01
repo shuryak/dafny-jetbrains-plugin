@@ -13,7 +13,6 @@ import com.intellij.openapi.application.ReadAction
 import com.intellij.openapi.editor.Editor
 import com.intellij.openapi.fileEditor.FileDocumentManager
 import com.intellij.openapi.util.TextRange
-import com.intellij.platform.lsp.api.LspServerState
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiFile
 import com.intellij.psi.PsiManager
@@ -69,7 +68,7 @@ internal class DafnyUsages(private val target: DafnyTarget) : FindUsagesHandler(
         return report { locations.mapNotNull(::placeAt) }
     }
 
-    private fun references() = dafnyClients(project).firstOrNull { it.state == LspServerState.Running }?.let { client ->
+    private fun references() = runningClient(project)?.let { client ->
         val params = ReadAction.nonBlocking<ReferenceParams?> {
             val place = target.place
             FileDocumentManager.getInstance().getDocument(place.file)?.let {

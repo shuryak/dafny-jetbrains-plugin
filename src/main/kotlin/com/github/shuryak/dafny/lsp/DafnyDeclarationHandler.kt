@@ -19,7 +19,6 @@ import com.intellij.openapi.project.Project
 import com.intellij.openapi.util.TextRange
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.openapi.vfs.VirtualFileManager
-import com.intellij.platform.lsp.api.LspServerState
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiFile
 import com.intellij.psi.PsiManager
@@ -59,7 +58,7 @@ internal class DafnyDeclarationHandler : GotoDeclarationHandler {
     }
 
     private fun definitions(project: Project, file: VirtualFile, start: Position): List<Location> {
-        val client = dafnyClients(project).firstOrNull { it.state == LspServerState.Running } ?: return emptyList()
+        val client = runningClient(project) ?: return emptyList()
         val params = DefinitionParams(client.getDocumentIdentifier(file), start)
         val response = client.sendRequestSync(SERVER_TIMEOUT_MS) { it.textDocumentService.definition(params) }
         return response?.left ?: response?.right?.map { Location(it.targetUri, it.targetSelectionRange) }.orEmpty()

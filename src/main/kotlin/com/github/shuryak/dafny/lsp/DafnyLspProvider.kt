@@ -30,6 +30,8 @@ internal class DafnyServerController(private val project: Project) : DafnyServer
 internal fun dafnyClients(project: Project) =
     LspClientManager.getInstance(project).getClients(DafnyLspProvider::class.java)
 
+internal fun runningClient(project: Project) = dafnyClients(project).firstOrNull { it.state == LspServerState.Running }
+
 private fun supports(file: VirtualFile) = file.isInLocalFileSystem && !file.isDirectory && isDafnyFile(file.name)
 
 internal class DafnyLspProvider : LspIntegrationProvider {
