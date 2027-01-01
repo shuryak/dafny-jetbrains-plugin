@@ -5,8 +5,7 @@ package com.github.shuryak.dafny.names
  * its comment and attributes stand there.
  */
 internal fun Source.enclosing(offset: Int): List<Symbol> {
-    val names = Names(listOf(this))
-    fun around(index: Int) = names.owners(this, index).filter { it.kind != SymbolKind.MODULE }
+    fun around(index: Int) = owners(index).filter { it.kind != SymbolKind.MODULE }
     val before = tokens.indexOfLast { it.start < offset }
     val next = before + 1
     val touchesNext = tokens.getOrNull(next)?.let { it.start == offset && it.kind == TokenKind.WORD } == true

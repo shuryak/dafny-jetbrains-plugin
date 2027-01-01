@@ -21,6 +21,11 @@ internal class Symbol(
     val start get() = if (at < 0) 0 else source.tokens[at].start
     val end get() = if (at < 0) 0 else source.tokens[at].end
     val children = mutableListOf<Symbol>()
+    /** Members of a type without its type parameters. */
+    val members get() = children.filter { !it.isTypeParameter && it.kind != SymbolKind.LOCAL }
+    val constructors get() = children.filter { it.kind == SymbolKind.CONSTRUCTOR }
+    /** Whether an import gives the module a name, as in `import Name = Path`. */
+    val hasOwnName get() = source.declared[at] === this
     private val keywordAt get() = source.skipModifiers(extent.first)
     /** The word that names the kind of a declaration, such as `lemma`. Only for declarations with their own extent. */
     val keyword get() = source.text(keywordAt)
@@ -182,6 +187,69 @@ internal class Source(val id: String, private val content: CharSequence) {
             while (at < tokens.size && text(at) in setOf("->", "~", "-", ">")) at++
             return skipType(at)
         }
+        return at
+    }
+
+    /** Declarations around [index], innermost first. */
+    fun owners(index: Int): List<Symbol> {
+        val chain = mutableListOf(root)
+        while (true) {
+            val inner = chain.last().children.firstOrNull {
+                it.kind != SymbolKind.LOCAL && it.kind != SymbolKind.IMPORT && it.kind != SymbolKind.LABEL &&
+                    it.kind != SymbolKind.CONSTRUCTOR && !it.isTypeParameter && index in it.extent
+            } ?: break
+            chain += inner
+        }
+        return chain.reversed()
+    }
+
+    /** Labels of the declarations around [index]. */
+    fun labels(index: Int) = owners(index).flatMap { it.children }.filter { it.kind == SymbolKind.LABEL }
+
+    /** Whether the name at [index] starts the path of a module. */
+    fun isModulePath(index: Int): Boolean {
+        val before = text(index - 1)
+        if (before in setOf("refines", "import", "opened")) return true
+        return before == "=" && (text(index - 3) == "import" || text(index - 3) == "opened")
+    }
+
+    /** Index of the `<` that starts the type arguments ending at [close], or [close] itself. */
+    fun argumentsStart(close: Int): Int {
+        var level = 0
+        var at = close
+        while (at > 0) {
+            when (text(at)) {
+                ">" -> level++
+                "<" -> if (--level == 0) return at
+                ";", "{", "}" -> return close
+            }
+            at--
+        }
+        return close
+    }
+
+    /** Index after a name or a literal at [from] with its calls, selections and indices. */
+    fun primaryEnd(from: Int): Int {
+        var at = from
+        if (text(at) == "new") at++
+        if (at >= tokens.size) return at
+        at = skip(at)
+        while (at < tokens.size) {
+            val arguments = skipArguments(at)
+            at = when {
+                arguments > at && text(arguments) in setOf("(", ".") -> arguments
+                text(at) == "(" || text(at) == "[" -> skip(at)
+                text(at) == "." -> skip(minOf(at + 1, tokens.size - 1))
+                else -> return at
+            }
+        }
+        return at
+    }
+
+    /** Index after the expression that starts at [from]. */
+    fun expressionEnd(from: Int): Int {
+        var at = from
+        while (at < tokens.size && text(at) !in setOf(";", ",", ")", "}")) at = skip(at)
         return at
     }
 
