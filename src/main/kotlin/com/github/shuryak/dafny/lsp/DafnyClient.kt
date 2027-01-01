@@ -15,6 +15,13 @@ internal sealed interface DafnyUpdate {
     val version: Int?
 }
 
+internal fun DafnyUpdate.at(version: Int): DafnyUpdate = when (this) {
+    is CompilationStatus -> copy(version = version)
+    is SymbolStatus -> copy(version = version)
+    is VerificationLines -> copy(version = version)
+    is GhostDiagnostics -> copy(version = version)
+}
+
 /** One line for the debug log. */
 internal fun DafnyUpdate.summary(): String = "v$version " + when (this) {
     is CompilationStatus -> status

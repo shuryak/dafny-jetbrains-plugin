@@ -14,7 +14,7 @@ import kotlinx.coroutines.CoroutineScope
 internal class DafnyEditorView(
     val source: DafnyDescriptor,
     val editor: Editor,
-    private val options: DafnyOptions,
+    val options: DafnyOptions,
     val scope: CoroutineScope,
     // Stays hidden until the current version resolves.
     published: PublishedFile? = null,

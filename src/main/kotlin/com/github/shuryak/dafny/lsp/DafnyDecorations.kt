@@ -9,11 +9,16 @@ import com.intellij.openapi.components.Service
 import com.intellij.openapi.components.service
 import com.intellij.openapi.diagnostic.debug
 import com.intellij.openapi.diagnostic.logger
+import com.intellij.openapi.editor.Document
 import com.intellij.openapi.editor.Editor
 import com.intellij.openapi.editor.EditorFactory
 import com.intellij.openapi.editor.EditorKind
 import com.intellij.openapi.editor.event.*
 import com.intellij.openapi.fileEditor.FileDocumentManager
+import com.intellij.openapi.fileEditor.FileEditorManager
+import com.intellij.openapi.fileEditor.FileEditorManagerEvent
+import com.intellij.openapi.fileEditor.FileEditorManagerListener
+import com.intellij.openapi.fileEditor.TextEditor
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.VirtualFile
 import kotlinx.coroutines.CoroutineScope
@@ -69,18 +74,26 @@ internal class DafnyDecorations(
                 }
             }
         }, this)
+        project.messageBus.connect(this).subscribe(
+            FileEditorManagerListener.FILE_EDITOR_MANAGER,
+            object : FileEditorManagerListener {
+                override fun selectionChanged(event: FileEditorManagerEvent) {
+                    (event.newEditor as? TextEditor)?.let { verifyVisible(it.editor.document) }
+                }
+            },
+        )
     }
 
-    fun receive(source: DafnyDescriptor, update: DafnyUpdate) {
-        val file = source.findFileByUri(update.uri) ?: return
+    fun receive(source: DafnyDescriptor, received: DafnyUpdate) {
+        val file = source.findFileByUri(received.uri) ?: return
         scope.launch(Dispatchers.EDT) {
             val client = source.client() ?: return@launch
-            log.debug { "${file.name}: ${update.summary()}" }
-            published.put(source, file.path, update)
+            log.debug { "${file.name}: ${received.summary()}" }
+            val update = published.put(source, file.path, received)
             published.get(source, file.path)?.let { report(file, it) }
-            val version = update.version ?: return@launch
             val document = FileDocumentManager.getInstance().getCachedDocument(file) ?: return@launch
             if (!file.isValid || !file.isDafnySource) return@launch
+            val version = update.version ?: return@launch factory.editors(document, project).forEach(::restore)
             if (client.getDocumentVersion(document) != version) return@launch
             var symbols = update as? SymbolStatus
             factory.editors(document, project).forEach { editor ->
@@ -90,6 +103,7 @@ internal class DafnyDecorations(
                 view.accept(update, version)
                 if (update is CompilationStatus && update.resolved) symbols = view.lastSymbols
             }
+            if (update is CompilationStatus) verifyVisible(document)
             counterexamples.refresh(document)
             symbols?.let { results()?.refresh(file.path, document, it) }
         }
@@ -97,16 +111,27 @@ internal class DafnyDecorations(
 
     // The server may have answered between opening the document and creating its editor.
     private fun restore(editor: Editor) {
-        if (editor.isDisposed || editor in views) return
+        if (editor.isDisposed || editor.editorKind != EditorKind.MAIN_EDITOR || editor in views) return
         val file = FileDocumentManager.getInstance().getFile(editor.document) ?: return
         if (!file.isValid || !file.isDafnySource) return
         for (client in dafnyClients(project)) {
             val source = client.descriptor as? DafnyDescriptor ?: continue
             val version = client.getDocumentVersion(editor.document)
-            if (published.get(source, file.path)?.replay(version).isNullOrEmpty()) continue
+            val known = published.get(source, file.path) ?: continue
+            val opened = !FileDocumentManager.getInstance().isFileModified(file) && known.open(version)
+            if (known.replay(version).isEmpty()) continue
             createView(source, editor, file.path, version)
+            if (opened) report(file, known)
+            verifyVisible(editor.document)
             return
         }
+    }
+
+    /** Files in hidden tabs wait until someone looks at them. */
+    private fun verifyVisible(document: Document) {
+        FileEditorManager.getInstance(project).selectedEditors.filterIsInstance<TextEditor>()
+            .firstNotNullOfOrNull { tab -> views[tab.editor]?.takeIf { it.document == document } }
+            ?.verifyStale()
     }
 
     private fun createView(source: DafnyDescriptor, editor: Editor, path: String, version: Int): DafnyEditorView {

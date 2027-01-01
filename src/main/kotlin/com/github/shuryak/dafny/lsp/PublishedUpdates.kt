@@ -4,13 +4,16 @@ package com.github.shuryak.dafny.lsp
  * The last state every server published for its files. An editor can open after the server has
  * already answered, and Dafny does not repeat what it has sent: unchanged symbols and line statuses
  * stay silent for a new document version, even if the file was closed in between.
+ *
+ * It also checks the closed files of a project and sends their results without a version. When such a file
+ * opens with the same text, Dafny goes on like that until an edit, so the results get the version of the document.
  */
 internal class PublishedUpdates<S : Any> {
     private val servers = mutableMapOf<S, MutableMap<String, PublishedFile>>()
 
-    fun put(server: S, path: String, update: DafnyUpdate) {
+    /** Returns the update with the version of the open document, if it belongs to one. */
+    fun put(server: S, path: String, update: DafnyUpdate): DafnyUpdate =
         servers.getOrPut(server, ::mutableMapOf).getOrPut(path, ::PublishedFile).put(update)
-    }
 
     fun get(server: S, path: String): PublishedFile? = servers[server]?.get(path)
 
@@ -36,25 +39,55 @@ internal class PublishedFile {
     private var compilation: CompilationStatus? = null
     private var latest = Int.MIN_VALUE
 
-    fun put(update: DafnyUpdate) {
+    /** What Dafny knows about the text on disk. */
+    private var savedCompilation: CompilationStatus? = null
+    private var savedSymbols: SymbolStatus? = null
+    /** The version of the open document with the text on disk. */
+    private var savedVersion: Int? = null
+
+    fun put(received: DafnyUpdate): DafnyUpdate {
+        // Dafny clears the symbols without a version when it closes a file, and compiles it again.
+        // The IDE does not close the document on the server if an editor reopens quickly.
+        if (received.version == null && received is SymbolStatus && received.namedVerifiables.isEmpty()) {
+            invalidate()
+            // The versions of a document can start again.
+            latest = Int.MIN_VALUE
+        }
+        val update = savedVersion?.takeIf { received.version == null }?.let(received::at) ?: received
         // A delayed answer for an older text must not replace newer results.
         val version = update.version
-        if (version != null && version < latest) return
+        if (version != null && version < latest) return update
         if (update is VerificationLines) stripes = update.stripes
-        // Dafny clears the symbols without a version when it closes a file, and compiles it again on opening.
-        // The IDE does not close the document on the server if an editor reopens quickly.
-        if (version == null && update is SymbolStatus) invalidate()
-        latest = version ?: return
+        if (version == null) {
+            if (update is CompilationStatus) savedCompilation = update
+            if (update is SymbolStatus) savedSymbols = update
+            return update
+        }
+        latest = version
         when (update) {
             is CompilationStatus -> compilation = update
             is SymbolStatus -> symbols = update
             is GhostDiagnostics -> ghosts = update
             is VerificationLines -> Unit
         }
+        return update
+    }
+
+    /** Takes the results for the text on disk if the document [version] has none. It must have the same text. */
+    fun open(version: Int): Boolean {
+        val compiled = savedCompilation?.takeIf { it.resolved || it.failed } ?: return false
+        if (version < latest || compilation?.version == version) return false
+        savedVersion = version
+        put(compiled)
+        savedSymbols?.let(::put)
+        return true
     }
 
     fun invalidate() {
         compilation = null
+        savedCompilation = null
+        savedSymbols = null
+        savedVersion = null
     }
 
     /** What Dafny is doing with the file, in a few words. */

@@ -353,8 +353,10 @@ class DafnyServerTest {
         }
         client.awaitSymbol(id, 2, 6, Verification.VERIFIED)
         if (mode == VerifyOn.CHANGE) {
-            val stripes = client.await<LineVerificationStatus>(id, 2) { it.perLineStatus.getOrNull(8) == 200 }.stripes()
-            assertTrue(stripes.any { it.first <= 6 && it.last >= 9 && it.stripe == VerificationStripe.VERIFIED })
+            // The lines of a method turn green one by one.
+            val stripes = client.await<LineVerificationStatus>(id, 2) { status ->
+                (6..9).all { status.perLineStatus.getOrNull(it) == 200 }
+            }.stripes()
             assertFalse(stripes.any { it.stripe == VerificationStripe.ERROR })
         }
         service.didClose(DidCloseTextDocumentParams(id))

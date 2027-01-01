@@ -1,5 +1,6 @@
 package com.github.shuryak.dafny.lsp
 
+import com.github.shuryak.dafny.VerifyOn
 import com.github.shuryak.dafny.names.Source
 import com.github.shuryak.dafny.names.SymbolKind
 import com.github.shuryak.dafny.names.enclosing
@@ -25,6 +26,13 @@ internal fun DafnyEditorView.verify() {
     val start = proof.nameRange.start
     showResults(start)
     if (proof.verification() != Verification.PENDING) request(start, DafnyServer::verifySymbol)
+}
+
+/** Checks what Dafny leaves alone: by itself it verifies only the file whose change made it compile the project. */
+internal fun DafnyEditorView.verifyStale() {
+    if (!resolved || options.automaticVerification != VerifyOn.CHANGE) return
+    lastSymbols?.namedVerifiables.orEmpty().filter { it.verification() == Verification.STALE }
+        .forEach { request(it.nameRange.start, DafnyServer::verifySymbol) }
 }
 
 private fun DafnyEditorView.showResults(start: Position) {

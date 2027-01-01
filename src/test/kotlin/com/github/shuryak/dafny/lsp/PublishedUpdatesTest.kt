@@ -3,6 +3,7 @@ package com.github.shuryak.dafny.lsp
 import org.eclipse.lsp4j.Position
 import org.eclipse.lsp4j.Range
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -39,6 +40,28 @@ class PublishedUpdatesTest {
         assertEquals("Reopening keeps the version", emptyList<DafnyUpdate>(), replay(5))
         updates.put("first", PATH, resolved)
         assertEquals(listOf(resolved, symbols), replay(5))
+    }
+
+    @Test fun aFileOpenedWithAKnownTextTakesItsResults() {
+        val proof = Verifiable(Range(Position(0, 7), Position(0, 8)), 0)
+        val saved = SymbolStatus(URI, null, listOf(proof))
+        fun file() = updates.get("first", PATH)!!
+        updates.put("first", PATH, saved)
+        updates.put("first", PATH, resolved.copy(version = null, status = "ResolutionStarted"))
+        assertFalse("Dafny is still checking", file().open(0))
+        updates.put("first", PATH, resolved.copy(version = null))
+        assertEquals(emptyList<DafnyUpdate>(), replay(0))
+        assertTrue(file().open(0))
+        assertEquals(listOf(resolved.copy(version = 0), saved.copy(version = 0)), replay(0))
+        val verified = saved.copy(namedVerifiables = listOf(proof.copy(status = 5)))
+        assertEquals(verified.copy(version = 0), updates.put("first", PATH, verified))
+        assertEquals("1 verified", file().status)
+        assertFalse("The document has results", file().open(0))
+
+        updates.invalidate(PATH)
+        assertEquals("An answer for the text before the edit", verified, updates.put("first", PATH, verified))
+        assertFalse(file().open(1))
+        assertEquals(emptyList<DafnyUpdate>(), replay(1))
     }
 
     @Test fun aLateSnapshotDoesNotReplaceNewerResults() {

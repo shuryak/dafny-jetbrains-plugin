@@ -42,7 +42,7 @@ Unit tests mirror the packages of the plugin. Each [IDE scenario](../src/test/ko
 | Typing | A new line without an indent, a closing bracket left beside the caret, a comment that turns into code, four spaces instead of two |
 | Folding and selection | A block or a comment that doesn't fold, Extend Selection jumping from a word to the whole file |
 | Live templates | A template that Dafny rejects, broken indentation, Tab choosing the completion item instead, expansion in comments or strings |
-| Proof status | Incorrect symbol priority or stripe colors, stale clicks, unstable gutter width, invalidating both editors after a syntax error, late notifications erasing new proofs, stripe lost after reopening an unchanged file, ghost ranges dropped because of the server's own numbering |
+| Proof status | Incorrect symbol priority or stripe colors, stale clicks, unstable gutter width, invalidating both editors after a syntax error, late notifications erasing new proofs, stripe lost after reopening an unchanged file, no proofs in the second open file of a project, ghost ranges dropped because of the server's own numbering |
 | Verification at the caret | The previous declaration checked instead of the next one, other declarations checked in manual mode |
 | Counterexamples | Missing failing branch, internal loop variables in the text, stale values after an edit, missing values in a split editor, verification started in manual mode |
 | Proof analysis | Dafny crashing on a lemma without a body, findings that fail a verified program or get lost in its output, proofs of other files in the results |

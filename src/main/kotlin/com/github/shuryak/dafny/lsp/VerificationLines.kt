@@ -2,10 +2,12 @@ package com.github.shuryak.dafny.lsp
 
 import com.github.shuryak.dafny.editor.VerificationStripe
 
-internal class VerificationLines(status: LineVerificationStatus) : DafnyUpdate {
-    override val uri = status.uri
-    override val version = status.version
-    val stripes = status.stripes()
+internal data class VerificationLines(
+    override val uri: String,
+    override val version: Int?,
+    val stripes: Set<StripeRange>,
+) : DafnyUpdate {
+    constructor(status: LineVerificationStatus) : this(status.uri, status.version, status.stripes())
 }
 
 internal class LineVerificationStatus(val uri: String, val version: Int?, val perLineStatus: IntArray) {

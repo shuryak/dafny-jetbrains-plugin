@@ -66,8 +66,7 @@ internal suspend fun Scenario.checkNameHelp() {
         edit { editor.document.setText(text) }
     }
 
-    // In a file that Dafny resolves, its own answer is the only one. The file has no project: Dafny sends
-    // no results for a file of a project that opens after another one.
+    // In a file that Dafny resolves, its own answer is the only one.
     val valid = open("Absolute.dfy")
     valid.awaitProof(0, Verification.VERIFIED)
     val answers = documentation(valid, valid.document.text.indexOf("Absolute") + 1)
