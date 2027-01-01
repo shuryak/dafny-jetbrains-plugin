@@ -87,9 +87,10 @@ The plugin requires build `262.10968.63` (2026.2.3) or later and declares no upp
 | IDE | What was checked |
 | --- | --- |
 | IntelliJ IDEA 2026.2.3 | Unit tests, Plugin Verifier and the full UI suite on macOS and Linux |
+| IntelliJ IDEA 2026.2.3 on Windows | Unit tests only, including those with a real Dafny |
 | Latest IntelliJ IDEA and GoLand | Plugin Verifier only |
 
-Windows and other IDEs have not been tested. The language server integration is tested with Dafny **4.11.0**.
+Other IDEs have not been tested. The language server integration is tested with Dafny **4.11.0**.
 
 ## Build from source
 
