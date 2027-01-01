@@ -1,6 +1,6 @@
 package com.github.shuryak.dafny.names
 
-import com.github.shuryak.dafny.DAFNY_CONFIG
+import com.github.shuryak.dafny.dafnyProjectDirectory
 import com.github.shuryak.dafny.isDafnySource
 import com.intellij.openapi.fileEditor.FileDocumentManager
 import com.intellij.openapi.fileEditor.impl.LoadTextUtil
@@ -63,9 +63,7 @@ internal fun findUsages(project: Project, file: VirtualFile, offset: Int): List<
 internal fun suggest(project: Project, file: VirtualFile, offset: Int): List<Suggestion> {
     val files = sources(project, file)
     val included by lazy { included(file) }
-    val directory by lazy {
-        generateSequence(file.parent) { it.parent }.firstOrNull { it.findChild(DAFNY_CONFIG) != null }
-    }
+    val directory by lazy { file.dafnyProjectDirectory }
     return Suggestions(names(files)) { other ->
         other.id in included || directory?.let { VfsUtilCore.isAncestor(it, files.getValue(other.id), true) } == true
     }.at(parse(file), offset)

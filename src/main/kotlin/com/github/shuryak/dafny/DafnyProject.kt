@@ -44,18 +44,18 @@ internal fun createDafnyConfig(path: Path, backend: DafnyBackend) {
     }
 }
 
-// Called on a background thread after saving the editors. Delegate globs, inherited
-// options and command-line precedence to Dafny rather than interpreting TOML here.
-internal fun dafnyInput(file: Path, projectRoot: Path?): Path {
+/**
+ * The project file that Dafny takes for [file], or the file itself without one. Like the language server,
+ * it can be above the directory open in the IDE. Globs, inherited options and command-line precedence
+ * are left to Dafny. Call it on a background thread: the commands need what is on the disk.
+ */
+internal fun dafnyInput(file: Path): Path {
     val source = file.toAbsolutePath().normalize()
     if (source.fileName?.toString() == DAFNY_CONFIG) return source
-    val parent = source.parent ?: return source
-    val boundary = projectRoot?.toAbsolutePath()?.normalize()?.takeIf { parent.startsWith(it) } ?: parent
-    var directory = parent
-    while (true) {
-        val config = directory.resolve(DAFNY_CONFIG)
-        if (Files.isRegularFile(config)) return config
-        if (directory == boundary) return source
-        directory = directory.parent ?: return source
-    }
+    return generateSequence(source.parent) { it.parent }.map { it.resolve(DAFNY_CONFIG) }
+        .firstOrNull { Files.isRegularFile(it) } ?: source
 }
+
+/** Directory of the project file that [dafnyInput] finds, as the IDE sees it. */
+internal val VirtualFile.dafnyProjectDirectory: VirtualFile?
+    get() = generateSequence(parent) { it.parent }.firstOrNull { it.findChild(DAFNY_CONFIG)?.isDirectory == false }

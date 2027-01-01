@@ -11,7 +11,6 @@ import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.ui.EditorNotificationPanel
 import com.intellij.ui.EditorNotificationProvider
 import com.intellij.ui.EditorNotifications
-import java.nio.file.Path
 import java.util.function.Function
 import javax.swing.JComponent
 
@@ -22,8 +21,9 @@ internal class DafnyProjectBanner : EditorNotificationProvider {
     override fun collectNotificationData(project: Project, file: VirtualFile): Function<in FileEditor, out JComponent?>? {
         if (!file.isDafnySource || !file.isInLocalFileSystem) return null
         if (PropertiesComponent.getInstance(project).getBoolean(HIDDEN)) return null
+        // The IDE can be late to notice a new or deleted project file, while the server reads the disk.
         val path = file.toNioPath()
-        if (dafnyInput(path, project.basePath?.let(Path::of)) != path) return null
+        if (dafnyInput(path) != path) return null
         val modules = missingModules(project, file)
         if (modules.isEmpty()) return null
         return Function { editor ->

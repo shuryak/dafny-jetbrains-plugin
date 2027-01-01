@@ -1,6 +1,6 @@
 package com.github.shuryak.dafny.lsp
 
-import com.github.shuryak.dafny.DAFNY_CONFIG
+import com.github.shuryak.dafny.dafnyProjectDirectory
 import com.intellij.platform.lsp.api.LspClient
 import com.intellij.platform.lsp.api.customization.LspCodeActionsSupport
 import com.intellij.platform.lsp.api.customization.LspCustomization
@@ -23,10 +23,7 @@ internal class DafnyCustomization : LspCustomization() {
 
     // Dafny renames only inside a project and answers anything else with a stack trace.
     override val renameCustomizer = object : LspRenameSupport() {
-        override fun shouldRunRename(psiFile: PsiFile): Boolean {
-            val directories = generateSequence(psiFile.virtualFile?.parent) { it.parent }
-            return directories.any { it.findChild(DAFNY_CONFIG) != null }
-        }
+        override fun shouldRunRename(psiFile: PsiFile) = psiFile.virtualFile?.dafnyProjectDirectory != null
     }
 }
 

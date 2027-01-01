@@ -100,7 +100,7 @@ internal class DafnyRunConfiguration(project: Project, factory: ConfigurationFac
 internal fun DafnyRunOptions.commandLine(toolchain: DafnyOptions, root: Path?): GeneralCommandLine {
     val source = resolvePath(filePath.orEmpty(), root)
     if (!Files.isRegularFile(source)) throw ExecutionException("Dafny input file not found: $source")
-    val input = dafnyInput(source, root)
+    val input = dafnyInput(source)
     val directory = workingDirectory?.takeIf { it.isNotBlank() }?.let { resolvePath(it, root) } ?: root ?: input.parent
     if (!Files.isDirectory(directory)) throw ExecutionException("Working directory not found: $directory")
 

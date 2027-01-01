@@ -14,22 +14,21 @@ import kotlin.io.path.writeText
 class DafnyProjectTest {
     @get:Rule val temporary = TemporaryFolder()
 
-    @Test fun nearestConfigurationWinsAndTheProjectRootIsABoundary() {
+    @Test fun theNearestProjectFileWins() {
         val root = temporary.newFolder("workspace").toPath()
         val nested = Files.createDirectories(root.resolve("nested project"))
         val source = Files.createDirectories(nested.resolve("src")).resolve("Main.dfy")
-        root.parent.resolve(DAFNY_CONFIG).writeText("outside workspace")
-        assertEquals(source, dafnyInput(source, root))
+        assertEquals(source, dafnyInput(source))
+        Files.createDirectory(nested.resolve(DAFNY_CONFIG))
         val outer = root.resolve(DAFNY_CONFIG)
         outer.writeText(dafnyProjectConfig("go"))
-        assertEquals(outer, dafnyInput(source, root))
-        assertEquals(source, dafnyInput(source, null))
+        assertEquals("A directory is not a project file", outer, dafnyInput(source))
+        Files.delete(nested.resolve(DAFNY_CONFIG))
         val inner = nested.resolve(DAFNY_CONFIG)
         inner.writeText(dafnyProjectConfig("py"))
-        assertEquals(inner, dafnyInput(source, root))
-        assertEquals(outer, dafnyInput(outer, root))
-        assertEquals(inner, dafnyInput(inner, root))
-        assertEquals(source, dafnyInput(source, root.resolve("other")))
+        assertEquals(inner, dafnyInput(source))
+        assertEquals(outer, dafnyInput(outer))
+        assertEquals(inner, dafnyInput(inner))
     }
 
     @Test fun projectConfigIsVisibleOnDiskAndNeverOverwritesAnotherWriter() {
@@ -60,7 +59,7 @@ class DafnyProjectTest {
         val root = temporary.newFolder("Example").toPath()
         starterFiles(DafnyBackend.PYTHON, true).forEach { (name, text) -> root.resolve(name).writeText(text) }
         Files.createDirectories(root.resolve("bin")).resolve("Invalid.dfy").writeText("unparseable content")
-        val file = dafnyInput(root.resolve("Main.dfy"), root)
+        val file = dafnyInput(root.resolve("Main.dfy"))
         fun execute(command: DafnyCommand) =
             ProcessBuilder(options.command(command, file.toString())).directory(root.toFile()).output().success()
         assertTrue(execute(DafnyCommand.VERIFY).contains("0 errors"))

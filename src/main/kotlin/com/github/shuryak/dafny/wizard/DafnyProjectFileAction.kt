@@ -29,7 +29,7 @@ internal class DafnyProjectFileAction : DafnyAction() {
         val root = project.basePath?.let(Path::of)?.takeIf { source.startsWith(it) } ?: source.parent
         event.coroutineScope.launch(Dispatchers.IO) {
             try {
-                val input = dafnyInput(source, root)
+                val input = dafnyInput(source)
                 val path = if (input.fileName.toString() == DAFNY_CONFIG) input else root.resolve(DAFNY_CONFIG)
                 val fs = LocalFileSystem.getInstance()
                 val existing = fs.refreshAndFindFileByNioFile(path)

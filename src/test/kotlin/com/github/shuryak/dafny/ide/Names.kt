@@ -14,6 +14,7 @@ import com.intellij.ui.EditorNotificationPanel
 import com.intellij.usages.UsageInfo2UsageAdapter
 import com.intellij.usages.UsageViewManager
 import com.intellij.usages.impl.UsageNode
+import java.nio.file.Files
 import java.nio.file.Path
 import javax.swing.JTable
 import javax.swing.SwingUtilities
@@ -101,6 +102,21 @@ internal suspend fun Scenario.checkNames() {
     await("definition from the end of a word") { library.caretModel.offset == facts.indexOf("Known") }
 
     val rules = open("names/Rules.dfy")
+    // The server also finds a project file above the directory open in the IDE.
+    val outside = Path.of(root).resolveSibling(DAFNY_CONFIG)
+    try {
+        Files.writeString(outside, "includes = [\"${Path.of(root).fileName}/names/*.dfy\"]\n")
+        LocalFileSystem.getInstance().refreshAndFindFileByNioFile(outside)
+        project.messageBus.syncPublisher(DafnyServerControl.TOPIC).restart()
+        await("no banner with a project file above the project") { rules.banner() == null }
+        await("declarations with a project file above the project") { rules.proof(3)?.outdated == false }
+    } finally {
+        Files.delete(outside)
+        LocalFileSystem.getInstance().refreshNioFiles(listOf(outside))
+    }
+    project.messageBus.syncPublisher(DafnyServerControl.TOPIC).restart()
+    await("banner without the project file") { rules.banner() != null }
+
     val config = Path.of(root, "names", DAFNY_CONFIG)
     createDafnyConfig(config, DafnyBackend.PYTHON)
     LocalFileSystem.getInstance().refreshAndFindFileByNioFile(config)

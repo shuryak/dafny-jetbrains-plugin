@@ -100,7 +100,7 @@ internal class DafnyToolProfile(
             }
             file.toNioPath()
         }
-        val input = if (fileOnly) source else dafnyInput(source, root)
+        val input = if (fileOnly) source else dafnyInput(source)
         if (command == DafnyCommand.VERIFY && !fileOnly && input.fileName.toString() != DAFNY_CONFIG) {
             throw ExecutionException("No Dafny project file. Use Tools → Dafny → Open or Create dfyconfig.toml.")
         }
