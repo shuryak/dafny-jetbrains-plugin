@@ -55,6 +55,7 @@ Unit tests mirror the packages of the plugin. Each [IDE scenario](../src/test/ko
 | Proof tree | Diagnostics attached to the wrong declaration, a stopped proof shown as verified, an empty tree for a syntax error, broken links to errors or declarations, the progress option sent to an older Dafny |
 | Language edits | Quick fixes failing because Dafny drops their title, Rename missing a closed file, broken formatting or attribute completion |
 | Rename without a project | Rename unavailable without dfyconfig.toml, a taken name accepted, a use changed in only one of two files, a half-typed name left after Escape, Undo that takes back only one file, the parameter in `new C(x := 1)` taken for a field |
+| Structure | The Structure window losing declarations or their nesting, which the IDE builds from the server's answers |
 | Server | Stale diagnostics after Save, close and reopen, unresolved names, rapid incremental changes, cross-file references, manual verification and cancellation, an answer lost because it arrived before the editor opened, active icons for text that does not parse |
 | Failed server | A crash, a wrong path or a server that exits at once leaves the editor silently without proofs or links, a banner that stays after a restart, no server after **Trust Project**, a status bar that still shows proofs |
 | Colors | The scheme ignored by the stripe or ghost statements, italics missing in one theme, a color page without highlighting |
