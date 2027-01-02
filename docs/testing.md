@@ -58,7 +58,7 @@ Unit tests mirror the packages of the plugin. Each [IDE scenario](../src/test/ko
 | Server | Stale diagnostics after Save, close and reopen, unresolved names, rapid incremental changes, cross-file references, manual verification and cancellation, an answer lost because it arrived before the editor opened, active icons for text that does not parse |
 | Failed server | A crash, a wrong path or a server that exits at once leaves the editor silently without proofs or links, a banner that stays after a restart, no server after **Trust Project**, a status bar that still shows proofs |
 | Colors | The scheme ignored by the stripe or ghost statements, italics missing in one theme, a color page without highlighting |
-| Preferences | Flags leak across tools or projects, Reset changes settings, Apply and Restart leave duplicate listeners, ghost and stripe settings interfere |
+| Preferences | Settings lost after a restart of the IDE, personal paths in the shared file, a changed shared file ignored until a restart, flags that leak across tools or projects, Reset changes settings, Apply and Restart leave duplicate listeners, ghost and stripe settings interfere |
 | Toolchain | Wrong platform SDK selected, aliases duplicated, partial installation left behind, concurrent installation overwritten, solver unavailable on empty PATH |
 | Tests | A name that also selects other tests, printed text taken for a verdict, a crash shown as success, a missing link to the failed `expect`, an icon next to a method that is not a test |
 | Run and project setup | False Main markers in ghost code, wrong argument boundaries, stale run settings, failed template expansion, wrong project root, old disk contents used after an edit |

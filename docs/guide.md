@@ -106,4 +106,4 @@ The plugin launches processes directly. In the project settings and one-off buil
 
 On macOS, verification, build and language server processes use `LC_ALL=en_US.UTF-8` to avoid a Dafny 4.11 model parsing issue with decimal values. Run and Test inherit their usual environment.
 
-Plugin preferences are stored in the local IDE workspace. Server settings apply after an automatic server restart. Build-only changes leave the server running. See the [VS Code feature comparison](vscode-parity.md) for defaults and remaining work.
+The build output directory, the time limit, and the build and server arguments are stored in `.idea/dafny.xml`. Add this file to version control to share them with your team: the plugin picks up changes after a pull. Paths to Dafny and .NET, virtual cores, caching, automatic verification and what the editor shows stay on your computer. Server settings apply after an automatic server restart. Build-only changes leave the server running. See the [VS Code feature comparison](vscode-parity.md) for defaults and remaining work.

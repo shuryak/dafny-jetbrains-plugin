@@ -7,12 +7,20 @@ import com.github.shuryak.dafny.editor.VerificationStripe
 import com.github.shuryak.dafny.lsp.StripeHover
 import com.github.shuryak.dafny.lsp.Verification
 import com.github.shuryak.dafny.settings.DafnyConfigurable
+import com.intellij.configurationStore.saveSettings
 import com.intellij.openapi.components.service
 import com.intellij.openapi.editor.Editor
 import com.intellij.openapi.editor.markup.HighlighterLayer
+import com.intellij.openapi.vfs.LocalFileSystem
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.awt.Font
+import java.nio.file.Path
 import javax.swing.JCheckBox
 import javax.swing.JComboBox
+import kotlin.io.path.exists
+import kotlin.io.path.readText
+import kotlin.io.path.writeText
 
 private fun Editor.hasGhostStatement(): Boolean {
     val offset = document.text.indexOf("assert")
@@ -91,4 +99,38 @@ internal suspend fun Scenario.checkSettings() {
             project.messageBus.syncPublisher(DafnyServerControl.TOPIC).restart()
         }
     }
+}
+
+/** The team's part is in a file of its own, which others can change. */
+internal suspend fun Scenario.checkTeamSettings() {
+    val editor = open("Manual.dfy")
+    editor.awaitProof(6, Verification.VERIFIED)
+    val directory = Path.of(root, ".idea")
+    val file = directory.resolve("dafny.xml")
+    suspend fun read(path: Path) = withContext(Dispatchers.IO) { if (path.exists()) path.readText() else "" }
+    val settings = project.service<DafnySettings>()
+    val original = settings.state
+    try {
+        settings.replace(original.copy(compilerOutputDir = "made", verificationVirtualCores = 1))
+        saveSettings(project, forceSavingAllSettings = true)
+        check("made" in read(file)) { "Shared settings: ${read(file)}" }
+        check("verificationVirtualCores" !in read(file)) { "Personal settings are shared: ${read(file)}" }
+        val workspace = read(directory.resolve("workspace.xml"))
+        check("verificationVirtualCores" in workspace && "made" !in workspace) { workspace }
+
+        val before = checkNotNull(client)
+        val changed = read(file).replace("</component>",
+            "<option name=\"verificationTimeLimit\" value=\"33\" /></component>")
+        withContext(Dispatchers.IO) { file.writeText(changed) }
+        LocalFileSystem.getInstance().refreshNioFiles(listOf(file))
+        await("server with a setting from another computer", 60) {
+            settings.state.verificationTimeLimit == 33 && client?.let { it !== before } == true
+        }
+        check(settings.state.verificationVirtualCores == 1 && settings.state.compilerOutputDir == "made")
+    } finally {
+        settings.replace(original)
+        saveSettings(project, forceSavingAllSettings = true)
+        project.messageBus.syncPublisher(DafnyServerControl.TOPIC).restart()
+    }
+    editor.awaitProof(6, Verification.VERIFIED)
 }

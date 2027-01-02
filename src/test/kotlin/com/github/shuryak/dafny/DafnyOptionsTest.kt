@@ -37,22 +37,19 @@ class DafnyOptionsTest {
         )
     }
 
-    @Test fun projectSettingsAreIndependentAndDoNotMutatePreviousSnapshots() {
-        val project = DafnySettings()
-        val other = DafnySettings()
-        val original = project.state
-        val configured = original.copy(
-            automaticVerification = VerifyOn.NEVER, verificationCachingPolicy = Caching.BASIC,
-            verificationTimeLimit = 0, displayGutterStatus = false, compilerOutputDir = "build here",
-            dafnyRunArguments = "--target:py", dafnyServerArguments = "--warn-shadowing"
+    @Test fun onlyPersonalSettingsStayLocal() {
+        val options = DafnyOptions(
+            cliPath = "/a/dafny", dotnetExecutablePath = "/a/dotnet", automaticVerification = VerifyOn.NEVER,
+            verificationTimeLimit = 0, verificationVirtualCores = 2, verificationCachingPolicy = Caching.BASIC,
+            markGhostStatements = false, displayGutterStatus = false, displayVerificationStripe = false,
+            dafnyServerArguments = "--warn-shadowing", compilerOutputDir = "build here",
+            dafnyRunArguments = "--target:py",
         )
-        project.replace(configured)
-        assertEquals(DafnyOptions(), original)
-        assertEquals(original, other.state)
-        val restored = DafnySettings().apply { loadState(project.state) }
-        project.replace(original)
-        assertEquals(configured, restored.state)
-        assertEquals(original, project.state)
+        assertEquals(TeamOptions(0, "--warn-shadowing", "build here", "--target:py"), options.team)
+        assertEquals(options, options.with(TeamOptions()).with(options.team))
+        assertEquals(options.copy(verificationTimeLimit = 20, dafnyServerArguments = "", compilerOutputDir = "bin",
+            dafnyRunArguments = ""), options.with(TeamOptions()))
+        assertEquals(TeamOptions(), DafnyOptions().team)
     }
 
     @Test fun everyOptionIsSaved() {

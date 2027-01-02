@@ -98,6 +98,12 @@ internal class DafnyConfigurable(private val project: Project) : BoundConfigurab
                     .comment("One argument per line. Changes restart the language server.")
             }
         }
+        row {
+            comment(
+                "The build output directory, the time limit and all arguments are stored in .idea/dafny.xml. " +
+                    "Add this file to version control to share them with your team."
+            )
+        }
     }
 
     override fun isModified() = super.isModified() || chooser?.isModified() == true

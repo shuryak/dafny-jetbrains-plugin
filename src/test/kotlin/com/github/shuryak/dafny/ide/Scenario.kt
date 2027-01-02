@@ -166,6 +166,7 @@ internal class Scenario(val project: Project, val root: String) {
         scenario("coverage of proofs") { checkCoverage() }
         scenario("audit of assumptions") { checkAudit() }
         scenario("settings, manual verification and restart") { checkSettings() }
+        scenario("team settings and their file") { checkTeamSettings() }
         scenario("colors from the editor scheme") { checkColors() }
         scenario("failed server, its banner and restart") { checkServerFailure() }
         scenario("server start in a project that becomes trusted") { checkTrust() }

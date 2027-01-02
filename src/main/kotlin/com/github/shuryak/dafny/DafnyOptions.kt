@@ -15,6 +15,14 @@ internal enum class Caching(val level: Int, private val label: String) {
     override fun toString() = label
 }
 
+/** The part of [DafnyOptions] that means the same on every computer. */
+internal data class TeamOptions(
+    var verificationTimeLimit: Int = 20,
+    var dafnyServerArguments: String = "",
+    var compilerOutputDir: String = "bin",
+    var dafnyRunArguments: String = "",
+)
+
 /** Nothing changes a published value: the IDE needs `var` to save and load it. */
 internal data class DafnyOptions(
     var cliPath: String = "",
@@ -30,6 +38,13 @@ internal data class DafnyOptions(
     var compilerOutputDir: String = "bin",
     var dafnyRunArguments: String = "",
 ) {
+    val team get() = TeamOptions(verificationTimeLimit, dafnyServerArguments, compilerOutputDir, dafnyRunArguments)
+
+    fun with(team: TeamOptions) = copy(
+        verificationTimeLimit = team.verificationTimeLimit, dafnyServerArguments = team.dafnyServerArguments,
+        compilerOutputDir = team.compilerOutputDir, dafnyRunArguments = team.dafnyRunArguments,
+    )
+
     fun executable(): List<String> {
         val cli = cliPath.trim().ifEmpty { "dafny" }
         return if (cli.endsWith(".dll", ignoreCase = true)) {
