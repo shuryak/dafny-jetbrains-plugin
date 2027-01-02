@@ -205,7 +205,11 @@ internal class Names(
         if (source.text(open - 1) == ".") {
             return types.before(source, open - 1, depth + 1)?.let { members(it, name, depth + 1) }.orEmpty()
         }
-        return callee(source, open, depth + 1).flatMap { it.children }.filter { it.name == name }.take(1)
+        return callee(source, open, depth + 1).flatMap { called ->
+            // `new C(…)` calls the constructor without a name.
+            if (called.kind != SymbolKind.TYPE) called.children
+            else members(called, "_ctor", depth + 1, mutableSetOf()).flatMap { it.children }
+        }.filter { it.name == name }.take(1)
     }
 
     fun callee(source: Source, open: Int, depth: Int = 0) = resolve(source, source.calleeAt(open), depth)
