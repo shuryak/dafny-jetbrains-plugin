@@ -146,6 +146,7 @@ internal class Scenario(val project: Project, val root: String) {
         scenario("Go to Declaration, Back and modifier release") { checkNavigation() }
         scenario("names without a project file") { checkNames() }
         scenario("help on the name at the caret") { checkNameHelp() }
+        scenario("traits and their implementations") { checkInheritance() }
         scenario("Go to Class and Go to Symbol") { checkGoToSymbol() }
         scenario("completion of names and members") { checkCompletion() }
         scenario("completion in dfyconfig.toml") { checkProjectOptions() }

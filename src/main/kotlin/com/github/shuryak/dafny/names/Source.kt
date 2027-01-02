@@ -33,6 +33,13 @@ internal class Symbol(
     val keyword get() = source.text(keywordAt)
     val isStatic get() = isMarked("static")
     val isGhost get() = isMarked("ghost")
+    /** Whether a declaration ends with a block rather than with a set in its contract. */
+    val hasBody: Boolean get() {
+        val open = source.pair.getOrElse(extent.last) { -1 }.takeIf { source.text(it) == "{" } ?: return false
+        val before = source.tokens[open - 1]
+        return if (before.kind == TokenKind.SYMBOL) before.text in setOf(")", "]", "}", ">", "*")
+            else before.text !in setOf("in", "reads", "modifies", "decreases")
+    }
     val isTypeParameter get() = kind == SymbolKind.TYPE && parent?.kind != SymbolKind.MODULE
 
     /** Name with the modules and types around it, as Dafny reports it: `Shop.Cart.Total`. */

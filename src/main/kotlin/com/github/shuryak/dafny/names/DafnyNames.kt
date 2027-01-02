@@ -15,8 +15,10 @@ import com.intellij.psi.search.FilenameIndex
 import com.intellij.psi.search.GlobalSearchScope
 import java.lang.ref.SoftReference
 
-/** A name in a file of the project. The [kind] is known for declarations. */
-internal class Place(val file: VirtualFile, val range: TextRange, val name: String, val kind: String? = null)
+/** A name in a file of the project. The [kind] and the [owner] around it are known for declarations. */
+internal class Place(
+    val file: VirtualFile, val range: TextRange, val name: String, val kind: String? = null, val owner: String? = null,
+)
 
 private class Parsed(val stamp: Long, val source: Source)
 
@@ -43,7 +45,8 @@ private fun sources(project: Project, file: VirtualFile): Map<String, VirtualFil
 private fun files(project: Project, scope: GlobalSearchScope) =
     listOf("dfy", "dfyi").flatMap { FilenameIndex.getAllFilesByExt(project, it, scope) }
 
-private fun Symbol.placeIn(file: VirtualFile) = Place(file, TextRange(start, end), name, kindName)
+private fun Symbol.placeIn(file: VirtualFile) =
+    Place(file, TextRange(start, end), name, kindName, parent?.qualifiedName?.takeIf(String::isNotEmpty))
 
 /** Modules, types and their members in [scope]. Call it in a read action. */
 internal fun declarations(project: Project, scope: GlobalSearchScope): Sequence<Pair<Place, Symbol>> =
@@ -80,6 +83,61 @@ internal fun findOccurrences(project: Project, file: VirtualFile, offset: Int): 
             TextRange(token.start, token.end)
         }
     }.distinct()
+}
+
+/** A declaration in the gutter with names of what it implements and of what implements it. */
+internal class Relation(val place: Place, val supers: List<String>, val implementations: List<String>)
+
+/** Declarations of [file] that implement others or have implementations. Call it in a read action. */
+internal fun relations(project: Project, file: VirtualFile): List<Relation> {
+    val inheritance = Inheritance(names(sources(project, file)))
+    return parse(file).declarations.map { symbol ->
+        // What a type extends stands beside its name.
+        val supers = if (symbol.kind in SCOPES) emptyList() else inheritance.supers(symbol)
+        val implementations = inheritance.implementations(symbol)
+        Relation(symbol.placeIn(file), supers.map { it.ownerName }, implementations.map {
+            if (symbol.kind in SCOPES) it.qualifiedName else it.ownerName
+        })
+    }.filter { it.supers.isNotEmpty() || it.implementations.isNotEmpty() }
+}
+
+private val SCOPES = setOf(SymbolKind.MODULE, SymbolKind.TYPE)
+private val Symbol.ownerName get() = parent?.qualifiedName.orEmpty()
+
+/** What implements the name at [offset], or its declaration if nothing does. Call it in a read action. */
+internal fun findImplementations(project: Project, file: VirtualFile, offset: Int): List<Place> {
+    val files = sources(project, file)
+    val names = names(files)
+    val inheritance = Inheritance(names)
+    val source = parse(file)
+    return names.find(source, offset).flatMap { symbol ->
+        val found = inheritance.implementations(symbol)
+        val isHere = symbol.source === source && offset in symbol.start..symbol.end
+        // A trait can also implement its own method.
+        if (!isHere && (found.isEmpty() || symbol.kind == SymbolKind.CALLABLE && symbol.hasBody)) listOf(symbol) + found
+        else found
+    }.distinct().map { it.placeIn(files.getValue(it.source.id)) }
+}
+
+/** What the closest declaration around [offset] implements, extends or refines. Call it in a read action. */
+internal fun findSupers(project: Project, file: VirtualFile, offset: Int): List<Place> {
+    val files = sources(project, file)
+    val inheritance = Inheritance(names(files))
+    val source = parse(file)
+    val around = source.declared[source.indexAt(offset)]?.let(::listOf).orEmpty() + source.enclosing(offset)
+    return around.firstNotNullOfOrNull { symbol -> inheritance.supers(symbol).ifEmpty { null } }.orEmpty()
+        .map { it.placeIn(files.getValue(it.source.id)) }
+}
+
+/** [place] can be out of date, so its declaration is found again by name. */
+internal fun findImplementations(project: Project, place: Place) =
+    place.declaration()?.let { findImplementations(project, place.file, it.start) }.orEmpty()
+
+internal fun findSupers(project: Project, place: Place) =
+    place.declaration()?.let { findSupers(project, place.file, it.start) }.orEmpty()
+
+private fun Place.declaration() = if (!file.isValid) null else parse(file).declarations.firstOrNull {
+    it.name == name && it.parent?.qualifiedName.orEmpty() == owner.orEmpty()
 }
 
 /** What Quick Documentation shows about a declaration. */

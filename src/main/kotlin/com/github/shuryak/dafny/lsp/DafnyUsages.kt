@@ -1,5 +1,6 @@
 package com.github.shuryak.dafny.lsp
 
+import com.github.shuryak.dafny.editor.DafnyTarget
 import com.github.shuryak.dafny.isDafnySource
 import com.github.shuryak.dafny.names.Place
 import com.github.shuryak.dafny.names.findPlaces
@@ -14,7 +15,6 @@ import com.intellij.openapi.actionSystem.ex.ActionUtil
 import com.intellij.openapi.application.ReadAction
 import com.intellij.openapi.editor.Editor
 import com.intellij.openapi.fileEditor.FileDocumentManager
-import com.intellij.openapi.util.TextRange
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.psi.ElementDescriptionLocation
 import com.intellij.psi.ElementDescriptionProvider

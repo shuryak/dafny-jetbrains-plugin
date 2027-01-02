@@ -61,11 +61,20 @@
         <extendWordSelectionHandler implementation="com.github.shuryak.dafny.editor.DafnySelection"/>
         <gotoClassContributor implementation="com.github.shuryak.dafny.editor.DafnyTypes"/>
         <gotoSymbolContributor implementation="com.github.shuryak.dafny.editor.DafnySymbols"/>
+        <pom.declarationSearcher implementation="com.github.shuryak.dafny.editor.DafnyDeclarationSearcher"/>
+        <definitionsScopedSearch implementation="com.github.shuryak.dafny.editor.DafnyImplementationSearch"/>
+        <codeInsight.gotoSuper language="textmate" implementationClass="com.github.shuryak.dafny.editor.DafnyGotoSuper"/>
+        <codeInsight.lineMarkerProvider language="textmate"
+                                        implementationClass="com.github.shuryak.dafny.editor.DafnyInheritanceMarkers"/>
         <highlightUsagesHandlerFactory implementation="com.github.shuryak.dafny.editor.DafnyOccurrencesFactory"/>
         <annotator language="textmate" implementationClass="com.github.shuryak.dafny.editor.DafnyFieldAnnotator"/>
         <annotator language="textmate" implementationClass="com.github.shuryak.dafny.execution.RunAnnotator"/>
     </extensions>
 
+    <applicationListeners>
+        <listener topic="com.intellij.openapi.actionSystem.ex.AnActionListener"
+                  class="com.github.shuryak.dafny.editor.NavigationListener"/>
+    </applicationListeners>
     <projectListeners>
         <listener topic="com.intellij.openapi.roots.ModuleRootListener"
                   class="com.github.shuryak.dafny.sdk.DafnySdkListener"/>

@@ -16,8 +16,6 @@
                     factoryClass="com.github.shuryak.dafny.lsp.DafnyResultsFactory"/>
     </extensions>
     <applicationListeners>
-        <listener topic="com.intellij.openapi.actionSystem.ex.AnActionListener"
-                  class="com.github.shuryak.dafny.lsp.GoToDeclarationListener"/>
         <listener topic="com.intellij.ide.trustedProjects.TrustedProjectsListener"
                   class="com.github.shuryak.dafny.lsp.DafnyTrustListener"/>
     </applicationListeners>

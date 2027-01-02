@@ -125,12 +125,14 @@ internal class Names(
 
     /** Types that [type] takes members from: the refined one, its traits and the right side of a synonym. */
     fun bases(type: Symbol, depth: Int = 0): List<Symbol> {
-        // Class members after a refinement stay in the refined declaration.
-        val refined = type.parent?.takeIf { it.path >= 0 }?.let { target(it, depth) }.orEmpty()
-            .flatMap { it.children }.filter { it.name == type.name }
         val named = (type.bases + type.type).filter { it >= 0 }.flatMap { last(type.source, it, depth) }
-        return (refined + named).filter { it.kind == SymbolKind.TYPE }
+        return refined(type, depth) + named.filter { it.kind == SymbolKind.TYPE }
     }
+
+    /** The same type in the module that the one around [type] refines. Members that don't change stay there. */
+    fun refined(type: Symbol, depth: Int = 0): List<Symbol> =
+        type.parent?.takeIf { it.path >= 0 }?.let { target(it, depth) }.orEmpty()
+            .flatMap { it.children }.filter { it.kind == SymbolKind.TYPE && it.name == type.name }
 
     /** Modules whose names [module] sees without a qualifier. */
     fun openedBy(module: Symbol, depth: Int = 0) =
