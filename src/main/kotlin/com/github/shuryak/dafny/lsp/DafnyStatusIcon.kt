@@ -16,6 +16,8 @@ internal data class StatusIcon(
 ) : GutterIconRenderer(), DumbAware {
     private val pending get() = state == Verification.PENDING
 
+    // The IDE centers other icons in the space that their neighbors leave, so they would not form a column.
+    override fun getAlignment() = Alignment.RIGHT
     override fun isNavigateAction() = !outdated
 
     override fun getTooltipText() = if (outdated) {

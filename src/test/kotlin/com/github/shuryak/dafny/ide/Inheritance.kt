@@ -1,5 +1,6 @@
 package com.github.shuryak.dafny.ide
 
+import com.github.shuryak.dafny.lsp.Verification
 import com.intellij.codeInsight.daemon.LineMarkerInfo
 import com.intellij.openapi.actionSystem.IdeActions
 import com.intellij.openapi.editor.Editor
@@ -36,6 +37,14 @@ internal suspend fun Scenario.checkInheritance() {
         .map { (_, icon) -> icon.tooltipText.orEmpty().split(' ', ',').filter(String::isNotEmpty).toSet() }
     val implemented = setOf("Implemented", "in", "Loud", "Quiet")
     check(tooltips == listOf(implemented, implemented, setOf("Implements", "Speaker"))) { "Tooltips: $tooltips" }
+    // Some proofs have an icon beside them and some don't, but all of them stay in one column.
+    await("proofs beside the icons") {
+        val lines = library.proofs().filter { it.state == Verification.VERIFIED }.map { it.line }
+        lines.any { it in listOf(0, 1, 7) } && lines.any { it !in listOf(0, 1, 7) }
+    }
+    val gutter = (library as EditorEx).gutterComponentEx
+    val columns = library.proofs().associate { it.line to gutter.getCenterPoint(it)?.x }
+    check(null !in columns.values && columns.values.distinct().size == 1) { "Proof icons by line: $columns" }
     snapshot("inheritance-icons")
 
     val implementation = open(quiet)
