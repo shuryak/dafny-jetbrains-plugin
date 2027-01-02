@@ -8,15 +8,23 @@ import com.intellij.codeInsight.lookup.LookupManager
 import com.intellij.codeInsight.template.impl.TemplateManagerImpl
 import com.intellij.ide.DataManager
 import com.intellij.openapi.actionSystem.IdeActions
+import com.intellij.openapi.application.ModalityState
+import com.intellij.openapi.application.asContextElement
 import com.intellij.openapi.application.readAction
 import com.intellij.openapi.command.CommandProcessor
+import com.intellij.openapi.command.impl.StartMarkAction
+import com.intellij.openapi.command.undo.UndoManager
 import com.intellij.openapi.editor.Editor
 import com.intellij.openapi.editor.actionSystem.TypedAction
 import com.intellij.openapi.fileEditor.FileDocumentManager
 import com.intellij.psi.PsiDocumentManager
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.awt.Window
+import javax.swing.JDialog
 
 internal fun Editor.type(text: String) {
     val context = DataManager.getInstance().getDataContext(contentComponent)
@@ -96,9 +104,66 @@ internal suspend fun Scenario.checkLanguageEdits() {
         }
     }
     editor.awaitProof(6, Verification.FAILED)
+}
 
-    // Dafny renames only inside a project and answers anything else with a stack trace.
-    val single = open("Usages.dfy")
-    single.caretModel.moveToOffset(single.document.text.indexOf("Increment") + 2)
-    check(!isEnabled(IdeActions.ACTION_RENAME, single)) { "Rename is offered without dfyconfig.toml" }
+private suspend fun Scenario.renameAt(editor: Editor, name: String, newName: String) {
+    editor.caretModel.moveToOffset(editor.document.text.indexOf(name) + 2)
+    perform(IdeActions.ACTION_RENAME, editor)
+    await("inline rename") { TemplateManagerImpl.getTemplateState(editor) != null }
+    editor.type(newName)
+    perform("NextTemplateVariable", editor)
+    await("end of the rename") {
+        TemplateManagerImpl.getTemplateState(editor) == null && StartMarkAction.canStart(editor) == null
+    }
+}
+
+/** Undoes the last step of the current editor and agrees to change several files. */
+private suspend fun Scenario.undo() = coroutineScope {
+    // The dialog keeps this coroutine busy until it closes.
+    val answer = launch(ModalityState.any().asContextElement()) {
+        while (true) {
+            Window.getWindows().filterIsInstance<JDialog>().firstOrNull { it.isShowing && it.isModal }
+                ?.rootPane?.defaultButton?.doClick(0)
+            delay(100)
+        }
+    }
+    try {
+        UndoManager.getInstance(project).undo(checkNotNull(manager.selectedEditor))
+    } finally {
+        answer.cancel()
+    }
+}
+
+/** Dafny renames only inside a project and answers anything else with a stack trace. */
+internal suspend fun Scenario.checkRenameWithoutProject() {
+    val caller = checkNotNull(FileDocumentManager.getInstance().getDocument(file("rename/Shelf.dfy")))
+    val calls = caller.text
+    val editor = open("rename/Scale.dfy")
+    val document = editor.document
+    val original = document.text
+    val changed = original.replace("Burden", "Mass")
+    try {
+        renameAt(editor, "Burden", "Mass")
+        await("new name in both files") {
+            document.text == changed && caller.text == calls.replaceFirst("Burden", "Mass")
+        }
+        undo()
+        check(document.text == original && caller.text == calls) { "Undo left:\n${document.text}\n${caller.text}" }
+        renameAt(editor, "Burden", "Mass")
+
+        renameAt(editor, "Mass", "Doubled")
+        check(document.text == changed) { "A taken name was accepted:\n${document.text}" }
+
+        editor.caretModel.moveToOffset(document.text.indexOf("Mass"))
+        perform(IdeActions.ACTION_RENAME, editor)
+        await("second rename") { TemplateManagerImpl.getTemplateState(editor) != null }
+        editor.type("Half")
+        perform(IdeActions.ACTION_EDITOR_ESCAPE, editor)
+        await("cancelled rename") { document.text == changed }
+    } finally {
+        edit {
+            caller.setText(calls)
+            document.setText(original)
+        }
+    }
 }

@@ -140,6 +140,20 @@ private fun Place.declaration() = if (!file.isValid) null else parse(file).decla
     it.name == name && it.parent?.qualifiedName.orEmpty() == owner.orEmpty()
 }
 
+/**
+ * Everything to change together with the name at [offset]. With a [newName], also checks that it is free.
+ * Throws a [RenameProblem]. Call it in a read action.
+ */
+internal fun findRenamed(project: Project, file: VirtualFile, offset: Int, newName: String?): List<Place> {
+    val files = sources(project, file)
+    val renaming = Renaming(files.values.map(::parse), linked(file, files.values), ProgressManager::checkCanceled)
+    val source = parse(file)
+    val (name, found) = renaming.occurrences(source, offset)
+    return (if (newName == null) found else renaming.rename(source, offset, newName)).map {
+        Place(files.getValue(it.source), TextRange.from(it.start, name.length), name)
+    }
+}
+
 /** What Quick Documentation shows about a declaration. */
 internal class Description(val place: Place, val header: String, val documentation: String)
 
@@ -162,6 +176,17 @@ internal fun suggest(project: Project, file: VirtualFile, offset: Int): List<Sug
     return Suggestions(names(files)) { other ->
         other.id in included || directory?.let { VfsUtilCore.isAncestor(it, files.getValue(other.id), true) } == true
     }.at(parse(file), offset)
+}
+
+/** URLs of [file] and of everything that `include` joins with it, in any direction. */
+private fun linked(file: VirtualFile, files: Collection<VirtualFile>): Set<String> {
+    val programs = files.map(::included)
+    val result = included(file).toMutableSet()
+    do {
+        val size = result.size
+        programs.filter { it.any(result::contains) }.forEach(result::addAll)
+    } while (result.size > size)
+    return result
 }
 
 /** URLs of [file] and everything it includes. */

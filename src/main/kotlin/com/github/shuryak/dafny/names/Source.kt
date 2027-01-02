@@ -160,6 +160,20 @@ internal class Source(val id: String, private val content: CharSequence) {
         return content.subSequence(next, end).toString()
     }
 
+    /** One-based line of [offset]. */
+    fun line(offset: Int) = content.subSequence(0, offset).count { it == '\n' } + 1
+
+    /** The text with [length] characters after each of the sorted [starts] replaced by [name]. */
+    fun replace(starts: List<Int>, length: Int, name: String): String {
+        val result = StringBuilder()
+        var copied = 0
+        for (start in starts) {
+            result.append(content, copied, start).append(name)
+            copied = start + length
+        }
+        return result.append(content, copied, content.length).toString()
+    }
+
     fun slice(range: TextRange): CharSequence = range.subSequence(content)
     fun isBlockComment(start: Int) = content.startsWith("/*", start)
 

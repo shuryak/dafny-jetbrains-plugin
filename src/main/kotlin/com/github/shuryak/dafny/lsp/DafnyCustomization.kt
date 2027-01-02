@@ -40,7 +40,7 @@ internal class DafnyCustomization : LspCustomization() {
     // DafnySymbols finds declarations in every file of the project.
     override val workspaceSymbolCustomizer = LspWorkspaceSymbolDisabled
 
-    // Dafny renames only inside a project and answers anything else with a stack trace.
+    // Dafny renames only inside a project and answers anything else with a stack trace. DafnyRename does the rest.
     override val renameCustomizer = object : LspRenameSupport() {
         override fun shouldRunRename(psiFile: PsiFile) = psiFile.virtualFile?.dafnyProjectDirectory != null
     }
