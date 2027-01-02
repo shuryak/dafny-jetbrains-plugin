@@ -7,6 +7,7 @@ import com.github.shuryak.dafny.argumentLines
 import com.github.shuryak.dafny.command
 import com.github.shuryak.dafny.dafnyFileIcon
 import com.github.shuryak.dafny.dafnyInput
+import com.github.shuryak.dafny.names.parse
 import com.github.shuryak.dafny.sdk.DafnyInstallation
 import com.github.shuryak.dafny.sdk.DafnySdks
 import com.github.shuryak.dafny.useVerifierLocale
@@ -23,6 +24,8 @@ import com.intellij.ide.trustedProjects.TrustedProjects
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.application.runReadActionBlocking
 import com.intellij.openapi.fileEditor.FileDocumentManager
+import com.intellij.openapi.fileEditor.impl.LoadTextUtil
+import com.intellij.openapi.util.text.StringUtil
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.platform.ide.progress.ModalTaskOwner
 import com.intellij.platform.ide.progress.runWithModalProgressBlocking
@@ -79,15 +82,17 @@ internal class DafnyToolProfile(
     private val fileOnly: Boolean,
     /** Replaces the build and run arguments from the settings. */
     private val custom: List<String>? = null,
+    /** Qualified name of the only declaration to prove. */
+    private val declaration: String? = null,
 ) : RunProfile {
-    override fun getName() = "Dafny ${command.label} — ${file.name}"
+    override fun getName() = "Dafny ${command.label} — ${declaration ?: file.name}"
     override fun getIcon() = dafnyFileIcon
 
     override fun getState(executor: Executor, environment: ExecutionEnvironment): DafnyCommandLineState {
         val root = environment.project.basePath?.let(Path::of)
         val prepare = { toolchain: DafnyOptions -> commandLine(toolchain, root) }
         return when (command) {
-            DafnyCommand.VERIFY, DafnyCommand.ANALYZE, DafnyCommand.MEASURE, DafnyCommand.TEST ->
+            DafnyCommand.VERIFY, DafnyCommand.ANALYZE, DafnyCommand.MEASURE, DafnyCommand.ISOLATE, DafnyCommand.TEST ->
                 ResultsRunState(environment, command, { file }, prepare)
             else -> DafnyCommandLineState(environment, prepare)
         }
@@ -108,18 +113,25 @@ internal class DafnyToolProfile(
         val line = GeneralCommandLine(toolchain.command(command, input.toString(), flags))
             .withWorkingDirectory(root ?: source.parent)
             .withCharset(Charsets.UTF_8)
-        // These two look only at the selected file.
-        val focused = command == DafnyCommand.ANALYZE || command == DafnyCommand.MEASURE
+        // These look only at the selected file or at one declaration in it.
+        val focused = command in setOf(DafnyCommand.ANALYZE, DafnyCommand.MEASURE, DafnyCommand.ISOLATE)
         val proving = focused || command == DafnyCommand.VERIFY
         if (proving && DafnyInstallation.reportsProofs(toolchain)) line.addParameter(PROOF_PROGRESS)
         else if (focused) throw ExecutionException("This command needs Dafny 4.10 or later.")
         if (command == DafnyCommand.MEASURE) line.addParameter("--mutations:$STABILITY_RUNS")
-        if (focused) positionFilter(source, input)?.let(line::addParameter)
+        if (focused) positionFilter(source, input, declaration?.let(::lineOf))?.let(line::addParameter)
         return if (proving || command == DafnyCommand.BUILD) line.useVerifierLocale() else line
+    }
+
+    /** One-based, and up to date when the command runs again after an edit. */
+    private fun lineOf(declaration: String): Int = runReadActionBlocking {
+        val symbol = parse(file).declarations.firstOrNull { it.qualifiedName == declaration }
+            ?: throw ExecutionException("$declaration is no longer in ${file.name}.")
+        StringUtil.offsetToLineNumber(LoadTextUtil.loadText(file), symbol.start) + 1
     }
 }
 
 /** Keeps the options and includes of the project but proves only [source]. Dafny matches the end of a path. */
-internal fun positionFilter(source: Path, input: Path): String? =
-    if (source == input) null
-    else "--filter-position:/" + input.parent.relativize(source).joinToString("/")
+internal fun positionFilter(source: Path, input: Path, line: Int? = null): String? =
+    if (source == input && line == null) null
+    else "--filter-position:/" + input.parent.relativize(source).joinToString("/") + line?.let { ":$it" }.orEmpty()

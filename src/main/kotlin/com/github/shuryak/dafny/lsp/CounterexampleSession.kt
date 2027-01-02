@@ -1,5 +1,6 @@
 package com.github.shuryak.dafny.lsp
 
+import com.github.shuryak.dafny.information
 import com.intellij.openapi.application.EDT
 import com.intellij.openapi.editor.Document
 import com.intellij.openapi.editor.Editor

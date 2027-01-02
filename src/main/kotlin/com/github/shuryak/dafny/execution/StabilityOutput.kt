@@ -90,8 +90,6 @@ internal class StabilityOutput : ResultReader {
         }
     }
 
-    private fun Long.grouped() = String.format(Locale.ROOT, "%,d", this)
-
     private companion object {
         const val TOTAL = "The total consumed resources are"
         const val LISTED = 10

@@ -4,6 +4,10 @@ import com.github.shuryak.dafny.DafnyAction
 import com.github.shuryak.dafny.DafnyCommand
 import com.github.shuryak.dafny.DafnySettings
 import com.github.shuryak.dafny.argumentLines
+import com.github.shuryak.dafny.information
+import com.github.shuryak.dafny.names.enclosing
+import com.github.shuryak.dafny.names.parse
+import com.github.shuryak.dafny.sourceEditor
 import com.intellij.execution.ExecutionException
 import com.intellij.execution.executors.DefaultRunExecutor
 import com.intellij.execution.runners.ExecutionEnvironmentBuilder
@@ -21,6 +25,22 @@ internal class BuildDafnyAction : DafnyCliAction(DafnyCommand.BUILD)
 internal class CustomBuildDafnyAction : DafnyCliAction(DafnyCommand.BUILD, custom = true)
 internal class RunDafnyAction : DafnyCliAction(DafnyCommand.RUN)
 internal class TestDafnyAction : DafnyCliAction(DafnyCommand.TEST)
+
+/** Proves every assertion of the declaration at the caret on its own. */
+internal class MeasureAssertionsAction : DafnyAction() {
+    override fun update(e: AnActionEvent) {
+        super.update(e)
+        if (e.sourceEditor() == null) e.presentation.isEnabledAndVisible = false
+    }
+
+    override fun perform(event: AnActionEvent, project: Project, file: VirtualFile) {
+        val editor = event.sourceEditor() ?: return
+        val declaration = parse(file).enclosing(editor.caretModel.offset).firstOrNull()
+            ?: return editor.information("Nothing to verify at the caret")
+        DafnyToolProfile(file, DafnyCommand.ISOLATE, fileOnly = false, declaration = declaration.qualifiedName)
+            .launch(project)
+    }
+}
 
 internal abstract class DafnyCliAction(
     private val command: DafnyCommand,

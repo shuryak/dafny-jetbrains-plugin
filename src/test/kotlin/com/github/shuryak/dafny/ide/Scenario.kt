@@ -160,6 +160,7 @@ internal class Scenario(val project: Project, val root: String) {
         scenario("counterexamples beside code, refresh, split and copy") { checkCounterexamples() }
         scenario("rename, reformat, quick fix and completion") { checkLanguageEdits() }
         scenario("proof analysis of one file") { checkProofAnalysis() }
+        scenario("cost of single assertions") { checkAssertions() }
         scenario("audit of assumptions") { checkAudit() }
         scenario("settings, manual verification and restart") { checkSettings() }
         scenario("colors from the editor scheme") { checkColors() }

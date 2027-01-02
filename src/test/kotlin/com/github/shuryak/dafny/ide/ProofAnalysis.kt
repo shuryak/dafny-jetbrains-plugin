@@ -21,3 +21,19 @@ internal suspend fun Scenario.checkProofAnalysis() {
     }
     snapshot("proof-analysis")
 }
+
+internal suspend fun Scenario.checkAssertions() {
+    val editor = open("analysis/Broken.dfy")
+    val text = editor.document.text
+    editor.caretModel.moveToOffset(text.indexOf("assert"))
+    val code = execute("single assertions", { it is DafnyToolProfile && it.name == "Dafny assertions — Broken" }) {
+        perform("Dafny.MeasureAssertions", editor)
+    }
+    check(code == 4) { "Assertions exited with $code" }
+    val (assertion) = proofTree().allTests.filter { it.isLeaf }
+    check(assertion.isDefect && assertion.name.endsWith("assertion always holds")) { "Assertion: ${assertion.name}" }
+    snapshot("assertions")
+    editor.caretModel.moveToOffset(0)
+    openResult(assertion)
+    await("caret at the assertion") { editor.caretModel.offset == text.indexOf("assert") }
+}

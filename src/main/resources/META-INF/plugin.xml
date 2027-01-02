@@ -86,6 +86,9 @@
                     text="Analyze Proofs" description="Find unused and contradictory parts of the proofs in this file"/>
             <action id="Dafny.Measure" class="com.github.shuryak.dafny.execution.MeasureDafnyAction"
                     text="Measure Proof Stability" description="Repeat the proofs of this file with different random seeds"/>
+            <action id="Dafny.MeasureAssertions" class="com.github.shuryak.dafny.execution.MeasureAssertionsAction"
+                    text="Measure Assertions at Caret"
+                    description="Prove every assertion of the declaration on its own to find the expensive ones"/>
             <action id="Dafny.Build" class="com.github.shuryak.dafny.execution.BuildDafnyAction" text="Build Dafny"/>
             <action id="Dafny.BuildCustom" class="com.github.shuryak.dafny.execution.CustomBuildDafnyAction"
                     text="Build Dafny with Custom Arguments…"/>

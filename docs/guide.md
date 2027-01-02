@@ -70,6 +70,7 @@ Use **Tools → Dafny** or the editor context menu. CLI commands save documents 
 | Verify Dafny Project | Verify the nearest `dfyconfig.toml` and its included sources, with the same tree. |
 | Analyze Proofs | Verify the current file and list the parts of its proofs that are unused or contradict each other. |
 | Measure Proof Stability | Repeat the proofs of the current file ten times with `dafny measure-complexity`. |
+| Measure Assertions at Caret | Prove each assertion of one declaration on its own and list the most expensive ones first. |
 | Build Dafny | Run `dafny build`. The default output base is `bin/<file-stem>` or `bin/<project-directory-name>`. |
 | Build Dafny with Custom Arguments… | Replace the configured build arguments for one invocation. An explicit `-o` or `--output` wins over the output directory setting. |
 | Run Dafny Program | Run the entry point with `dafny run`. |
@@ -84,6 +85,8 @@ Tests use the same tree. Each one keeps the text that it printed. Double-click a
 **Analyze Proofs** finds weak spots in proofs that pass. After the verdict, Dafny lists `requires` clauses, assertions and assumptions that a proof didn't need, and proofs that hold only because their assumptions contradict each other. A method with such assumptions can never be called. Click a finding to go to the code. If you meant a contradiction, write `assert {:contradiction}` and Dafny stops reporting it. Dafny marks this analysis as experimental: it can slow verification down, and a finding is a reason to look, not proof of a mistake. Like the next command, it uses the options of the nearest `dfyconfig.toml` and needs Dafny 4.10 or later.
 
 **Measure Proof Stability** finds proofs that pass by luck. Each run gives the solver the same proofs with other names, another order and another random seed. A proof that passes only in some runs is marked as failed with **Unstable** and can break after an unrelated edit. The tree fills after the last run, with the most expensive proofs first. Select a proof to see each run. The cost is in solver resources, which, unlike time, don't depend on how busy the computer is. A cost that varies a lot between runs is an early sign of an unstable proof. The command uses the options of the nearest `dfyconfig.toml` and needs Dafny 4.10 or later.
+
+**Measure Assertions at Caret** shows which part of a slow or failing proof costs the most. Dafny proves each assertion of the declaration separately, including the checks that it adds itself, such as an index in range or a postcondition. The tree fills at the end, with the most expensive assertions first. Select one to see its solver resources, its share of the total and its time. Double-click it to go to the code. An assertion proved alone can pass even if the whole declaration times out, and then splitting the proof helps. This command also uses the options of the nearest `dfyconfig.toml` and needs Dafny 4.10 or later.
 
 **Audit Dafny Assumptions** groups its results by the reason, such as an `assume` statement, a lemma without a body or `{:verify false}`. Assumptions marked with `{:axiom}` come last under **Trusted on purpose**. Double-click a result to go to the code. The audit does not check proofs. If the sources have errors, they appear in the Run window instead.
 

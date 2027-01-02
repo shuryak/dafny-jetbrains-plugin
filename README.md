@@ -57,6 +57,7 @@ To see a failing proof, open [Usages.dfy](examples/Usages.dfy) and turn on **Too
 | **Counterexamples** | See the values that break a proof beside the code, or copy them as `assume` statements. |
 | **Proof analysis** | Find `requires` clauses and assertions that a proof doesn't need, and proofs that pass only because their assumptions contradict each other. |
 | **Proof stability** | Repeat proofs with different random seeds to find the unstable and the most expensive ones. |
+| **Cost of assertions** | Prove each assertion of a declaration on its own to find the one that slows the proof down. |
 | **Assumption audit** | List every `assume`, axiom and skipped proof that the program relies on. |
 | **Navigation** | Go to Declaration, Go to Symbol, Show Usages, Parameter Info and Quick Documentation. Errors link to the conditions they refer to. Names work in the whole project, even in files that Dafny can't resolve. |
 | **Editing** | Completion knows scopes, imports, datatypes and members. Live templates insert methods, lemmas, loops and quantifiers. Blocks fold, and Extend Selection follows the syntax. Completion also covers the options in `dfyconfig.toml`. Reformat Code fixes indentation, quick fixes insert missing assertions, and Rename updates every file of a project with `dfyconfig.toml`. |

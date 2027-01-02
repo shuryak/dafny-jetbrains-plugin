@@ -1,6 +1,7 @@
 package com.github.shuryak.dafny.lsp
 
 import com.github.shuryak.dafny.VerifyOn
+import com.github.shuryak.dafny.information
 import com.github.shuryak.dafny.names.Source
 import com.github.shuryak.dafny.names.SymbolKind
 import com.github.shuryak.dafny.names.enclosing

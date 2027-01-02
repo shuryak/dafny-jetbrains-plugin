@@ -56,7 +56,8 @@ internal data class DafnyOptions(
 internal fun argumentLines(text: String) = text.lines().filter(String::isNotBlank)
 
 internal enum class DafnyCommand(val verb: String, val label: String = verb) {
-    VERIFY("verify"), ANALYZE("verify", "proof analysis"), MEASURE("measure-complexity"), AUDIT("audit"),
+    VERIFY("verify"), ANALYZE("verify", "proof analysis"), MEASURE("measure-complexity"),
+    ISOLATE("verify", "assertions"), AUDIT("audit"),
     BUILD("build"), RUN("run"), TEST("test")
 }
 
@@ -71,6 +72,7 @@ internal fun DafnyOptions.command(
     val flags = when (command) {
         DafnyCommand.VERIFY, DafnyCommand.AUDIT, DafnyCommand.MEASURE -> emptyList()
         DafnyCommand.ANALYZE -> ANALYSIS_FLAGS
+        DafnyCommand.ISOLATE -> listOf("--isolate-assertions", "--log-format:text")
         DafnyCommand.BUILD, DafnyCommand.RUN, DafnyCommand.TEST -> arguments
     }
     return buildList {

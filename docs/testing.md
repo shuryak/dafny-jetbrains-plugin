@@ -48,6 +48,7 @@ Unit tests mirror the packages of the plugin. Each [IDE scenario](../src/test/ko
 | Proof analysis | Dafny crashing on a lemma without a body, findings that fail a verified program or get lost in its output, proofs of other files in the results |
 | Assumption audit | Usual warnings listed as assumptions, unsaved edits ignored, wrong source location, an empty list shown for sources with errors |
 | Proof stability | An unstable proof shown as verified, runs mixed up, a file measured without its project, a similar file name measured too |
+| Cost of assertions | Other declarations proved too, an error shown at the wrong assertion, two checks of one place merged, errors lost when the run is stopped, a click that leads elsewhere |
 | Results | Clicking amber context misses the red assertion, wrong tree selection or source location, loss of failed snapshots after repair |
 | Proof tree | Diagnostics attached to the wrong declaration, a stopped proof shown as verified, an empty tree for a syntax error, broken links to errors or declarations, the progress option sent to an older Dafny |
 | Language edits | Quick fixes failing because Dafny drops their title, Rename missing a closed file or offered without dfyconfig.toml, broken formatting or attribute completion |

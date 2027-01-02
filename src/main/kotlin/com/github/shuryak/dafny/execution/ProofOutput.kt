@@ -24,13 +24,12 @@ internal class ProofOutput : ResultReader {
             }
         }
         BATCH.matchEntire(text)?.let { match ->
-            val (name, outcome, hours, minutes, seconds, fraction, resources) = match.destructured
+            val (name, outcome, duration, resources) = match.destructured
             batches.getOrPut(name, ::Batches).apply {
                 this.resources += resources.toLong()
                 log.append(text).append('\n')
                 if (outcome != "verified successfully") failed = true
-                millis += ((hours.toLong() * 60 + minutes.toLong()) * 60 + seconds.toLong()) * 1000 +
-                    fraction.padEnd(3, '0').take(3).toLong()
+                millis += millis(duration)
             }
             return emptyList()
         }
@@ -76,7 +75,7 @@ internal class ProofOutput : ResultReader {
         val FINDING = Regex("""\): Warning: (unnecessary |(ensures clause )?proved using contradictory assumptions)""")
         val SYMBOL = Regex("""Verified \d+/(\d+) symbols\. Waiting for (.+) to verify\.""")
         val BATCH = Regex(
-            """Verified \d+/\d+ of (\S+): .+ - (.+) \(time: (\d+):(\d+):(\d+)(?:\.(\d+))?, resource count: (\d+)\)"""
+            """Verified \d+/\d+ of (\S+): .+ - (.+) \(time: (\d+:\d+:\d+(?:\.\d+)?), resource count: (\d+)\)"""
         )
     }
 }

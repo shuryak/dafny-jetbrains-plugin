@@ -2,14 +2,12 @@ package com.github.shuryak.dafny.lsp
 
 import com.github.shuryak.dafny.DafnyAction
 import com.github.shuryak.dafny.DafnyServerControl
-import com.github.shuryak.dafny.isDafnySource
-import com.intellij.codeInsight.hint.HintManager
+import com.github.shuryak.dafny.information
+import com.github.shuryak.dafny.sourceEditor
 import com.intellij.openapi.actionSystem.ActionUpdateThread
 import com.intellij.openapi.actionSystem.AnActionEvent
-import com.intellij.openapi.actionSystem.CommonDataKeys
 import com.intellij.openapi.components.service
 import com.intellij.openapi.editor.Editor
-import com.intellij.openapi.fileEditor.FileDocumentManager
 import com.intellij.openapi.project.DumbAwareAction
 import com.intellij.openapi.project.DumbAwareToggleAction
 import com.intellij.openapi.project.Project
@@ -66,15 +64,4 @@ internal class RestartDafnyServerAction : DafnyAction() {
     override fun perform(event: AnActionEvent, project: Project, file: VirtualFile) {
         project.messageBus.syncPublisher(DafnyServerControl.TOPIC).restart()
     }
-}
-
-internal fun AnActionEvent.sourceEditor(): Editor? {
-    if (project == null) return null
-    val editor = getData(CommonDataKeys.EDITOR) ?: return null
-    val file = FileDocumentManager.getInstance().getFile(editor.document) ?: return null
-    return editor.takeIf { file.isInLocalFileSystem && file.isDafnySource }
-}
-
-internal fun Editor.information(text: String) {
-    if (!isDisposed && contentComponent.isShowing) HintManager.getInstance().showInformationHint(this, text)
 }

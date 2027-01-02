@@ -32,6 +32,8 @@ import com.intellij.psi.search.GlobalSearchScope
 
 private const val FRAMEWORK = "Dafny"
 private const val PROTOCOL = "dafny"
+/** The name of an assertion starts with its line and column. */
+private const val PLACE = "dafny-place"
 internal const val PROOF_PROGRESS = "--progress:Batch"
 
 // Shows every proof or test in the standard test tree. An older Dafny cannot report single proofs,
@@ -64,15 +66,17 @@ internal class ResultsConsoleProperties(
         name: String,
         properties: TestConsoleProperties,
     ): OutputToGeneralTestEventsConverter =
-        ResultsConverter(name, properties, when (verb) {
+        ResultsConverter(name, properties, verb, when (verb) {
             DafnyCommand.TEST -> TestOutput()
             DafnyCommand.MEASURE -> StabilityOutput()
+            DafnyCommand.ISOLATE -> AssertionOutput()
             else -> ProofOutput()
         })
 }
 
-private class ResultsConverter(name: String, properties: TestConsoleProperties, private val results: ResultReader) :
-    OutputToGeneralTestEventsConverter(name, properties) {
+private class ResultsConverter(
+    name: String, properties: TestConsoleProperties, private val verb: DafnyCommand, private val results: ResultReader,
+) : OutputToGeneralTestEventsConverter(name, properties) {
     private val pending = StringBuilder()
 
     override fun process(text: String, outputType: Key<*>) {
@@ -99,7 +103,8 @@ private class ResultsConverter(name: String, properties: TestConsoleProperties, 
         is ResultEvent.Text -> super.process(event.text, ProcessOutputType.STDOUT)
         is ResultEvent.Total -> send(ServiceMessageBuilder("testCount").addAttribute("count", event.count.toString()))
         is ResultEvent.Started -> send(ServiceMessageBuilder.testStarted(event.name).apply {
-            if (event.name != SOURCE_CHECK) addAttribute("locationHint", "$PROTOCOL://${event.name}")
+            val protocol = if (verb == DafnyCommand.ISOLATE) PLACE else PROTOCOL
+            if (event.name != SOURCE_CHECK) addAttribute("locationHint", "$protocol://${event.name}")
         })
         is ResultEvent.Finished -> {
             if (event.log.isNotEmpty()) {
@@ -124,13 +129,22 @@ private class DeclarationLocator(private val source: VirtualFile) : SMTestLocato
     override fun getLocation(
         protocol: String, path: String, project: Project, scope: GlobalSearchScope,
     ): List<Location<*>> {
-        if (protocol != PROTOCOL || !source.isValid) return emptyList()
+        if (!source.isValid) return emptyList()
+        if (protocol == PLACE) return listOfNotNull(place(project, path))
+        if (protocol != PROTOCOL) return emptyList()
         val files = sequence {
             yield(source)
             if (!DumbService.isDumb(project)) yieldAll(FilenameIndex.getAllFilesByExt(project, "dfy")
                 .filter { it != source && VfsUtilCore.isAncestor(source.parent, it, true) })
         }
         return listOfNotNull(files.filter { it.extension == "dfy" }.firstNotNullOfOrNull { locate(project, it, path) })
+    }
+
+    private fun place(project: Project, name: String): Location<*>? {
+        val (line, column) = name.substringBefore(' ').split(':').mapNotNull(String::toIntOrNull)
+            .takeIf { it.size == 2 } ?: return null
+        val psi = PsiManager.getInstance(project).findFile(source) ?: return null
+        return DeclarationLocation(psi, OpenFileDescriptor(project, source, line - 1, column - 1))
     }
 
     private fun locate(project: Project, file: VirtualFile, name: String): Location<*>? {
