@@ -92,9 +92,8 @@ internal class DafnyToolProfile(
         val root = environment.project.basePath?.let(Path::of)
         val prepare = { toolchain: DafnyOptions -> commandLine(toolchain, root) }
         return when (command) {
-            DafnyCommand.VERIFY, DafnyCommand.ANALYZE, DafnyCommand.MEASURE, DafnyCommand.ISOLATE, DafnyCommand.TEST ->
-                ResultsRunState(environment, command, { file }, prepare)
-            else -> DafnyCommandLineState(environment, prepare)
+            DafnyCommand.AUDIT, DafnyCommand.BUILD, DafnyCommand.RUN -> DafnyCommandLineState(environment, prepare)
+            else -> ResultsRunState(environment, command, { file }, prepare)
         }
     }
 
@@ -109,17 +108,20 @@ internal class DafnyToolProfile(
         if (command == DafnyCommand.VERIFY && !fileOnly && input.fileName.toString() != DAFNY_CONFIG) {
             throw ExecutionException("No Dafny project file. Use Tools → Dafny → Open or Create dfyconfig.toml.")
         }
-        val flags = custom ?: argumentLines(toolchain.dafnyRunArguments)
+        val arguments = custom ?: argumentLines(toolchain.dafnyRunArguments)
+        val flags = if (command == DafnyCommand.TEST_COVERAGE) coverageArguments(arguments) else arguments
         val line = GeneralCommandLine(toolchain.command(command, input.toString(), flags))
             .withWorkingDirectory(root ?: source.parent)
             .withCharset(Charsets.UTF_8)
         // These look only at the selected file or at one declaration in it.
         val focused = command in setOf(DafnyCommand.ANALYZE, DafnyCommand.MEASURE, DafnyCommand.ISOLATE)
-        val proving = focused || command == DafnyCommand.VERIFY
+        val recent = focused || command == DafnyCommand.PROOF_COVERAGE
+        val proving = recent || command == DafnyCommand.VERIFY
         if (proving && DafnyInstallation.reportsProofs(toolchain)) line.addParameter(PROOF_PROGRESS)
-        else if (focused) throw ExecutionException("This command needs Dafny 4.10 or later.")
+        else if (recent) throw ExecutionException("This command needs Dafny 4.10 or later.")
         if (command == DafnyCommand.MEASURE) line.addParameter("--mutations:$STABILITY_RUNS")
         if (focused) positionFilter(source, input, declaration?.let(::lineOf))?.let(line::addParameter)
+        if (command.reportsCoverage) line.reportCoverage(command)
         return if (proving || command == DafnyCommand.BUILD) line.useVerifierLocale() else line
     }
 

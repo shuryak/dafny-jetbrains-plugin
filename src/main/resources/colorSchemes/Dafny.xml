@@ -5,4 +5,19 @@
             <option name="FONT_TYPE" value="2"/>
         </value>
     </option>
+    <option name="DAFNY_COVERED">
+        <value>
+            <option name="BACKGROUND" value="dff5e3"/>
+        </value>
+    </option>
+    <option name="DAFNY_PARTIALLY_COVERED">
+        <value>
+            <option name="BACKGROUND" value="fff0c7"/>
+        </value>
+    </option>
+    <option name="DAFNY_NOT_COVERED">
+        <value>
+            <option name="BACKGROUND" value="fbdcdc"/>
+        </value>
+    </option>
 </list>

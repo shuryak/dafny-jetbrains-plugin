@@ -25,6 +25,8 @@ internal class BuildDafnyAction : DafnyCliAction(DafnyCommand.BUILD)
 internal class CustomBuildDafnyAction : DafnyCliAction(DafnyCommand.BUILD, custom = true)
 internal class RunDafnyAction : DafnyCliAction(DafnyCommand.RUN)
 internal class TestDafnyAction : DafnyCliAction(DafnyCommand.TEST)
+internal class ProofCoverageAction : DafnyCliAction(DafnyCommand.PROOF_COVERAGE)
+internal class TestCoverageAction : DafnyCliAction(DafnyCommand.TEST_COVERAGE)
 
 /** Proves every assertion of the declaration at the caret on its own. */
 internal class MeasureAssertionsAction : DafnyAction() {

@@ -72,10 +72,13 @@ Use **Tools → Dafny** or the editor context menu. CLI commands save documents 
 | Analyze Proofs | Verify the current file and list the parts of its proofs that are unused or contradict each other. |
 | Measure Proof Stability | Repeat the proofs of the current file ten times with `dafny measure-complexity`. |
 | Measure Assertions at Caret | Prove each assertion of one declaration on its own and list the most expensive ones first. |
+| Show Proof Coverage | Verify the nearest project, or the file without one, and color the code that the proofs used. |
 | Build Dafny | Run `dafny build`. The default output base is `bin/<file-stem>` or `bin/<project-directory-name>`. |
 | Build Dafny with Custom Arguments… | Replace the configured build arguments for one invocation. An explicit `-o` or `--output` wins over the output directory setting. |
 | Run Dafny Program | Run the entry point with `dafny run`. |
 | Run Dafny Tests | Execute methods marked `{:test}` with `dafny test` and show each one in the test tree. |
+| Run Dafny Tests with Coverage | Run the tests and color the code that they ran. Needs the .NET SDK. |
+| Hide Coverage | Remove the colors of both coverage commands. Available while they are shown. |
 | Audit Dafny Assumptions | Run `dafny audit` on the nearest project, or on the file without one, and list everything that Dafny trusts without a proof. |
 | Restart Dafny Language Server | Restart the project LSP client for supported open files. |
 
@@ -88,6 +91,12 @@ Tests use the same tree. Each one keeps the text that it printed. Double-click a
 **Measure Proof Stability** finds proofs that pass by luck. Each run gives the solver the same proofs with other names, another order and another random seed. A proof that passes only in some runs is marked as failed with **Unstable** and can break after an unrelated edit. The tree fills after the last run, with the most expensive proofs first. Select a proof to see each run. The cost is in solver resources, which, unlike time, don't depend on how busy the computer is. A cost that varies a lot between runs is an early sign of an unstable proof. The command uses the options of the nearest `dfyconfig.toml` and needs Dafny 4.10 or later.
 
 **Measure Assertions at Caret** shows which part of a slow or failing proof costs the most. Dafny proves each assertion of the declaration separately, including the checks that it adds itself, such as an index in range or a postcondition. The tree fills at the end, with the most expensive assertions first. Select one to see its solver resources, its share of the total and its time. Double-click it to go to the code. An assertion proved alone can pass even if the whole declaration times out, and then splitting the proof helps. This command also uses the options of the nearest `dfyconfig.toml` and needs Dafny 4.10 or later.
+
+**Show Proof Coverage** colors the code after the proofs: green is what they needed, yellow is what they needed in part, and red is what they never used. A red `requires` or assertion can often go. Red code in a body wasn't needed for the contract, although Dafny also marks a plain assignment such as `y := x` this way. Code without color has nothing to prove.
+
+**Run Dafny Tests with Coverage** uses the same colors for the code that the tests ran. Yellow marks a line where only some of the branches ran. Dafny measures coverage only with its C# backend, so the command uses it instead of the configured one and needs the .NET SDK on `PATH`. Dafny reports coverage only when every test passes.
+
+The colors last until you edit the file, run one of these commands again or choose **Hide Coverage**. Change them under **Settings → Editor → Color Scheme → Dafny**.
 
 **Audit Dafny Assumptions** groups its results by the reason, such as an `assume` statement, a lemma without a body or `{:verify false}`. Assumptions marked with `{:axiom}` come last under **Trusted on purpose**. Double-click a result to go to the code. The audit does not check proofs. If the sources have errors, they appear in the Run window instead.
 

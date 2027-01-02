@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<list>
+    <option name="DAFNY_GHOST">
+        <value>
+            <option name="FONT_TYPE" value="2"/>
+        </value>
+    </option>
+    <option name="DAFNY_COVERED">
+        <value>
+            <option name="BACKGROUND" value="1f3b29"/>
+        </value>
+    </option>
+    <option name="DAFNY_PARTIALLY_COVERED">
+        <value>
+            <option name="BACKGROUND" value="4a3d1c"/>
+        </value>
+    </option>
+    <option name="DAFNY_NOT_COVERED">
+        <value>
+            <option name="BACKGROUND" value="4f2729"/>
+        </value>
+    </option>
+</list>

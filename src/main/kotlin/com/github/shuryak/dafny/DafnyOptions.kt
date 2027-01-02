@@ -58,7 +58,11 @@ internal fun argumentLines(text: String) = text.lines().filter(String::isNotBlan
 internal enum class DafnyCommand(val verb: String, val label: String = verb) {
     VERIFY("verify"), ANALYZE("verify", "proof analysis"), MEASURE("measure-complexity"),
     ISOLATE("verify", "assertions"), AUDIT("audit"),
-    BUILD("build"), RUN("run"), TEST("test")
+    PROOF_COVERAGE("verify", "proof coverage"), TEST_COVERAGE("test", "test coverage"),
+    BUILD("build"), RUN("run"), TEST("test");
+
+    val isTest get() = this == TEST || this == TEST_COVERAGE
+    val reportsCoverage get() = this == PROOF_COVERAGE || this == TEST_COVERAGE
 }
 
 // `--analyze-proofs` also suggests hiding functions, which crashes Dafny 4.11 on lemmas without a body.
@@ -70,17 +74,17 @@ internal fun DafnyOptions.command(
     command: DafnyCommand, file: String, arguments: List<String> = argumentLines(dafnyRunArguments),
 ): List<String> {
     val flags = when (command) {
-        DafnyCommand.VERIFY, DafnyCommand.AUDIT, DafnyCommand.MEASURE -> emptyList()
+        DafnyCommand.VERIFY, DafnyCommand.AUDIT, DafnyCommand.MEASURE, DafnyCommand.PROOF_COVERAGE -> emptyList()
         DafnyCommand.ANALYZE -> ANALYSIS_FLAGS
         DafnyCommand.ISOLATE -> listOf("--isolate-assertions", "--log-format:text")
-        DafnyCommand.BUILD, DafnyCommand.RUN, DafnyCommand.TEST -> arguments
+        DafnyCommand.BUILD, DafnyCommand.RUN, DafnyCommand.TEST, DafnyCommand.TEST_COVERAGE -> arguments
     }
     return buildList {
         addAll(executable())
         add(command.verb)
         // Like ide-vscode, running the program or its tests doesn't wait for proof checking.
         val keys = flags.map { it.substringBefore(':').substringBefore('=') }
-        if ((command == DafnyCommand.RUN || command == DafnyCommand.TEST) && "--no-verify" !in keys) {
+        if ((command == DafnyCommand.RUN || command.isTest) && "--no-verify" !in keys) {
             add("--no-verify")
         }
         if (command == DafnyCommand.BUILD && "--output" !in keys && "-o" !in keys) {

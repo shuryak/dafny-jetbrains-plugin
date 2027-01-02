@@ -20,13 +20,16 @@ import com.intellij.ui.JBColor
 
 /** What the plugin colors itself. Keywords, types and the rest follow the language defaults through TextMate. */
 internal object DafnyColors {
-    /** Italic by default, see colorSchemes/Dafny.xml. */
+    // The rest of the defaults are in the files of colorSchemes.
     val GHOST = TextAttributesKey.createTextAttributesKey("DAFNY_GHOST")
     val FIELD =
         TextAttributesKey.createTextAttributesKey("DAFNY_FIELD", DefaultLanguageHighlighterColors.INSTANCE_FIELD)
     val COUNTEREXAMPLE = TextAttributesKey.createTextAttributesKey(
         "DAFNY_COUNTEREXAMPLE", DefaultLanguageHighlighterColors.INLAY_DEFAULT
     )
+    val COVERED = TextAttributesKey.createTextAttributesKey("DAFNY_COVERED")
+    val PARTIALLY_COVERED = TextAttributesKey.createTextAttributesKey("DAFNY_PARTIALLY_COVERED")
+    val NOT_COVERED = TextAttributesKey.createTextAttributesKey("DAFNY_NOT_COVERED")
 }
 
 /** States of the stripe beside the line numbers. */
@@ -62,6 +65,9 @@ internal class DafnyColorPage : ColorSettingsPage, EditorHighlightingProvidingCo
         AttributesDescriptor("Field", DafnyColors.FIELD),
         AttributesDescriptor("Ghost statement", DafnyColors.GHOST),
         AttributesDescriptor("Counterexample", DafnyColors.COUNTEREXAMPLE),
+        AttributesDescriptor("Coverage//Covered", DafnyColors.COVERED),
+        AttributesDescriptor("Coverage//Partially covered", DafnyColors.PARTIALLY_COVERED),
+        AttributesDescriptor("Coverage//Not covered", DafnyColors.NOT_COVERED),
     )
 
     override fun getColorDescriptors() = VerificationStripe.entries.map {
@@ -70,6 +76,8 @@ internal class DafnyColorPage : ColorSettingsPage, EditorHighlightingProvidingCo
 
     override fun getAdditionalHighlightingTagToDescriptorMap() = mapOf(
         "field" to DafnyColors.FIELD, "ghost" to DafnyColors.GHOST, "value" to DafnyColors.COUNTEREXAMPLE,
+        "covered" to DafnyColors.COVERED, "partial" to DafnyColors.PARTIALLY_COVERED,
+        "missed" to DafnyColors.NOT_COVERED,
     )
 
     override fun getDemoText() = """
@@ -88,6 +96,13 @@ internal class DafnyColorPage : ColorSettingsPage, EditorHighlightingProvidingCo
           target.<field>balance</field> := target.<field>balance</field> + amount;
           <ghost>assert from.balance + target.balance == total;</ghost>
           assert amount > 0; <value>amount == 0</value>
+        }
+
+        method Half(x: int) returns (y: int)
+          requires <partial>x > 0</partial>
+          requires <missed>x < 100</missed>
+        {
+          <covered>y := 100 / x;</covered>
         }
     """.trimIndent()
 }

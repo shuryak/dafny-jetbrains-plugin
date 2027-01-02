@@ -8,6 +8,7 @@ import com.intellij.execution.Location
 import com.intellij.execution.PsiLocation
 import com.intellij.execution.configurations.GeneralCommandLine
 import com.intellij.execution.configurations.RunProfile
+import com.intellij.execution.process.KillableProcessHandler
 import com.intellij.execution.process.ProcessOutputType
 import com.intellij.execution.runners.ExecutionEnvironment
 import com.intellij.execution.testframework.TestConsoleProperties
@@ -44,8 +45,17 @@ internal class ResultsRunState(
     private val source: () -> VirtualFile?,
     command: (DafnyOptions) -> GeneralCommandLine,
 ) : DafnyCommandLineState(environment, command) {
+    override fun startProcess(): KillableProcessHandler {
+        val process = super.startProcess()
+        val line = started
+        if (line != null && verb.reportsCoverage) {
+            process.addProcessListener(CoverageListener(environment.project, verb, line))
+        }
+        return process
+    }
+
     override fun createConsole(executor: Executor): ConsoleView? {
-        val line = started?.takeIf { verb == DafnyCommand.TEST || PROOF_PROGRESS in it.parametersList.list }
+        val line = started?.takeIf { verb.isTest || PROOF_PROGRESS in it.parametersList.list }
             ?: return super.createConsole(executor)
         val file = source() ?: return super.createConsole(executor)
         val project = environment.project
@@ -67,7 +77,7 @@ internal class ResultsConsoleProperties(
         properties: TestConsoleProperties,
     ): OutputToGeneralTestEventsConverter =
         ResultsConverter(name, properties, verb, when (verb) {
-            DafnyCommand.TEST -> TestOutput()
+            DafnyCommand.TEST, DafnyCommand.TEST_COVERAGE -> TestOutput()
             DafnyCommand.MEASURE -> StabilityOutput()
             DafnyCommand.ISOLATE -> AssertionOutput()
             else -> ProofOutput()

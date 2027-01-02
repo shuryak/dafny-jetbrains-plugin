@@ -25,8 +25,8 @@ internal suspend fun Scenario.checkMenusAndGrammar() {
         }
     }
     val expected = listOf("VerifyDeclaration", "Verify", "VerifyProject", "Analyze", "Measure", "MeasureAssertions",
-        "Build", "BuildCustom", "Run", "Test", "Audit", "Counterexample", "CopyCounterexample",
-        "ProjectFile", "ManageSdk", "RestartServer").map {
+        "ProofCoverage", "Build", "BuildCustom", "Run", "Test", "TestCoverage", "Audit",
+        "Counterexample", "CopyCounterexample", "ProjectFile", "ManageSdk", "RestartServer").map {
         checkNotNull(actions.getAction("Dafny.$it")) { "Missing Dafny.$it" }.templatePresentation.text
     }
     checkNotNull(actions.getAction("Dafny.NewFile"))

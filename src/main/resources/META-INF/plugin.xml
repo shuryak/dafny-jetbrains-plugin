@@ -46,7 +46,7 @@
         <notificationGroup id="Dafny" displayType="BALLOON"/>
         <colorSettingsPage implementation="com.github.shuryak.dafny.editor.DafnyColorPage"/>
         <additionalTextAttributes scheme="Default" file="colorSchemes/Dafny.xml"/>
-        <additionalTextAttributes scheme="Darcula" file="colorSchemes/Dafny.xml"/>
+        <additionalTextAttributes scheme="Darcula" file="colorSchemes/DafnyDark.xml"/>
         <defaultLiveTemplates file="/liveTemplates/Dafny.xml"/>
         <liveTemplateContext contextId="DAFNY" implementation="com.github.shuryak.dafny.editor.DafnyTemplateContext"/>
         <completion.contributor language="textmate" implementationClass="com.github.shuryak.dafny.editor.DafnyCompletion"/>
@@ -98,6 +98,8 @@
             <action id="Dafny.MeasureAssertions" class="com.github.shuryak.dafny.execution.MeasureAssertionsAction"
                     text="Measure Assertions at Caret"
                     description="Prove every assertion of the declaration on its own to find the expensive ones"/>
+            <action id="Dafny.ProofCoverage" class="com.github.shuryak.dafny.execution.ProofCoverageAction"
+                    text="Show Proof Coverage" description="Color the code that the proofs used and the code they didn't need"/>
             <action id="Dafny.Build" class="com.github.shuryak.dafny.execution.BuildDafnyAction" text="Build Dafny"/>
             <action id="Dafny.BuildCustom" class="com.github.shuryak.dafny.execution.CustomBuildDafnyAction"
                     text="Build Dafny with Custom Arguments…"/>
@@ -105,6 +107,9 @@
                     text="Run Dafny Program" description="Run the program without verification"/>
             <action id="Dafny.Test" class="com.github.shuryak.dafny.execution.TestDafnyAction"
                     text="Run Dafny Tests" description="Execute test methods without verification"/>
+            <action id="Dafny.TestCoverage" class="com.github.shuryak.dafny.execution.TestCoverageAction"
+                    text="Run Dafny Tests with Coverage" description="Color the code that the tests ran and the code they missed"/>
+            <action id="Dafny.HideCoverage" class="com.github.shuryak.dafny.editor.HideCoverageAction" text="Hide Coverage"/>
             <action id="Dafny.Audit" class="com.github.shuryak.dafny.execution.AuditDafnyAction"
                     text="Audit Dafny Assumptions" description="List everything that is trusted without a proof"/>
             <separator/>

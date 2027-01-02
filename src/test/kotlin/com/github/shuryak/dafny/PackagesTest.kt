@@ -17,7 +17,7 @@ class PackagesTest {
         "settings" to setOf("dafny", "sdk"),
         "editor" to setOf("dafny", "names"),
         "wizard" to setOf("dafny", "names", "sdk"),
-        "execution" to setOf("dafny", "names", "sdk"),
+        "execution" to setOf("dafny", "names", "sdk", "editor"),
         "lsp" to setOf("dafny", "names", "sdk", "editor"),
     )
 
