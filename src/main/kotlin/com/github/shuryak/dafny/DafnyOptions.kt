@@ -15,19 +15,20 @@ internal enum class Caching(val level: Int, private val label: String) {
     override fun toString() = label
 }
 
+/** Nothing changes a published value: the IDE needs `var` to save and load it. */
 internal data class DafnyOptions(
-    val cliPath: String = "",
-    val dotnetExecutablePath: String = "",
-    val automaticVerification: VerifyOn = VerifyOn.CHANGE,
-    val verificationTimeLimit: Int = 20,
-    val verificationVirtualCores: Int = 0,
-    val verificationCachingPolicy: Caching = Caching.NONE,
-    val markGhostStatements: Boolean = true,
-    val displayGutterStatus: Boolean = true,
-    val displayVerificationStripe: Boolean = true,
-    val dafnyServerArguments: String = "",
-    val compilerOutputDir: String = "bin",
-    val dafnyRunArguments: String = "",
+    var cliPath: String = "",
+    var dotnetExecutablePath: String = "",
+    var automaticVerification: VerifyOn = VerifyOn.CHANGE,
+    var verificationTimeLimit: Int = 20,
+    var verificationVirtualCores: Int = 0,
+    var verificationCachingPolicy: Caching = Caching.NONE,
+    var markGhostStatements: Boolean = true,
+    var displayGutterStatus: Boolean = true,
+    var displayVerificationStripe: Boolean = true,
+    var dafnyServerArguments: String = "",
+    var compilerOutputDir: String = "bin",
+    var dafnyRunArguments: String = "",
 ) {
     fun executable(): List<String> {
         val cli = cliPath.trim().ifEmpty { "dafny" }

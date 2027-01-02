@@ -1,5 +1,6 @@
 package com.github.shuryak.dafny
 
+import com.intellij.util.xmlb.XmlSerializer
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -52,6 +53,14 @@ class DafnyOptionsTest {
         project.replace(original)
         assertEquals(configured, restored.state)
         assertEquals(original, project.state)
+    }
+
+    @Test fun everyOptionIsSaved() {
+        val options = DafnyOptions("/a/dafny", "/a/dotnet", VerifyOn.NEVER, 0, 2, Caching.BASIC, false, false, false,
+            "--warn-shadowing", "build here", "--target:py\n--no-verify")
+        val saved = XmlSerializer.serialize(options)
+        assertEquals(options.javaClass.declaredFields.size, saved.getChildren("option").size)
+        assertEquals(options, XmlSerializer.deserialize(saved, DafnyOptions::class.java))
     }
 
     @Test fun independentEditorAndBuildOptionsDoNotLeakIntoServerFlags() {
